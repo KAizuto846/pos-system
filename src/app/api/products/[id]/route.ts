@@ -120,7 +120,7 @@ export async function PUT(
 
     // Use a transaction: update product + replace productLines + batch ops
     await initializePrisma();
-    const autoPieces: Array<{ id: number; name: string; barcode: string }> = [];
+    const autoPieces: Array<{ id: number; name: string; barcode: string; piecesPerUnit: number; created: boolean }> = [];
 
     const product = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       // Validate batch ops against current state before applying stock change
@@ -278,7 +278,7 @@ export async function PUT(
       if (finalProduct?.piecesTracked && (finalProduct.piecesPerUnit ?? detectPiecesFromName(finalProduct.name)?.pieces)) {
         const pieces = finalProduct.piecesPerUnit ?? detectPiecesFromName(finalProduct.name)?.pieces ?? 0;
         if (pieces > 0) {
-          const createdPiece = await ensurePieceForBox(tx, {
+          const result = await ensurePieceForBox(tx, {
             id: finalProduct.id,
             name: finalProduct.name,
             barcode: finalProduct.barcode,
@@ -287,11 +287,13 @@ export async function PUT(
             departmentId: finalProduct.departmentId,
             supplierId: finalProduct.supplierId,
           }, pieces);
-          if (createdPiece) {
+          if (result) {
             autoPieces.push({
-              id: createdPiece.id,
-              name: createdPiece.name,
-              barcode: createdPiece.barcode,
+              id: result.piece.id,
+              name: result.piece.name,
+              barcode: result.piece.barcode,
+              piecesPerUnit: pieces,
+              created: result.created,
             });
           }
         }
@@ -396,22 +398,26 @@ export async function PUT(
     });
 
     for (const autoPiece of autoPieces) {
-      broadcast("product:create", { id: autoPiece.id });
-      void logChange(getDeviceId(), "CREATE", "product", autoPiece.id, {
+      broadcast(autoPiece.created ? "product:create" : "product:update", { id: autoPiece.id });
+      void logChange(getDeviceId(), autoPiece.created ? "CREATE" : "UPDATE", "product", autoPiece.id, {
         id: autoPiece.id,
         name: autoPiece.name,
         barcode: autoPiece.barcode,
+        // La pieza siempre recuerda el N de su caja (piezas del producto padre).
+        piecesPerUnit: autoPiece.piecesPerUnit,
         pieceOfProductId: productId,
       });
       void logAudit({
         userId: parseInt(session.user.id, 10),
         userName: session.user.name,
         userRole: session.user.role,
-        action: "create",
+        action: autoPiece.created ? "create" : "update",
         entity: "product",
         entityId: autoPiece.id,
-        description: `Producto pieza creado automáticamente para la caja: ${product?.name || '#' + productId}`,
-        after: { name: autoPiece.name, barcode: autoPiece.barcode, pieceOfProductId: productId },
+        description: autoPiece.created
+          ? `Producto pieza creado automáticamente para la caja: ${product?.name || '#' + productId}`
+          : `Código de la pieza sincronizado con su caja: ${product?.name || '#' + productId}`,
+        after: { name: autoPiece.name, barcode: autoPiece.barcode, piecesPerUnit: autoPiece.piecesPerUnit, pieceOfProductId: productId },
         ip: getClientIp(request),
       });
     }

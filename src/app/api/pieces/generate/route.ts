@@ -1,11 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import {
-  detectPiecesFromName,
-  nextAvailablePieceBarcode,
-  pieceBarcode,
-  pieceDisplayName,
-} from "@/lib/pieces";
+import { detectPiecesFromName, ensurePieceForBox } from "@/lib/pieces";
 import { broadcast } from "@/lib/broadcast";
 import { logChange } from "@/lib/sync-engine";
 import { getDeviceId } from "@/lib/sync-utils";
@@ -56,7 +51,6 @@ export async function POST(request: Request) {
     }
 
     const dt = new Date();
-    const pieceName = pieceDisplayName(box.name);
 
     await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const consumed = await tx.$executeRaw`
@@ -67,37 +61,13 @@ export async function POST(request: Request) {
         throw new Error("Sin stock de caja disponible para generar piezas.");
       }
 
-      let piece = await tx.product.findFirst({
-        where: { pieceOfProductId: box.id },
-        include: { productLines: true },
-      });
-
+      // Crea la pieza si no existe (siempre con código "S"+código de la caja)
+      // y mantiene su código sincronizado con el de la caja si cambió.
+      const ensured = await ensurePieceForBox(tx, box, pieces);
+      const piece = ensured?.piece
+        ?? await tx.product.findFirst({ where: { pieceOfProductId: box.id } });
       if (!piece) {
-        const barcode = await nextAvailablePieceBarcode(tx, pieceBarcode(box.barcode));
-        const lines =
-          box.productLines?.map((line) => ({
-            supplierId: line.supplierId,
-            supplierPrice: line.supplierPrice,
-            isPrimary: line.isPrimary,
-          })) ?? [];
-        piece = await tx.product.create({
-          data: {
-            name: pieceName,
-            barcode,
-            price: box.price,
-            // El costo de la pieza se deriva automáticamente de la caja:
-            // costo de la caja ÷ piezas por caja.
-            cost: box.cost / pieces,
-            stock: 0,
-            minStock: 1,
-            active: true,
-            departmentId: box.departmentId,
-            supplierId: box.supplierId,
-            pieceOfProductId: box.id,
-            productLines: { create: lines },
-          },
-          include: { productLines: true },
-        });
+        throw new Error("No se pudo crear el producto pieza de la caja.");
       }
 
       await tx.product.update({
@@ -150,6 +120,8 @@ export async function POST(request: Request) {
         active: freshPiece.active,
         departmentId: freshPiece.departmentId,
         supplierId: freshPiece.supplierId,
+        // La pieza siempre recuerda el N de su caja (piezas del producto padre).
+        piecesPerUnit: freshPiece.piecesPerUnit ?? pieces,
         pieceOfProductId: freshPiece.pieceOfProductId,
       };
       broadcast("product:create", { id: freshPiece.id });

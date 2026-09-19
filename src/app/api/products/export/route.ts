@@ -29,6 +29,8 @@ export async function GET(request: Request) {
     const minStockMin = searchParams.get("minStockMin");
     const minStockMax = searchParams.get("minStockMax");
     const active = searchParams.get("active");
+    // pieces=only: solo productos "Pieza de ..." (piezas sueltas de una caja)
+    const pieces = searchParams.get("pieces");
 
     const where: Prisma.ProductWhereInput = {};
 
@@ -64,6 +66,10 @@ export async function GET(request: Request) {
     }
     if (active === "true") where.active = true;
     if (active === "false") where.active = false;
+
+    if (pieces === "only") {
+      where.pieceOfProductId = { not: null };
+    }
 
     const products = await prisma.product.findMany({
       where,

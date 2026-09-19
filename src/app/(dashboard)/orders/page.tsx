@@ -1956,8 +1956,8 @@ export default function OrdersPage() {
 
       {/* ── Receive Dialog ── */}
       <Dialog open={receiveOpen} onOpenChange={o => { setReceiveOpen(o); if (!o) setSelectedOrder(null); }}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
+        <DialogContent className="flex max-h-[92vh] flex-col overflow-hidden max-w-4xl md:max-w-5xl xl:max-w-6xl">
+          <DialogHeader className="shrink-0">
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle className="h-5 w-5 text-brand" />
               Recibir Pedido #{selectedOrder?.id}
@@ -1967,7 +1967,7 @@ export default function OrdersPage() {
             </DialogDescription>
           </DialogHeader>
           {draftRestored && selectedOrder && (
-            <div className="flex items-center justify-between gap-3 rounded-md border border-sky-800/60 bg-sky-950/20 px-3 py-2">
+            <div className="flex shrink-0 items-center justify-between gap-3 rounded-md border border-sky-800/60 bg-sky-950/20 px-3 py-2">
               <span className="text-xs text-sky-300">
                 Se restauró tu avance guardado. Puedes continuar donde te quedaste o descartarlo.
               </span>
@@ -1982,11 +1982,11 @@ export default function OrdersPage() {
             </div>
           )}
           {selectedOrder && (
-            <div className="space-y-4 py-2">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto py-2">
               <div className="text-sm text-fg-muted mb-2">
                 Proveedor: <span className="text-fg font-medium">{selectedOrder.supplier?.name}</span>
               </div>
-              <div className="overflow-x-auto border border-line rounded-md">
+              <div className="max-h-[40vh] overflow-y-auto overflow-x-auto border border-line rounded-md">
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-surface-2/80">
@@ -2246,7 +2246,7 @@ export default function OrdersPage() {
               })()}
             </div>
           )}
-          <DialogFooter>
+          <DialogFooter className="shrink-0 border-t border-line pt-3">
             <DialogClose asChild><Button variant="secondary">Cancelar</Button></DialogClose>
             <Button onClick={handleReceive} disabled={receiveLoading} className="bg-brand-strong hover:bg-brand-strong">
               {receiveLoading ? 'Guardando...' : '✅ Confirmar Recepción'}

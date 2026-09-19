@@ -422,17 +422,17 @@ async function flushProductBatch(
             select: { id: true, name: true, barcode: true, price: true, cost: true, departmentId: true, supplierId: true },
           });
           if (box) {
-            const piece = await ensurePieceForBox(prisma, box, detectedUpdate.pieces);
-            if (piece) {
+            const result = await ensurePieceForBox(prisma, box, detectedUpdate.pieces);
+            if (result?.created) {
               void logAudit({
                 userId: 0,
                 userName: 'importación',
                 userRole: '',
                 action: 'create',
                 entity: 'product',
-                entityId: piece.id,
+                entityId: result.piece.id,
                 description: `Producto pieza creado automáticamente (importación) para la caja: ${box.name}`,
-                after: { name: piece.name, barcode: piece.barcode, piecesPerUnit: detectedUpdate.pieces, pieceOfProductId: box.id },
+                after: { name: result.piece.name, barcode: result.piece.barcode, piecesPerUnit: detectedUpdate.pieces, pieceOfProductId: box.id },
               });
             }
           }
@@ -530,17 +530,17 @@ async function flushCreateBatch(
       for (const box of createdBoxes) {
         const pieces = boxNames.get(box.name);
         if (!pieces) continue;
-        const piece = await ensurePieceForBox(prisma, box, pieces);
-        if (piece) {
+        const result = await ensurePieceForBox(prisma, box, pieces);
+        if (result?.created) {
           void logAudit({
             userId: 0,
             userName: 'importación',
             userRole: '',
             action: 'create',
             entity: 'product',
-            entityId: piece.id,
+            entityId: result.piece.id,
             description: `Producto pieza creado automáticamente (importación) para la caja: ${box.name}`,
-            after: { name: piece.name, barcode: piece.barcode, piecesPerUnit: pieces, pieceOfProductId: box.id },
+            after: { name: result.piece.name, barcode: result.piece.barcode, piecesPerUnit: pieces, pieceOfProductId: box.id },
           });
         }
       }

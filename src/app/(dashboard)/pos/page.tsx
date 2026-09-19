@@ -1212,8 +1212,8 @@ export default function PosPage() {
 
       {/* Ticket dialog */}
       <Dialog open={receiptOpen} onOpenChange={setReceiptOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
+        <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-sm">
+          <DialogHeader className="shrink-0">
             <DialogTitle className="flex items-center gap-2 text-fg">
               <Printer className="h-4 w-4" />
               Ticket de venta
@@ -1222,8 +1222,12 @@ export default function PosPage() {
               Venta registrada correctamente
             </DialogDescription>
           </DialogHeader>
-          {lastSale && <TicketReceipt sale={lastSale} />}
-          <DialogFooter className="gap-2 sm:gap-0">
+          {lastSale && (
+            <div className="min-h-0 overflow-y-auto">
+              <TicketReceipt sale={lastSale} />
+            </div>
+          )}
+          <DialogFooter className="shrink-0 gap-2 sm:gap-0">
             <DialogClose asChild>
               <Button variant="secondary">Cerrar</Button>
             </DialogClose>
@@ -1279,46 +1283,46 @@ function TicketReceipt({ sale }: { sale: SaleTicket }) {
       <div className="mt-3 space-y-1 border-t border-line pt-2 text-fg-muted">
         {sale.taxBase !== undefined && sale.taxAmount !== undefined && sale.taxAmount > 0 && (
           <>
-            <div className="flex justify-between">
-              <span>Subtotal (sin impuesto)</span>
-              <span>{formatCurrency(sale.taxBase)}</span>
+            <div className="flex justify-between gap-2">
+              <span className="min-w-0 truncate">Subtotal (sin impuesto)</span>
+              <span className="shrink-0">{formatCurrency(sale.taxBase)}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Impuesto (+{sale.taxPercentage || 0}%)</span>
-              <span>{formatCurrency(sale.taxAmount)}</span>
+            <div className="flex justify-between gap-2">
+              <span className="min-w-0 truncate">Impuesto (+{sale.taxPercentage || 0}%)</span>
+              <span className="shrink-0">{formatCurrency(sale.taxAmount)}</span>
             </div>
           </>
         )}
         {sale.discountTotal > 0 && (
-          <div className="flex justify-between">
-            <span>Descuento</span>
-            <span>-{formatCurrency(sale.discountTotal)}</span>
+          <div className="flex justify-between gap-2">
+            <span className="min-w-0 truncate">Descuento</span>
+            <span className="shrink-0">-{formatCurrency(sale.discountTotal)}</span>
           </div>
         )}
         {sale.cashReceived != null && sale.change != null && (
           <>
-            <div className="flex justify-between">
-              <span>Efectivo recibido</span>
-              <span>{formatCurrency(sale.cashReceived)}</span>
+            <div className="flex justify-between gap-2">
+              <span className="min-w-0 truncate">Efectivo recibido</span>
+              <span className="shrink-0">{formatCurrency(sale.cashReceived)}</span>
             </div>
-            <div className="flex justify-between text-base font-bold text-brand">
-              <span>Cambio</span>
-              <span>{formatCurrency(sale.change)}</span>
+            <div className="flex justify-between gap-2 text-base font-bold text-brand">
+              <span className="min-w-0 truncate">Cambio</span>
+              <span className="shrink-0">{formatCurrency(sale.change)}</span>
             </div>
           </>
         )}
-        <div className="flex justify-between text-base font-bold text-brand">
-          <span>Total</span>
-          <span>{formatCurrency(sale.total)}</span>
+        <div className="flex justify-between gap-2 text-base font-bold text-brand">
+          <span className="min-w-0 truncate">Total</span>
+          <span className="shrink-0">{formatCurrency(sale.total)}</span>
         </div>
-        <div className="flex justify-between text-xs text-fg-subtle">
-          <span>Método de pago</span>
-          <span>{sale.paymentMethod?.name || '—'}</span>
+        <div className="flex justify-between gap-2 text-xs text-fg-subtle">
+          <span className="min-w-0 truncate">Método de pago</span>
+          <span className="min-w-0 truncate text-right">{sale.paymentMethod?.name || '—'}</span>
         </div>
         {sale.user?.name && (
-          <div className="flex justify-between text-xs text-fg-subtle">
-            <span>Cajero</span>
-            <span>{sale.user.name}</span>
+          <div className="flex justify-between gap-2 text-xs text-fg-subtle">
+            <span className="min-w-0 truncate">Cajero</span>
+            <span className="min-w-0 truncate text-right">{sale.user.name}</span>
           </div>
         )}
       </div>

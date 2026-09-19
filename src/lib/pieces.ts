@@ -33,23 +33,10 @@ export function pieceBarcode(boxBarcode: string): string {
 // Prisma.TransactionClient como el propio PrismaClient).
 interface PieceDbClient {
   product: {
-    findFirst(args: { where: { pieceOfProductId?: number; barcode?: string } }): Promise<unknown | null>;
+    findFirst(args: { where: { pieceOfProductId?: number; barcode?: string } }): Promise<{ id: number; name: string; barcode: string } | null>;
     create(args: { data: Record<string, unknown> }): Promise<{ id: number; name: string; barcode: string }>;
+    update(args: { where: { id: number }; data: { barcode: string } }): Promise<unknown>;
   };
-}
-
-export async function nextAvailablePieceBarcode(
-  tx: PieceDbClient,
-  base: string
-): Promise<string> {
-  let candidate = base;
-  let suffix = 2;
-  for (;;) {
-    const found = await tx.product.findFirst({ where: { barcode: candidate } });
-    if (!found) return candidate;
-    candidate = `${base}-${suffix}`;
-    suffix += 1;
-  }
 }
 
 export interface PieceBoxState {
@@ -79,11 +66,20 @@ export interface PieceBoxState {
   openedBoxes: number;
 }
 
+// Resultado de ensurePieceForBox: la pieza (creada nueva o ya existente con
+// el código de barras sincronizado) y si fue creada en esta llamada.
+export interface EnsurePieceResult {
+  piece: { id: number; name: string; barcode: string };
+  created: boolean;
+}
+
 // Crea (una sola vez) el producto pieza "Pieza de ..." de una caja CT/(N).
 // La pieza nace con piecesPerUnit = N: aunque la información de la caja cambie
 // (renombre, precio, costo, stock...), la pieza siempre recuerda de cuántas
 // piezas era la caja de la que proviene y a qué caja pertenece
-// (pieceOfProductId nunca se rompe). Devuelve null si ya existía.
+// (pieceOfProductId nunca se rompe). Devuelve null si pieces <= 0.
+// La pieza SIEMPRE comparte el código de barras de su caja con prefijo "S":
+// si la caja cambia de código, la pieza se re-sincroniza.
 export async function ensurePieceForBox(
   tx: PieceDbClient,
   box: {
@@ -97,15 +93,23 @@ export async function ensurePieceForBox(
     productLines?: Array<{ supplierId: number; supplierPrice: number | null; isPrimary: boolean }>;
   },
   pieces: number
-) {
+): Promise<EnsurePieceResult | null> {
   if (!(pieces > 0)) return null;
+
+  const barcode = pieceBarcode(box.barcode);
 
   const existing = await tx.product.findFirst({
     where: { pieceOfProductId: box.id },
   });
-  if (existing) return null;
+  // La pieza ya existe: solo se mantiene sincronizado su código de barras
+  // con el código actual de la caja (prefijo "S").
+  if (existing) {
+    if (existing.barcode !== barcode) {
+      await tx.product.update({ where: { id: existing.id }, data: { barcode } });
+    }
+    return { piece: { id: existing.id, name: existing.name, barcode }, created: false };
+  }
 
-  const barcode = await nextAvailablePieceBarcode(tx, pieceBarcode(box.barcode));
   const lines =
     box.productLines?.map((line) => ({
       supplierId: line.supplierId,
@@ -133,5 +137,5 @@ export async function ensurePieceForBox(
       productLines: { create: lines },
     },
   });
-  return piece;
+  return { piece, created: true };
 }

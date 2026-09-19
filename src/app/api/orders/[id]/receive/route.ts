@@ -253,7 +253,7 @@ export async function POST(
               },
             });
             if (detectedBox) {
-              const piece = await ensurePieceForBox(tx, {
+              const result = await ensurePieceForBox(tx, {
                 id: created.id,
                 name: created.name,
                 barcode: created.barcode,
@@ -262,11 +262,11 @@ export async function POST(
                 departmentId: created.departmentId,
                 supplierId: created.supplierId,
               }, detectedBox.pieces);
-              if (piece) {
-                void logChange(getDeviceId(), "CREATE", "product", piece.id, {
-                  id: piece.id,
-                  name: piece.name,
-                  barcode: piece.barcode,
+              if (result?.created) {
+                void logChange(getDeviceId(), "CREATE", "product", result.piece.id, {
+                  id: result.piece.id,
+                  name: result.piece.name,
+                  barcode: result.piece.barcode,
                   piecesPerUnit: detectedBox.pieces,
                   pieceOfProductId: created.id,
                 });

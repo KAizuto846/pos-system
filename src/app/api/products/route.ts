@@ -39,6 +39,8 @@ export async function GET(request: Request) {
     const minStockMin = searchParams.get("minStockMin");
     const minStockMax = searchParams.get("minStockMax");
     const active = searchParams.get("active");
+    // pieces=only: solo productos "Pieza de ..." (piezas sueltas de una caja)
+    const pieces = searchParams.get("pieces");
 
     const where: Prisma.ProductWhereInput = {};
 
@@ -108,6 +110,10 @@ export async function GET(request: Request) {
 
     if (active === "true") where.active = true;
     if (active === "false") where.active = false;
+
+    if (pieces === "only") {
+      where.pieceOfProductId = { not: null };
+    }
 
     const productQuery = isPosView
       ? prisma.product.findMany({
@@ -217,7 +223,7 @@ export async function POST(request: Request) {
       supplierIdValue = primary.supplierId;
     }
 
-    const createdPieces: Array<{ id: number; name: string; barcode: string }> = [];
+    const createdPieces: Array<{ id: number; name: string; barcode: string; piecesPerUnit: number }> = [];
 
     const product = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const created = await tx.product.create({
@@ -260,7 +266,7 @@ export async function POST(request: Request) {
       if (created.piecesTracked && (created.piecesPerUnit ?? detected?.pieces)) {
         const pieces = created.piecesPerUnit ?? detected?.pieces ?? 0;
         if (pieces > 0) {
-          const piece = await ensurePieceForBox(tx, {
+          const result = await ensurePieceForBox(tx, {
             id: created.id,
             name: created.name,
             barcode: created.barcode,
@@ -270,8 +276,8 @@ export async function POST(request: Request) {
             supplierId: created.supplierId,
             productLines: productLinesData && Array.isArray(productLinesData) ? productLinesData : [],
           }, pieces);
-          if (piece) {
-            createdPieces.push({ id: piece.id, name: piece.name, barcode: piece.barcode });
+          if (result?.created) {
+            createdPieces.push({ ...result.piece, piecesPerUnit: pieces });
           }
         }
       }
@@ -329,6 +335,9 @@ export async function POST(request: Request) {
         id: piece.id,
         name: piece.name,
         barcode: piece.barcode,
+        // La pieza nace con el N de su caja: las réplicas deben recibirla
+        // igual (la cantidad de piezas del producto padre).
+        piecesPerUnit: piece.piecesPerUnit,
         pieceOfProductId: product.id,
       });
       void logAudit({
@@ -339,7 +348,7 @@ export async function POST(request: Request) {
         entity: "product",
         entityId: piece.id,
         description: `Producto pieza creado automáticamente para la caja: ${product.name}`,
-        after: { name: piece.name, barcode: piece.barcode, pieceOfProductId: product.id },
+        after: { name: piece.name, barcode: piece.barcode, piecesPerUnit: piece.piecesPerUnit, pieceOfProductId: product.id },
         ip: getClientIp(request),
       });
     }

@@ -148,6 +148,7 @@ export default function ProductsPage() {
   const [filterDepartment, setFilterDepartment] = useState('all');
   const [filterSupplier, setFilterSupplier] = useState('all');
   const [filterActive, setFilterActive] = useState('all');
+  const [filterPiece, setFilterPiece] = useState('all');
   const [filterPriceMin, setFilterPriceMin] = useState('');
   const [filterPriceMax, setFilterPriceMax] = useState('');
   const [filterCostMin, setFilterCostMin] = useState('');
@@ -166,7 +167,7 @@ export default function ProductsPage() {
   const LAST_PAGE_KEY = 'pos-products-last-page';
 
   const filtersSig = [
-    search, filterDepartment, filterSupplier, filterActive,
+    search, filterDepartment, filterSupplier, filterActive, filterPiece,
     filterPriceMin, filterPriceMax, filterCostMin, filterCostMax,
     filterStockMin, filterStockMax, filterMinStockMin, filterMinStockMax,
   ].join('|');
@@ -239,6 +240,7 @@ export default function ProductsPage() {
     if (filterDepartment !== 'all') params.set('departmentId', filterDepartment);
     if (filterSupplier !== 'all') params.set('supplierId', filterSupplier);
     if (filterActive !== 'all') params.set('active', filterActive);
+    if (filterPiece !== 'all') params.set('pieces', filterPiece);
     if (filterPriceMin) params.set('priceMin', filterPriceMin);
     if (filterPriceMax) params.set('priceMax', filterPriceMax);
     if (filterCostMin) params.set('costMin', filterCostMin);
@@ -624,6 +626,7 @@ export default function ProductsPage() {
     if (filterDepartment !== 'all') params.set('departmentId', filterDepartment);
     if (filterSupplier !== 'all') params.set('supplierId', filterSupplier);
     if (filterActive !== 'all') params.set('active', filterActive);
+    if (filterPiece !== 'all') params.set('pieces', filterPiece);
     if (filterPriceMin) params.set('priceMin', filterPriceMin);
     if (filterPriceMax) params.set('priceMax', filterPriceMax);
     if (filterCostMin) params.set('costMin', filterCostMin);
@@ -1015,6 +1018,17 @@ export default function ProductsPage() {
                 <SelectItem value="all">Activos e inactivos</SelectItem>
                 <SelectItem value="true">Solo activos</SelectItem>
                 <SelectItem value="false">Solo inactivos</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="w-full sm:w-40">
+            <Select value={filterPiece} onValueChange={setFilterPiece}>
+              <SelectTrigger>
+                <SelectValue placeholder="Tipo" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos los productos</SelectItem>
+                <SelectItem value="only">Piezas sueltas</SelectItem>
               </SelectContent>
             </Select>
           </div>
