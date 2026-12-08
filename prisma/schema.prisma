@@ -18,10 +18,13 @@ model User {
   recoveryEmail        String?   @map("recovery_email")
   passwordResetToken   String?   @unique @map("password_reset_token")
   passwordResetExpires DateTime? @map("password_reset_expires")
-  createdAt            DateTime  @default(now()) @map("created_at")
-  updatedAt            DateTime  @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  // Última apertura de caja del usuario. El dashboard exige registrar el
+  // dinero inicial cuando han pasado más de X horas (setting del admin).
+  lastCashOpening DateTime? @map("last_cash_opening")
 
-  accounts       Account[]
+  accounts Account[]
   sessions       Session[]
   sales          Sale[]
   cashEntries    CashEntry[]

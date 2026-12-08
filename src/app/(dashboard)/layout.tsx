@@ -7,13 +7,17 @@ import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import DeliveryNoticeBanner from '@/components/DeliveryNoticeBanner';
 import StockAlertBanner from '@/components/StockAlertBanner';
+import CashOpeningModal from '@/components/CashOpeningModal';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
-  const { data: session, status } = useSession();
-  const router = useRouter();
-  const pathname = usePathname();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+ const { data: session, status } = useSession();
+ const router = useRouter();
+ const pathname = usePathname();
+ const [sidebarOpen, setSidebarOpen] = useState(false);
+ // Bloqueo de la app mientras el usuario debe registrar la apertura de caja.
+ const [cashLocked, setCashLocked] = useState(false);
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -67,13 +71,20 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         />
         <DeliveryNoticeBanner />
         <StockAlertBanner />
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+        <main
+          className={cn(
+            "flex-1 overflow-y-auto p-4 lg:p-6",
+            cashLocked && "pointer-events-none select-none opacity-40"
+          )}
+          aria-hidden={cashLocked || undefined}
+        >
           {children}
         </main>
-      </div>
-    </div>
-  );
-}
+        </div>
+        <CashOpeningModal onRequiredChange={setCashLocked} />
+        </div>
+        );
+        }
 
 export default function DashboardLayout({
   children,

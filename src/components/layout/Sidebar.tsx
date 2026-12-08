@@ -462,7 +462,12 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           <Button
             variant="ghost"
             className="w-full justify-start gap-3 text-slate-300 hover:bg-slate-700/50 hover:text-red-400"
-            onClick={() => signOut({ redirectTo: '/login' })}
+            onClick={async () => {
+                  // v5: no dependemos del redirect del servidor (puede resolver
+                  // a una URL absoluta errónea detrás de proxies/host distinto).
+                  await signOut({ redirect: false });
+                  window.location.href = '/login';
+                }}
           >
             <LogOut className="h-5 w-5" />
             <span>Logout</span>
