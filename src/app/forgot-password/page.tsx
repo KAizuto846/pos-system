@@ -59,12 +59,12 @@ export default function ForgotPasswordPage() {
         <div className="rounded-2xl border border-line/70 bg-surface-2/40 p-6">
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
-              <div className="rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-2.5 text-[12px] text-red-300">
+              <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-3 py-2.5 text-[12px] text-danger-300">
                 {error}
               </div>
             )}
             {message && (
-              <div className="rounded-lg border border-brand/25 bg-brand/10 px-3 py-2.5 text-[12px] text-emerald-300">
+              <div className="rounded-lg border border-brand/25 bg-brand/10 px-3 py-2.5 text-[12px] text-ok-300">
                 <p>{message}</p>
                 {devUrl && (
                   <div className="mt-3 rounded-lg bg-canvas p-3">

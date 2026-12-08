@@ -73,17 +73,17 @@ export default function DeliveryNoticeBanner() {
   if (notices.length === 0) return null;
 
   return (
-    <div className="w-full border-b border-amber-700/60 bg-amber-950/80 px-4 py-3">
+    <div className="w-full border-b border-warn-700/60 bg-warn-950/80 px-4 py-3">
       <div className="space-y-3">
         {notices.map((notice) => (
           <div key={notice.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warn-400" />
               <div>
-                <p className="text-sm font-semibold text-amber-200">
+                <p className="text-sm font-semibold text-warn-200">
                   El pedido de <span className="text-white">{notice.customerName}</span> ya llegó
                 </p>
-                <p className="mt-0.5 text-xs text-amber-300/80 flex items-center gap-1">
+                <p className="mt-0.5 text-xs text-warn-300/80 flex items-center gap-1">
                   <Package className="h-3 w-3" />
                   Pedido #{notice.orderId} · {notice.supplierName} ·{' '}
                   {notice.items.length} producto(s): {notice.items.map((i) => `${i.name}${i.quantity ? ` ×${i.quantity}` : ''}`).join(', ')}
@@ -91,12 +91,12 @@ export default function DeliveryNoticeBanner() {
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <Badge variant="outline" className="border-amber-600/50 text-amber-300 text-[10px]">
+              <Badge variant="outline" className="border-warn-600/50 text-warn-300 text-[10px]">
                 pendiente
               </Badge>
               <Button
                 size="sm"
-                className="h-8 bg-emerald-700 hover:bg-emerald-600 text-white text-xs"
+                className="h-8 bg-ok-700 hover:bg-ok-600 text-white text-xs"
                 disabled={confirming === notice.id}
                 onClick={() => confirmNotice(notice.id)}
               >

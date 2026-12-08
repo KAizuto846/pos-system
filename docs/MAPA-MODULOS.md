@@ -206,7 +206,20 @@ Cambiar estos valores cambia TODA la app (Tailwind v4 compila las utilidades com
 - El usuario elige paleta/fuente en Configuración → se guarda en `AppSetting` (BD) y `localStorage('pos-theme')`.
 - `src/components/ThemeApplier.tsx` aplica las variables al `<html>` con `useLayoutEffect` **antes del primer paint** (evita flash e error de hidratación).
 
-**Regla para rediseños**: los componentes NUNCA deben usar hexdirectos ni `text-emerald-500`; solo tokens (`bg-canvas`, `text-fg-muted`, `border-line`, `text-primary`...). Así un cambio de paleta repinta todo. (Algunos archivos viejos usan `slate-*` — normalizar en el rediseño.)
+**Regla para rediseños**: los componentes NUNCA deben usar hexdirectos ni clases Tailwind de paleta cruda (`text-red-400`, `bg-slate-800`...). Se usa una familia semántica puente con shades, definida en `globals.css` dentro de `@theme`:
+
+| Familia | Token | Era (hex exacto conservado) |
+|---|---|---|
+| Grises/neutros | `ink-50…950` | slate (y gray/zinc/stone/neutral → `ink-gy/z/st/n-*`) |
+| Verde OK | `ok-…` | emerald (green→`ok-g`, teal→`ok-t`, lime→`ok-l`) |
+| Rojo peligro | `danger-…` | red (rose→`danger-r`) |
+| Ámbar aviso | `warn-…` | amber (orange→`warn-o`, yellow→`warn-y`) |
+| Azul info | `info-…` | sky (blue→`info-b`, cyan→`info-c`) |
+| Morado acento | `accent2-…` | purple (violet→`accent2-v`, fuchsia→`accent2-f`, pink→`accent2-p`) |
+
+Ejemplos: `text-red-400` → `text-danger-400` · `bg-slate-800/50` → `bg-ink-800/50` · `text-amber-300` → `text-warn-300`. Las opacidades (`/50`) y prefijos (`hover:`, `lg:`) se conservan igual. Los hex son EXACTAMENTE los de la paleta Tailwind original (reemplazo 1:1, cero cambio visual verificado con capturas). La fuente minoritaria existe porque amber≠orange en el mismo shade — por eso `warn-400`=#fbbf24 (amber) pero `warn-o-400`=#fb923c (orange).
+
+Para un rediseño brutal: cambia los hex de estas familias (o sus tokens base `canvas/surface/fg/line`) y toda la app se repinta. Las paletas elegibles (`PALETTES`) solo tocan `primary/ring/accent`; las familias cubren todo lo demás.
 
 ### 7.2 Tipografías
 

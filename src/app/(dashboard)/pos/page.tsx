@@ -736,7 +736,7 @@ export default function PosPage() {
                             className={cn(
                               'flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors',
                               soldOut
-                                ? 'border-amber-800/40 bg-amber-950/20'
+                                ? 'border-warn-800/40 bg-warn-950/20'
                                 : 'border-line bg-surface-2 hover:border-brand-strong/50 hover:bg-line'
                             )}
                           >
@@ -816,7 +816,7 @@ export default function PosPage() {
                   clearCart();
                 }
               }}
-              className="h-8 text-xs text-fg-muted hover:text-red-400"
+              className="h-8 text-xs text-fg-muted hover:text-danger-400"
             >
               <Trash2 className="mr-1 h-3.5 w-3.5" />
               Vaciar
@@ -887,7 +887,7 @@ export default function PosPage() {
                     variant="ghost"
                     size="icon"
                     onClick={() => removeItem(item.productId)}
-                    className="h-7 w-7 shrink-0 text-red-400 hover:bg-red-900/50 hover:text-red-300"
+                    className="h-7 w-7 shrink-0 text-danger-400 hover:bg-danger-900/50 hover:text-danger-300"
                   >
                     <X className="h-3.5 w-3.5" />
                   </Button>
@@ -911,7 +911,7 @@ export default function PosPage() {
                       <p className="truncate text-sm font-medium text-brand">{selectedCustomer.name}</p>
                       <p className="text-xs text-brand-strong">{selectedCustomer.tier} - {selectedCustomer.purchaseCount} visitas</p>
                     </div>
-                    <Button variant="ghost" size="sm" onClick={() => setSelectedCustomer(null)} className="h-7 text-xs text-fg-muted hover:text-red-400">Quitar</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setSelectedCustomer(null)} className="h-7 text-xs text-fg-muted hover:text-danger-400">Quitar</Button>
                   </div>
                 ) : (
                   <div className="space-y-1">
@@ -983,10 +983,10 @@ export default function PosPage() {
 
                 {taxState.active && (
                   <div className="flex items-center justify-between py-0.5">
-                    <span className="text-xs text-amber-400 flex items-center gap-1">
+                    <span className="text-xs text-warn-400 flex items-center gap-1">
                       <Percent className="h-3 w-3" /> Impuesto activo (+{taxState.percentage}%)
                     </span>
-                    <span className="text-xs text-amber-300">
+                    <span className="text-xs text-warn-300">
                       Precios redondeados al entero
                     </span>
                   </div>
@@ -1111,7 +1111,7 @@ export default function PosPage() {
                     className={cn(
                       'text-2xl font-extrabold tabular-nums',
                       cashReceived !== null && cashReceived < finalTotal
-                        ? 'text-red-400'
+                        ? 'text-danger-400'
                         : 'text-brand'
                     )}
                   >

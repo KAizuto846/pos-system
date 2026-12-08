@@ -69,17 +69,17 @@ export default function StockAlertBanner() {
   if (alerts.length === 0) return null;
 
   return (
-    <div className="w-full border-b border-red-800/60 bg-red-950/80 px-4 py-3">
+    <div className="w-full border-b border-danger-800/60 bg-danger-950/80 px-4 py-3">
       <div className="space-y-3">
         {alerts.map((alert) => (
           <div key={alert.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <PackageX className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
+              <PackageX className="mt-0.5 h-5 w-5 shrink-0 text-danger-400" />
               <div>
-                <p className="text-sm font-semibold text-red-200">
+                <p className="text-sm font-semibold text-danger-200">
                   Se cobró <span className="text-white">{alert.productName}</span> sin existencia
                 </p>
-                <p className="mt-0.5 text-xs text-red-300/80 flex items-center gap-1">
+                <p className="mt-0.5 text-xs text-danger-300/80 flex items-center gap-1">
                   <AlertTriangle className="h-3 w-3" />
                   Venta #{alert.saleId} · {alert.quantitySold} unidad(es) cobradas, stock {alert.stockBefore} → {alert.stockAfter}
                   {alert.shortage > 0 && <> · faltaban {alert.shortage}</>}
@@ -87,12 +87,12 @@ export default function StockAlertBanner() {
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <Badge variant="outline" className="border-red-700/60 text-red-300 text-[10px]">
+              <Badge variant="outline" className="border-danger-700/60 text-danger-300 text-[10px]">
                 pendiente
               </Badge>
               <Button
                 size="sm"
-                className="h-8 bg-red-800 hover:bg-red-700 text-white text-xs"
+                className="h-8 bg-danger-800 hover:bg-danger-700 text-white text-xs"
                 disabled={acking === alert.id}
                 onClick={() => ack(alert.id)}
               >

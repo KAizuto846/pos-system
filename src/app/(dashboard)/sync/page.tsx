@@ -498,7 +498,7 @@ export default function SyncPage() {
             Conecta tus equipos para que compartan inventario, ventas y productos en tiempo real.
           </p>
         </div>
-        <Badge variant="outline" className={cn('self-start sm:self-auto', isDesktop ? 'text-brand border-brand/50' : 'text-sky-400 border-sky-500/50')}>
+        <Badge variant="outline" className={cn('self-start sm:self-auto', isDesktop ? 'text-brand border-brand/50' : 'text-info-400 border-info-500/50')}>
           {isDesktop ? 'Version de escritorio' : 'Version web'}
         </Badge>
       </div>
@@ -544,7 +544,7 @@ export default function SyncPage() {
       <Card className="border-line bg-surface-2">
         <CardHeader>
           <CardTitle className="text-lg text-fg flex items-center gap-2">
-            <Globe className="h-5 w-5 text-sky-500" />
+            <Globe className="h-5 w-5 text-info-500" />
             Acceso desde cualquier WiFi (Tailscale)
           </CardTitle>
           <CardDescription>
@@ -563,9 +563,9 @@ export default function SyncPage() {
             <>
               <div className="flex items-center gap-2">
                 {tsState.online ? (
-                  <Badge className="bg-brand-strong text-emerald-50"><CheckCircle2 className="h-3 w-3 mr-1" />Conectado a la red remota</Badge>
+                  <Badge className="bg-brand-strong text-ok-50"><CheckCircle2 className="h-3 w-3 mr-1" />Conectado a la red remota</Badge>
                 ) : (
-                  <Badge variant="outline" className="border-amber-600 text-amber-300"><XCircle className="h-3 w-3 mr-1" />Instalado pero sin conexion</Badge>
+                  <Badge variant="outline" className="border-warn-600 text-warn-300"><XCircle className="h-3 w-3 mr-1" />Instalado pero sin conexion</Badge>
                 )}
               </div>
               {tsState.ip && (
@@ -585,13 +585,13 @@ export default function SyncPage() {
                     {tsState.funnelEnabled ? 'URL publica (desde cualquier WiFi)' : 'URL privada (solo funciona con Tailscale instalado)'}
                   </p>
                   <div className="flex items-center gap-2 mt-1">
-                    <p className="text-sm text-sky-300 font-mono truncate">https://{tsState.dnsName}/</p>
+                    <p className="text-sm text-info-300 font-mono truncate">https://{tsState.dnsName}/</p>
                     <button type="button" onClick={() => { if (tsState.dnsName) void navigator.clipboard?.writeText(`https://${tsState.dnsName}/`); }} className="text-fg-muted hover:text-fg transition-colors shrink-0" title="Copiar URL">
                       <Copy className="h-3.5 w-3.5" />
                     </button>
                   </div>
                   {tsState.funnelEnabled && tsState.funnelReachable === false && (
-                    <p className="text-[11px] text-red-400 mt-1.5">
+                    <p className="text-[11px] text-danger-400 mt-1.5">
                       La URL publica NO responde todavía (el certificado HTTPS puede tardar unos minutos en generarse). Reintenta en un momento o pulsa &quot;Reparar automaticamente&quot;.
                     </p>
                   )}
@@ -602,11 +602,11 @@ export default function SyncPage() {
                   )}
                   {!tsState.funnelEnabled && (
                     <>
-                      <p className="text-[11px] text-amber-400 mt-1.5">
+                      <p className="text-[11px] text-warn-400 mt-1.5">
                         La URL solo funciona entre equipos con Tailscale. Para abrirla desde cualquier WiFi hay que habilitar Funnel en la consola de Tailscale.
                       </p>
                       {tsState.capUrl && (
-                        <Button variant="outline" size="sm" type="button" onClick={() => window.open(tsState.capUrl!, '_blank')} className="text-xs mt-2 text-sky-400 hover:text-sky-300 border-sky-800/60 hover:border-sky-700">
+                        <Button variant="outline" size="sm" type="button" onClick={() => window.open(tsState.capUrl!, '_blank')} className="text-xs mt-2 text-info-400 hover:text-info-300 border-info-800/60 hover:border-info-700">
                           <Globe className="h-3.5 w-3.5 mr-1.5" />
                           Habilitar Funnel (abrir consola)
                         </Button>
@@ -615,7 +615,7 @@ export default function SyncPage() {
                   )}
                 </div>
               )}
-              {tsState.error && <p className="text-xs text-red-400">{tsState.error}</p>}
+              {tsState.error && <p className="text-xs text-danger-400">{tsState.error}</p>}
             </>
           )}
           {isDesktop && (
@@ -624,12 +624,12 @@ export default function SyncPage() {
                 <KeyRound className="h-3.5 w-3.5 mr-1.5" />
                 Configurar conexion
               </Button>
-              <Button variant="outline" size="sm" type="button" onClick={openTsRepair} disabled={tsBusy !== null} className="text-xs text-amber-400 hover:text-amber-300 border-amber-800/60 hover:border-amber-700">
+              <Button variant="outline" size="sm" type="button" onClick={openTsRepair} disabled={tsBusy !== null} className="text-xs text-warn-400 hover:text-warn-300 border-warn-800/60 hover:border-warn-700">
                 <Wrench className="h-3.5 w-3.5 mr-1.5" />
                 Reparar automaticamente
               </Button>
               {tsState.available && (
-                <Button variant="outline" size="sm" type="button" onClick={runTsDisconnect} disabled={tsBusy !== null} className="text-xs text-red-400 hover:text-red-300 border-red-800/60 hover:border-red-700">
+                <Button variant="outline" size="sm" type="button" onClick={runTsDisconnect} disabled={tsBusy !== null} className="text-xs text-danger-400 hover:text-danger-300 border-danger-800/60 hover:border-danger-700">
                   {tsBusy === 'disconnect' ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Unplug className="h-3.5 w-3.5 mr-1.5" />}
                   Desconectar
                 </Button>
@@ -654,7 +654,7 @@ export default function SyncPage() {
             <div className="min-w-0">
               <p className="text-sm font-medium text-fg">Conecta todos los equipos a la misma red</p>
               <p className="text-xs text-fg-muted mt-0.5">
-                Mismo router/WiFi. Si usas WiFi, desactiva el <span className="text-amber-400">aislamiento de clientes</span> del router (lo bloquea la sincronizacion).
+                Mismo router/WiFi. Si usas WiFi, desactiva el <span className="text-warn-400">aislamiento de clientes</span> del router (lo bloquea la sincronizacion).
               </p>
             </div>
             <CheckCircle2 className="h-4 w-4 text-brand shrink-0 mt-1 ml-auto" />
@@ -794,7 +794,7 @@ export default function SyncPage() {
                         <CheckCircle2 className="h-3 w-3" /> {r.pulled + r.pushed} cambios
                       </span>
                     ) : (
-                      <span className="flex items-center gap-1 text-xs text-red-400">
+                      <span className="flex items-center gap-1 text-xs text-danger-400">
                         <XCircle className="h-3 w-3" /> Sin conexion
                       </span>
                     )}
@@ -811,7 +811,7 @@ export default function SyncPage() {
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-fg-muted">Pendientes:</span>
-                <span className={cn('font-mono', (stats?.pendingSync ?? 0) > 0 ? 'text-amber-400' : 'text-brand')}>
+                <span className={cn('font-mono', (stats?.pendingSync ?? 0) > 0 ? 'text-warn-400' : 'text-brand')}>
                   {stats?.pendingSync ?? '—'}
                 </span>
               </div>
@@ -822,7 +822,7 @@ export default function SyncPage() {
         <Card className="border-line bg-surface-2 lg:col-span-2">
           <CardHeader>
             <CardTitle className="text-lg text-fg flex items-center gap-2">
-              <Cloud className="h-5 w-5 text-sky-500" />
+              <Cloud className="h-5 w-5 text-info-500" />
               Equipos en redes distintas (Relay por internet)
             </CardTitle>
             <CardDescription>
@@ -863,7 +863,7 @@ export default function SyncPage() {
                 Guardar
               </Button>
               {relayState.relayUrl && (
-                <Badge variant="outline" className={cn(relayState.connected ? 'text-brand border-brand/50' : 'text-red-400 border-red-500/50')}>
+                <Badge variant="outline" className={cn(relayState.connected ? 'text-brand border-brand/50' : 'text-danger-400 border-danger-500/50')}>
                   {relayState.connected ? (
                     <>
                       <CheckCircle2 className="h-3 w-3 mr-1" />
@@ -888,8 +888,8 @@ export default function SyncPage() {
               </div>
             )}
 
-            <div className="rounded-md bg-sky-950/30 border border-sky-800/50 px-4 py-3 text-xs text-fg-muted">
-              <p className="flex items-center gap-1.5 text-sky-300 font-medium mb-1"><Users className="h-3.5 w-3.5" /> Como funciona</p>
+            <div className="rounded-md bg-info-950/30 border border-info-800/50 px-4 py-3 text-xs text-fg-muted">
+              <p className="flex items-center gap-1.5 text-info-300 font-medium mb-1"><Users className="h-3.5 w-3.5" /> Como funciona</p>
               Cada equipo envia sus cambios al relay y recibe los de los demas (un buzon central). Se usa cuando la red local no alcanza: solo necesitas internet, la URL y el secret.
             </div>
           </CardContent>
@@ -951,7 +951,7 @@ SYNC_SECRET="tu-secreto" PORT=8099 node server.js`}
         <DialogContent className="flex max-h-[85vh] flex-col border-line bg-surface-2 sm:max-w-md">
           <DialogHeader className="shrink-0">
             <DialogTitle className="text-fg flex items-center gap-2">
-              <Globe className="h-5 w-5 text-sky-500" />
+              <Globe className="h-5 w-5 text-info-500" />
               Conexion remota (Tailscale)
             </DialogTitle>
             <DialogDescription>
@@ -991,14 +991,14 @@ SYNC_SECRET="tu-secreto" PORT=8099 node server.js`}
               </div>
             )}
             {tsDone && (
-              <p className={cn('text-sm', tsDone.startsWith('Error') ? 'text-red-400' : 'text-brand')}>{tsDone}</p>
+              <p className={cn('text-sm', tsDone.startsWith('Error') ? 'text-danger-400' : 'text-brand')}>{tsDone}</p>
             )}
           </div>
           <DialogFooter className="flex shrink-0 flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => setTsDialogOpen(false)} disabled={tsBusy !== null}>
               Cerrar
             </Button>
-            <Button type="button" variant="outline" onClick={runTsRepair} disabled={tsBusy !== null} className="text-amber-400 hover:text-amber-300 border-amber-800/60 hover:border-amber-700">
+            <Button type="button" variant="outline" onClick={runTsRepair} disabled={tsBusy !== null} className="text-warn-400 hover:text-warn-300 border-warn-800/60 hover:border-warn-700">
               {tsBusy === 'repair' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Wrench className="h-4 w-4 mr-2" />}
               Reparar automaticamente
             </Button>

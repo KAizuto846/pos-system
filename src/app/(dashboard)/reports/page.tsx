@@ -294,8 +294,8 @@ export default function ReportsPage() {
             <CardTitle className="text-sm font-medium text-fg-muted">
               {isAdmin ? 'Total Turnos' : 'Mis Turnos'}
             </CardTitle>
-            <div className="rounded-lg bg-blue-600/10 p-2">
-              <Clock className="h-4 w-4 text-blue-400" />
+            <div className="rounded-lg bg-info-b-600/10 p-2">
+              <Clock className="h-4 w-4 text-info-b-400" />
             </div>
           </CardHeader>
           <CardContent>
@@ -310,8 +310,8 @@ export default function ReportsPage() {
         <Card className="border-line bg-surface-2">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-fg-muted">Ventas Totales</CardTitle>
-            <div className="rounded-lg bg-amber-600/10 p-2">
-              <ShoppingCart className="h-4 w-4 text-amber-400" />
+            <div className="rounded-lg bg-warn-600/10 p-2">
+              <ShoppingCart className="h-4 w-4 text-warn-400" />
             </div>
           </CardHeader>
           <CardContent>
@@ -344,8 +344,8 @@ export default function ReportsPage() {
         <Card className="border-line bg-surface-2">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-fg-muted">Neto Total</CardTitle>
-            <div className="rounded-lg bg-purple-600/10 p-2">
-              <TrendingUp className="h-4 w-4 text-purple-400" />
+            <div className="rounded-lg bg-accent2-600/10 p-2">
+              <TrendingUp className="h-4 w-4 text-accent2-400" />
             </div>
           </CardHeader>
           <CardContent>
@@ -432,12 +432,12 @@ export default function ReportsPage() {
                       <TableCell className="text-right text-fg">
                         {formatCurrency(report.totalAmount)}
                       </TableCell>
-                      <TableCell className="text-right text-red-400/80">
+                      <TableCell className="text-right text-danger-400/80">
                         {formatCurrency(report.totalCost)}
                       </TableCell>
                       <TableCell className="text-right">
                         {report.totalRefunds > 0 ? (
-                          <span className="text-red-400">
+                          <span className="text-danger-400">
                             {report.totalRefunds} ({formatCurrency(report.refundAmount)})
                           </span>
                         ) : (
@@ -492,7 +492,7 @@ export default function ReportsPage() {
         <DialogContent className="bg-surface-2 border-line text-fg max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-fg flex items-center gap-2">
-              <BarChart3 className="h-5 w-5 text-blue-400" />
+              <BarChart3 className="h-5 w-5 text-info-b-400" />
               Detalle del Turno
             </DialogTitle>
           </DialogHeader>
@@ -528,19 +528,19 @@ export default function ReportsPage() {
                   </div>
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
                     <p className="text-xs text-fg-muted uppercase tracking-wide">Costo Total</p>
-                    <p className="text-xl font-bold text-red-400/80 mt-1">
+                    <p className="text-xl font-bold text-danger-400/80 mt-1">
                       {formatCurrency(selectedReport.totalCost)}
                     </p>
                   </div>
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
                     <p className="text-xs text-fg-muted uppercase tracking-wide">Devoluciones</p>
-                    <p className="text-xl font-bold text-red-400 mt-1">
+                    <p className="text-xl font-bold text-danger-400 mt-1">
                       {selectedReport.totalRefunds} ({formatCurrency(selectedReport.refundAmount)})
                     </p>
                   </div>
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
                     <p className="text-xs text-fg-muted uppercase tracking-wide">Neto</p>
-                    <p className="text-xl font-bold text-purple-400 mt-1">
+                    <p className="text-xl font-bold text-accent2-400 mt-1">
                       {formatCurrency(selectedReport.netAmount)}
                     </p>
                   </div>
@@ -619,7 +619,7 @@ export default function ReportsPage() {
                           <span className="text-fg">{r.productName || 'Producto eliminado'} <span className="text-fg-subtle">x{r.quantity}</span></span>
                           <div className="text-right">
                             {r.reason && <span className="text-xs text-fg-subtle block">{r.reason}</span>}
-                            <span className="text-red-400">-{formatCurrency(r.amount)}</span>
+                            <span className="text-danger-400">-{formatCurrency(r.amount)}</span>
                           </div>
                         </div>
                       ))}
@@ -642,7 +642,7 @@ export default function ReportsPage() {
                             {e.paymentMethod && <span className="text-fg-subtle"> · {e.paymentMethod}</span>}
                             {e.description && <span className="text-fg-subtle"> · {e.description}</span>}
                           </span>
-                          <span className={e.type === 'INCOME' ? 'text-brand' : 'text-red-400'}>
+                          <span className={e.type === 'INCOME' ? 'text-brand' : 'text-danger-400'}>
                             {e.type === 'INCOME' ? '+' : '-'}{formatCurrency(e.amount)}
                           </span>
                         </div>

@@ -170,7 +170,7 @@ export default function TaxesPage() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface p-6">
         <div className="max-w-sm rounded-lg border border-line bg-surface-2 p-6 text-center">
-          <ShieldCheck className="mx-auto h-8 w-8 text-red-400" />
+          <ShieldCheck className="mx-auto h-8 w-8 text-danger-400" />
           <h2 className="mt-3 text-lg font-semibold text-fg">Solo administradores</h2>
           <p className="mt-1 text-sm text-fg-muted">Esta página es exclusiva del rol administrador.</p>
         </div>
@@ -192,7 +192,7 @@ export default function TaxesPage() {
           {loading ? (
             <Badge variant="outline" className="border-line-strong text-fg-muted"><Loader2 className="h-3 w-3 animate-spin mr-1" />Cargando</Badge>
           ) : stateActive ? (
-            <Badge className="bg-amber-600 text-amber-50">Activo ahora</Badge>
+            <Badge className="bg-warn-600 text-warn-50">Activo ahora</Badge>
           ) : (
             <Badge variant="outline" className="border-line-strong text-fg-muted">Inactivo</Badge>
           )}
@@ -203,7 +203,7 @@ export default function TaxesPage() {
       <Card className="border-line bg-surface-2">
         <CardHeader className="pb-3">
           <CardTitle className="text-lg text-fg flex items-center gap-2">
-            <Percent className="h-5 w-5 text-amber-500" />
+            <Percent className="h-5 w-5 text-warn-500" />
             Regla del impuesto
           </CardTitle>
           <CardDescription>
@@ -288,7 +288,7 @@ export default function TaxesPage() {
           <div className="rounded-md border border-line bg-surface/60 px-4 py-3 text-sm text-fg-muted">
             {affectedCount > 0 ? (
               <>
-                <span className="font-medium text-fg">{affectedCount} productos</span> afectados · ejemplo: {formatCurrency(example.base)} → <span className="font-bold text-amber-300">{formatCurrency(example.taxed)}</span> con el impuesto activo
+                <span className="font-medium text-fg">{affectedCount} productos</span> afectados · ejemplo: {formatCurrency(example.base)} → <span className="font-bold text-warn-300">{formatCurrency(example.taxed)}</span> con el impuesto activo
               </>
             ) : (
               'Aún no hay regla configurada o no hay productos en el alcance.'
@@ -328,8 +328,8 @@ export default function TaxesPage() {
             {acting === 'schedule' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CalendarClock className="h-4 w-4 mr-2" />}
             Volver a horario automático
           </Button>
-          {stateStatus === 'forced_on' && <Badge className="bg-amber-600 text-amber-50 self-center">Activado manualmente</Badge>}
-          {stateStatus === 'forced_off' && <Badge variant="outline" className="border-amber-600 text-amber-300 self-center">Revertido manualmente</Badge>}
+          {stateStatus === 'forced_on' && <Badge className="bg-warn-600 text-warn-50 self-center">Activado manualmente</Badge>}
+          {stateStatus === 'forced_off' && <Badge variant="outline" className="border-warn-600 text-warn-300 self-center">Revertido manualmente</Badge>}
         </CardContent>
       </Card>
 

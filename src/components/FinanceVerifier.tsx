@@ -58,24 +58,24 @@ function AmountRow({ label, value, sub }: { label: string; value: string; sub?: 
   return (
     <div className="flex items-center justify-between gap-4 text-sm">
       <div>
-        <p className="text-slate-300">{label}</p>
-        {sub && <p className="text-xs text-slate-500">{sub}</p>}
+        <p className="text-ink-300">{label}</p>
+        {sub && <p className="text-xs text-ink-500">{sub}</p>}
       </div>
-      <p className="font-mono text-slate-100">{value}</p>
+      <p className="font-mono text-ink-100">{value}</p>
     </div>
   );
 }
 
 function CategoryChips({ map, tone }: { map: Record<string, number>; tone: 'up' | 'down' }) {
   const entries = Object.entries(map).filter(([, v]) => v !== 0);
-  if (entries.length === 0) return <p className="text-xs text-slate-500">Sin movimientos en este período.</p>;
+  if (entries.length === 0) return <p className="text-xs text-ink-500">Sin movimientos en este período.</p>;
   return (
     <div className="flex flex-wrap gap-1.5">
       {entries.map(([cat, v]) => (
         <Badge
           key={cat}
           variant="outline"
-          className={tone === 'down' ? 'border-red-700/50 text-red-300' : 'border-emerald-700/50 text-emerald-300'}
+          className={tone === 'down' ? 'border-danger-700/50 text-danger-300' : 'border-ok-700/50 text-ok-300'}
         >
           {CATEGORY_LABELS[cat] || cat}: {formatCurrency(v)}
         </Badge>
@@ -144,7 +144,7 @@ const verifySteps = [
         icon: Percent,
         body: (
           <div className="space-y-3">
-            <div className="rounded-md border border-slate-700 bg-slate-900/60 p-3 font-mono text-xs text-slate-300">
+            <div className="rounded-md border border-ink-700 bg-ink-900/60 p-3 font-mono text-xs text-ink-300">
               {formatCurrency(s.revenue)} (ventas) − {formatCurrency(s.refunded.amount)} (reembolsos) − {formatCurrency(s.totalCost)} (costo de mercancía) ={' '}
               <span className="text-primary">{formatCurrency(s.grossProfit)}</span>
             </div>
@@ -197,9 +197,9 @@ const verifySteps = [
             <AmountRow label="Egresos en caja" value={formatCurrency(c.expenseTotal)} />
             <AmountRow label="Balance de caja" value={formatCurrency(c.balance)} sub="Ingresos − egresos" />
             <Separator />
-            <p className="text-xs font-medium text-slate-400">Desglose de ingresos</p>
+            <p className="text-xs font-medium text-ink-400">Desglose de ingresos</p>
             <CategoryChips map={c.incomeByCategory} tone="up" />
-            <p className="text-xs font-medium text-slate-400 mt-2">Desglose de egresos</p>
+            <p className="text-xs font-medium text-ink-400 mt-2">Desglose de egresos</p>
             <CategoryChips map={c.expenseByCategory} tone="down" />
           </div>
         ),
@@ -214,10 +214,10 @@ const verifySteps = [
         icon: ShieldCheck,
         body: (
           <div className="space-y-3">
-            <p className="text-sm text-slate-300">
+            <p className="text-sm text-ink-300">
               Revisaste los <strong>{verifySteps.length} pasos</strong> uno por uno y los marcaste como correctos.
             </p>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-ink-400">
               Al registrar esta verificación se guardará la fecha, la hora y quién la realizó ({userName || '—'}).
             </p>
           </div>
@@ -276,7 +276,7 @@ const verifySteps = [
         </DialogDescription>
 
         {!summary ? (
-          <p className="py-6 text-center text-sm text-slate-500">Cargando resumen financiero...</p>
+          <p className="py-6 text-center text-sm text-ink-500">Cargando resumen financiero...</p>
         ) : (
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
@@ -287,7 +287,7 @@ const verifySteps = [
                 {steps.map((_, i) => (
                   <span
                     key={i}
-                    className={`h-1.5 w-6 rounded-full transition-colors ${i <= step ? 'bg-primary' : 'bg-slate-700'}`}
+                    className={`h-1.5 w-6 rounded-full transition-colors ${i <= step ? 'bg-primary' : 'bg-ink-700'}`}
                   />
                 ))}
               </div>
@@ -298,16 +298,16 @@ const verifySteps = [
                 <CurrentIcon className="h-4 w-4" />
               </div>
               <div className="flex-1 space-y-3">
-                <h3 className="text-base font-semibold text-slate-100">{current.title}</h3>
+                <h3 className="text-base font-semibold text-ink-100">{current.title}</h3>
                 {current.body}
-                <p className="rounded-md bg-slate-900/60 px-3 py-2 text-xs text-slate-400 border border-slate-700/60">
+                <p className="rounded-md bg-ink-900/60 px-3 py-2 text-xs text-ink-400 border border-ink-700/60">
                   ¿Cómo revisarlo? {current.hint}
                 </p>
               </div>
             </div>
 
             {!isLast && (
-              <Label className="flex items-start gap-2 rounded-md border border-slate-700 bg-slate-900/40 px-3 py-2.5 text-sm text-slate-200 cursor-pointer">
+              <Label className="flex items-start gap-2 rounded-md border border-ink-700 bg-ink-900/40 px-3 py-2.5 text-sm text-ink-200 cursor-pointer">
                 <Checkbox
                   checked={isChecked}
                   onCheckedChange={(v) => toggleChecked(Boolean(v))}

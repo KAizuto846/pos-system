@@ -310,7 +310,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected }: BarcodeScanne
         </DialogDescription>
 
         <div className="space-y-3">
-          <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-slate-700 bg-slate-950">
+          <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-ink-700 bg-ink-950">
             <video
               ref={videoRef}
               playsInline
@@ -321,15 +321,15 @@ export function BarcodeScanner({ open, onOpenChange, onDetected }: BarcodeScanne
               <div className="h-24 w-48 rounded-lg border-2 border-dashed border-primary/70" />
             </div>
             {status === 'starting' && (
-              <div className="absolute inset-0 flex items-center justify-center bg-slate-950/70 text-sm text-slate-300">
+              <div className="absolute inset-0 flex items-center justify-center bg-ink-950/70 text-sm text-ink-300">
                 <Camera className="mr-2 h-4 w-4 animate-pulse" />
                 Iniciando cámara...
               </div>
             )}
             {status === 'error' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950/85 p-4 text-center">
-                <AlertTriangle className="h-6 w-6 text-amber-400" />
-                <p className="max-w-xs text-xs text-slate-300">{error}</p>
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink-950/85 p-4 text-center">
+                <AlertTriangle className="h-6 w-6 text-warn-400" />
+                <p className="max-w-xs text-xs text-ink-300">{error}</p>
                 {hasPhotoMode && (
                   <>
                     <input
@@ -347,11 +347,11 @@ export function BarcodeScanner({ open, onOpenChange, onDetected }: BarcodeScanne
                       variant="outline"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={photoWorking}
-                      className="mt-1 border-emerald-600 text-emerald-400 hover:bg-emerald-950"
+                      className="mt-1 border-ok-600 text-ok-400 hover:bg-ok-950"
                     >
                       {photoWorking ? (
                         <span className="flex items-center gap-2">
-                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent" />
+                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-ok-400 border-t-transparent" />
                           Leyendo foto...
                         </span>
                       ) : (
@@ -370,7 +370,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected }: BarcodeScanne
                     setError('');
                     setAttempt((a) => a + 1);
                   }}
-                  className="mt-1 border-slate-600 text-slate-300 hover:bg-slate-700"
+                  className="mt-1 border-ink-600 text-ink-300 hover:bg-ink-700"
                 >
                   <ScanLine className="h-4 w-4" />
                   Reintentar
@@ -380,7 +380,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected }: BarcodeScanne
           </div>
 
           {lastCode && (
-            <p className="flex items-center gap-2 rounded-md border border-emerald-700/50 bg-emerald-950/40 px-3 py-2 text-sm text-emerald-300">
+            <p className="flex items-center gap-2 rounded-md border border-ok-700/50 bg-ok-950/40 px-3 py-2 text-sm text-ok-300">
               <CheckCircle2 className="h-4 w-4" />
               Último código leído: <span className="font-mono">{lastCode}</span>
             </p>
@@ -402,11 +402,11 @@ export function BarcodeScanner({ open, onOpenChange, onDetected }: BarcodeScanne
             variant="outline"
             onClick={() => fileInputRef.current?.click()}
             disabled={photoWorking}
-            className="w-full border-emerald-600 text-emerald-400 hover:bg-emerald-950"
+            className="w-full border-ok-600 text-ok-400 hover:bg-ok-950"
           >
             {photoWorking ? (
               <span className="flex items-center gap-2">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent" />
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-ok-400 border-t-transparent" />
                 Leyendo foto...
               </span>
             ) : (
@@ -418,7 +418,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected }: BarcodeScanne
           </Button>
 
           <div className="space-y-1.5">
-            <Label htmlFor="manual-code" className="text-xs text-slate-400">
+            <Label htmlFor="manual-code" className="text-xs text-ink-400">
               O escribe el código a mano
             </Label>
             <div className="flex gap-2">
@@ -434,7 +434,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected }: BarcodeScanne
                 }}
                 placeholder="Ej. 7501022013885"
                 autoComplete="off"
-                className="border-slate-600 bg-slate-800 text-slate-100"
+                className="border-ink-600 bg-ink-800 text-ink-100"
               />
               <Button variant="outline" onClick={submitManual} disabled={!manual.trim()}>
                 Leer

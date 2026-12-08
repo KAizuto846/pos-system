@@ -75,7 +75,7 @@ export function UpdateNotification() {
         type="button"
         variant="outline"
         size="sm"
-        className="fixed right-3 top-3 z-[100] bg-slate-950/90 shadow-lg backdrop-blur"
+        className="fixed right-3 top-3 z-[100] bg-ink-950/90 shadow-lg backdrop-blur"
         onClick={checkForUpdates}
       >
         <RefreshCw />
@@ -90,7 +90,7 @@ export function UpdateNotification() {
         type="button"
         variant="outline"
         size="sm"
-        className="fixed right-3 top-3 z-[100] bg-slate-950/90 shadow-lg backdrop-blur"
+        className="fixed right-3 top-3 z-[100] bg-ink-950/90 shadow-lg backdrop-blur"
         onClick={() => setDismissed(false)}
       >
         {status.type === "ready" ? <CheckCircle2 /> : <RefreshCw />}
@@ -104,7 +104,7 @@ export function UpdateNotification() {
 
   return (
     <aside
-      className="fixed left-1/2 top-2 z-[100] w-[calc(100%-1rem)] max-w-2xl -translate-x-1/2 rounded-lg border border-slate-700 bg-slate-950/95 px-3 py-2 shadow-xl backdrop-blur sm:px-4"
+      className="fixed left-1/2 top-2 z-[100] w-[calc(100%-1rem)] max-w-2xl -translate-x-1/2 rounded-lg border border-ink-700 bg-ink-950/95 px-3 py-2 shadow-xl backdrop-blur sm:px-4"
       role={status.type === "error" ? "alert" : "status"}
       aria-live="polite"
     >
@@ -115,11 +115,11 @@ export function UpdateNotification() {
           {status.type === "downloading" && <Download />}
           {status.type === "ready" && <CheckCircle2 />}
           {status.type === "not-available" && <CheckCircle2 />}
-          {status.type === "error" && <AlertTriangle className="text-red-400" />}
+          {status.type === "error" && <AlertTriangle className="text-danger-400" />}
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-slate-100">
+          <p className="text-sm font-medium text-ink-100">
             {status.type === "checking" && "Buscando actualizaciones..."}
             {status.type === "available" &&
               `Version ${status.version || "nueva"} disponible`}
@@ -131,7 +131,7 @@ export function UpdateNotification() {
             {status.type === "error" && "Error al buscar actualizaciones"}
           </p>
           {status.type === "error" && (
-            <p className="truncate text-xs text-red-300">{status.message}</p>
+            <p className="truncate text-xs text-danger-300">{status.message}</p>
           )}
           {status.type === "downloading" && (
             <Progress className="mt-1.5 h-1.5" value={status.percent ?? 0} />

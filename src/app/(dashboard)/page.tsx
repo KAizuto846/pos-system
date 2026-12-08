@@ -151,8 +151,8 @@ export default function DashboardPage() {
       title: 'Total Users',
       value: stats?.totalUsers ?? 0,
       icon: Users,
-      color: 'text-blue-400',
-      bg: 'bg-blue-600/10',
+      color: 'text-info-b-400',
+      bg: 'bg-info-b-600/10',
     },
     {
       title: 'Total Products',
@@ -165,15 +165,15 @@ export default function DashboardPage() {
       title: "Today's Sales",
       value: stats?.todaySales ?? 0,
       icon: ShoppingCart,
-      color: 'text-amber-400',
-      bg: 'bg-amber-600/10',
+      color: 'text-warn-400',
+      bg: 'bg-warn-600/10',
     },
     {
       title: "Today's Revenue",
       value: stats ? `$${(stats.todayRevenue || 0).toFixed(2)}` : '$0.00',
       icon: DollarSign,
-      color: 'text-purple-400',
-      bg: 'bg-purple-600/10',
+      color: 'text-accent2-400',
+      bg: 'bg-accent2-600/10',
     },
   ];
 
@@ -313,14 +313,14 @@ export default function DashboardPage() {
 
       {/* Expiring Products Alerts */}
       {stats && stats.expiringProducts && filteredExpiring.length > 0 && (
-        <Card className="border-red-900/60 bg-surface-2">
+        <Card className="border-danger-900/60 bg-surface-2">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2 text-fg">
-              <CalendarClock className="h-4 w-4 text-amber-400" />
+              <CalendarClock className="h-4 w-4 text-warn-400" />
               Próximos a Caducar (60 días)
               <span className="text-xs font-normal text-fg-muted">({filteredExpiring.length})</span>
             </CardTitle>
-            <Button variant="outline" size="sm" onClick={exportExpiring} className="border-amber-700/50 text-amber-300 hover:bg-amber-900/20">
+            <Button variant="outline" size="sm" onClick={exportExpiring} className="border-warn-700/50 text-warn-300 hover:bg-warn-900/20">
               <FileText className="mr-2 h-3.5 w-3.5" />
               Exportar .txt
             </Button>
@@ -335,8 +335,8 @@ export default function DashboardPage() {
                     key={`${b.productId}-${b.expiresAt}`}
                     className={`flex items-center justify-between rounded-lg border px-4 py-2 ${
                       critical
-                        ? 'border-red-800 bg-red-950/40'
-                        : 'border-amber-800/60 bg-amber-950/20'
+                        ? 'border-danger-800 bg-danger-950/40'
+                        : 'border-warn-800/60 bg-warn-950/20'
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -345,7 +345,7 @@ export default function DashboardPage() {
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="text-sm text-fg-muted">{b.quantity} piezas</span>
-                      <span className={`text-sm font-medium ${critical ? 'text-red-400' : 'text-amber-400'}`}>
+                      <span className={`text-sm font-medium ${critical ? 'text-danger-400' : 'text-warn-400'}`}>
                         {daysLeft <= 0 ? 'VENCIDO' : `${daysLeft} días`}
                       </span>
                     </div>
@@ -378,7 +378,7 @@ export default function DashboardPage() {
                   className="flex items-center justify-between rounded-lg bg-surface-2/50 px-4 py-2"
                 >
                   <span className="text-sm text-fg">{product.name}</span>
-                  <span className="text-sm text-red-400 font-medium">
+                  <span className="text-sm text-danger-400 font-medium">
                     {product.stock} / {product.minStock} min
                   </span>
                 </div>

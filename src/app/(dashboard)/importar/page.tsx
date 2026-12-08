@@ -421,7 +421,7 @@ export default function ImportPage() {
             <Download className="mr-2 h-4 w-4" />
             {exporting ? 'Exportando...' : 'Exportar'}
           </Button>
-          <Button variant="outline" onClick={() => setShowDeleteModal(true)} className="border-red-800 text-red-400 hover:bg-red-900/30">
+          <Button variant="outline" onClick={() => setShowDeleteModal(true)} className="border-danger-800 text-danger-400 hover:bg-danger-900/30">
             <Trash2 className="mr-2 h-4 w-4" />
             Eliminar todo
           </Button>
@@ -438,7 +438,7 @@ export default function ImportPage() {
       <Card className="border-line bg-surface-2/50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg text-fg">
-            <Archive className="h-5 w-5 text-amber-400" />
+            <Archive className="h-5 w-5 text-warn-400" />
             Respaldos de datos
           </CardTitle>
           <CardDescription className="text-fg-muted">
@@ -588,7 +588,7 @@ export default function ImportPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="mt-2 text-xs text-fg-subtle hover:text-red-400"
+                      className="mt-2 text-xs text-fg-subtle hover:text-danger-400"
                       onClick={(e) => { e.stopPropagation(); resetAll(); }}
                     >
                       Quitar archivo
@@ -794,7 +794,7 @@ export default function ImportPage() {
                     const missingRequired = requiredFields.filter(f => !mappedTargets.includes(f));
                     if (missingRequired.length > 0) {
                       return (
-                        <div className="flex items-center gap-2 rounded-lg border border-amber-700/50 bg-amber-900/20 p-3 text-sm text-amber-400">
+                        <div className="flex items-center gap-2 rounded-lg border border-warn-700/50 bg-warn-900/20 p-3 text-sm text-warn-400">
                           <AlertCircle className="h-4 w-4 flex-shrink-0" />
                           <span>
                             Campos requeridos faltantes:{' '}
@@ -857,7 +857,7 @@ export default function ImportPage() {
                 <p className="mt-1 text-xs text-fg-muted">Importados</p>
               </div>
               <div className="rounded-lg bg-surface-2/50 p-4 text-center">
-                <p className="text-3xl font-bold text-blue-400">{importResult.updated}</p>
+                <p className="text-3xl font-bold text-info-b-400">{importResult.updated}</p>
                 <p className="mt-1 text-xs text-fg-muted">Actualizados</p>
               </div>
               <div className="rounded-lg bg-surface-2/50 p-4 text-center">
@@ -865,7 +865,7 @@ export default function ImportPage() {
                 <p className="mt-1 text-xs text-fg-muted">Saltados</p>
               </div>
               <div className="rounded-lg bg-surface-2/50 p-4 text-center">
-                <p className={cn('text-3xl font-bold', importResult.errors > 0 ? 'text-red-400' : 'text-fg-muted')}>
+                <p className={cn('text-3xl font-bold', importResult.errors > 0 ? 'text-danger-400' : 'text-fg-muted')}>
                   {importResult.errors}
                 </p>
                 <p className="mt-1 text-xs text-fg-muted">Errores</p>
@@ -873,13 +873,13 @@ export default function ImportPage() {
             </div>
 
             {importResult.errorDetails.length > 0 && (
-              <div className="rounded-lg border border-red-800/50 bg-red-900/20 p-4">
-                <p className="mb-2 text-sm font-medium text-red-400">
+              <div className="rounded-lg border border-danger-800/50 bg-danger-900/20 p-4">
+                <p className="mb-2 text-sm font-medium text-danger-400">
                   Detalles de errores ({importResult.errorDetails.length})
                 </p>
                 <div className="max-h-40 space-y-1 overflow-y-auto">
                   {importResult.errorDetails.slice(0, 20).map((err, i) => (
-                    <p key={i} className="text-xs text-red-300">{err}</p>
+                    <p key={i} className="text-xs text-danger-300">{err}</p>
                   ))}
                 </div>
               </div>
@@ -902,7 +902,7 @@ export default function ImportPage() {
       <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
         <DialogContent className="border-line bg-surface-2 text-fg">
           <DialogHeader>
-            <DialogTitle className="text-red-400 flex items-center gap-2">
+            <DialogTitle className="text-danger-400 flex items-center gap-2">
               <Trash2 className="h-5 w-5" />
               Eliminar todo el inventario
             </DialogTitle>
@@ -914,7 +914,7 @@ export default function ImportPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-4">
-            <div className="rounded-lg border border-red-800/50 bg-red-900/20 p-3 text-sm text-red-400">
+            <div className="rounded-lg border border-danger-800/50 bg-danger-900/20 p-3 text-sm text-danger-400">
               Se requiere la contrasena de un administrador para confirmar.
             </div>
             <div className="space-y-2">
@@ -934,7 +934,7 @@ export default function ImportPage() {
             <Button variant="outline" onClick={() => { setShowDeleteModal(false); setDeletePassword(''); }} className="border-line-strong text-fg-muted">
               Cancelar
             </Button>
-            <Button onClick={handleDeleteAll} disabled={deleting || !deletePassword} className="bg-red-600 text-white hover:bg-red-500">
+            <Button onClick={handleDeleteAll} disabled={deleting || !deletePassword} className="bg-danger-600 text-white hover:bg-danger-500">
               {deleting ? (
                 <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Eliminando...</>
               ) : (

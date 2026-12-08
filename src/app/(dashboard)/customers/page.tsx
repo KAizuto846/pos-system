@@ -28,9 +28,9 @@ interface Customer {
 }
 
 const TIER_COLORS: Record<string, string> = {
-  bronze: 'text-amber-400 border-amber-700 bg-amber-900/30',
+  bronze: 'text-warn-400 border-warn-700 bg-warn-900/30',
   silver: 'text-fg-muted border-fg-subtle bg-line/30',
-  gold: 'text-yellow-400 border-yellow-600 bg-yellow-900/30',
+  gold: 'text-warn-y-400 border-warn-y-600 bg-warn-y-900/30',
 };
 
 const TIER_LABELS: Record<string, string> = {
@@ -362,13 +362,13 @@ export default function CustomersPage() {
                 </div>
                 <Progress value={getTierProgress(c.purchaseCount)} className="h-1.5 bg-line [&>div]:bg-brand" />
                 <div className="flex justify-end gap-1">
-                  <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openWishlist(c); }} className="h-8 text-sky-400 hover:text-sky-300" title="Lista de medicamentos">
+                  <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openWishlist(c); }} className="h-8 text-info-400 hover:text-info-300" title="Lista de medicamentos">
                     <ClipboardList className="h-3.5 w-3.5" />
                   </Button>
                   <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openEdit(c); }} className="h-8 text-fg-muted hover:text-fg">
                     <Edit className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); handleDelete(c); }} className="h-8 text-fg-muted hover:text-red-400">
+                  <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); handleDelete(c); }} className="h-8 text-fg-muted hover:text-danger-400">
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -436,7 +436,7 @@ export default function CustomersPage() {
                   <p className="text-xs text-fg-muted">Visitas</p>
                 </div>
                 <div className="rounded-lg bg-surface-2/50 p-3 text-center">
-                  <p className="text-2xl font-bold text-blue-400">{formatCurrency(selectedCustomer.totalSpent)}</p>
+                  <p className="text-2xl font-bold text-info-b-400">{formatCurrency(selectedCustomer.totalSpent)}</p>
                   <p className="text-xs text-fg-muted">Total gastado</p>
                 </div>
                 <div className="rounded-lg bg-surface-2/50 p-3 text-center">
@@ -459,7 +459,7 @@ export default function CustomersPage() {
                   Huella: {selectedCustomer.fingerprintHash ? (
                     <span className="text-brand">Registrada</span>
                   ) : (
-                    <span className="text-red-400">No registrada</span>
+                    <span className="text-danger-400">No registrada</span>
                   )}
                 </p>
                 {selectedCustomer.lastPurchaseAt && (
@@ -478,7 +478,7 @@ export default function CustomersPage() {
 
               <Button
                 onClick={() => openWishlist(selectedCustomer)}
-                className="w-full bg-sky-700 hover:bg-sky-600 text-fg"
+                className="w-full bg-info-700 hover:bg-info-600 text-fg"
               >
                 <ClipboardList className="mr-2 h-4 w-4" />
                 Lista de medicamentos
@@ -493,7 +493,7 @@ export default function CustomersPage() {
         <DialogContent className="border-line bg-surface-2 text-fg max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ClipboardList className="h-5 w-5 text-sky-400" />
+              <ClipboardList className="h-5 w-5 text-info-400" />
               Lista de medicamentos — {selectedCustomer?.name}
             </DialogTitle>
             <DialogDescription className="text-fg-muted">
@@ -590,7 +590,7 @@ export default function CustomersPage() {
                           {item.product ? item.product.name : item.name}
                           {item.quantity && <span className="ml-1.5 text-xs text-fg-muted">×{item.quantity}</span>}
                           {!item.productId && (
-                            <span className="ml-2 rounded bg-amber-950/60 px-1.5 py-0.5 text-[10px] text-amber-400 border border-amber-700/50">sin inventario</span>
+                            <span className="ml-2 rounded bg-warn-950/60 px-1.5 py-0.5 text-[10px] text-warn-400 border border-warn-700/50">sin inventario</span>
                           )}
                         </div>
                         {(item.notes || item.product?.barcode) && (
@@ -602,7 +602,7 @@ export default function CustomersPage() {
                       <button
                         type="button"
                         onClick={() => removeWishlistItem(item.id)}
-                        className="text-red-400 hover:text-red-300 shrink-0"
+                        className="text-danger-400 hover:text-danger-300 shrink-0"
                         title="Quitar de la lista"
                       >
                         <X className="h-4 w-4" />

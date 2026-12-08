@@ -807,7 +807,7 @@ export default function ProductsPage() {
                       <button
                         type="button"
                         onClick={() => removeProductLine(index)}
-                        className="ml-auto text-red-400 hover:text-red-300 transition-colors"
+                        className="ml-auto text-danger-400 hover:text-danger-300 transition-colors"
                         title="Eliminar proveedor"
                       >
                         <X className="h-3.5 w-3.5" />
@@ -822,7 +822,7 @@ export default function ProductsPage() {
       )}
 
       {formProductLines.some(pl => pl.supplierId === 'all') && (
-        <p className="text-xs text-amber-400">Selecciona un proveedor para cada línea</p>
+        <p className="text-xs text-warn-400">Selecciona un proveedor para cada línea</p>
       )}
     </div>
   );
@@ -891,7 +891,7 @@ export default function ProductsPage() {
               <form onSubmit={handleCreate}>
                 <div className="grid gap-4 py-4">
                   {formError && (
-                    <div className="rounded-lg border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+                    <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">
                       {formError}
                     </div>
                   )}
@@ -900,7 +900,7 @@ export default function ProductsPage() {
                       <Label htmlFor="create-name">Nombre</Label>
                       <Input id="create-name" value={formName} onChange={(e) => setFormName(e.target.value)} required />
                       {formName.trim() && /CT\/\(?\d+\)\s*$/i.test(formName.trim()) && (
-                        <p className="text-[11px] text-sky-400">
+                        <p className="text-[11px] text-info-400">
                           Es una caja: se creará automáticamente su producto &quot;Pieza de ...&quot; (código S+código de la caja).
                         </p>
                       )}
@@ -1073,7 +1073,7 @@ export default function ProductsPage() {
       <Card className="border-line bg-surface-2">
         <CardHeader className="pb-3">
           <span className="text-base font-semibold leading-none tracking-tight flex items-center gap-2">
-            <PackageOpen className="h-4 w-4 text-sky-400" />
+            <PackageOpen className="h-4 w-4 text-info-400" />
             Gestión de piezas
           </span>
           <p className="text-xs text-fg-subtle">
@@ -1145,7 +1145,7 @@ export default function ProductsPage() {
                           </div>
                           <p className="text-xs text-fg-subtle mt-0.5">
                             Piezas por caja: <span className="text-fg-muted">{box.unitsPerBox ?? '—'}</span> · Stock:{' '}
-                            <span className={box.stock < 1 ? 'text-red-400' : 'text-fg-muted'}>{box.stock}</span> · Sobrante
+                            <span className={box.stock < 1 ? 'text-danger-400' : 'text-fg-muted'}>{box.stock}</span> · Sobrante
                             (próx. pedido): <span className="text-fg-muted">{box.boxRemainder} piezas</span>
                           </p>
                         </div>
@@ -1200,7 +1200,7 @@ export default function ProductsPage() {
                     <TableCell className="font-medium text-fg">{product.name}</TableCell>
                     <TableCell className="text-fg-muted font-mono text-xs">{product.barcode || '—'}</TableCell>
                     <TableCell className="text-fg">${product.price.toFixed(2)}</TableCell>
-                    <TableCell className="text-red-400/80 font-mono text-xs">${product.cost.toFixed(2)}</TableCell>
+                    <TableCell className="text-danger-400/80 font-mono text-xs">${product.cost.toFixed(2)}</TableCell>
                     <TableCell>
                       <Badge variant={product.stock <= product.minStock ? 'destructive' : 'default'}>
                         {product.stock}
@@ -1221,13 +1221,13 @@ export default function ProductsPage() {
                           onClick={() => { setSelectedProduct(product); setStockAdjust('0'); setStockOpen(true); }}
                           title="Ajustar stock"
                         >
-                          <PackageOpen className="h-4 w-4 text-amber-400" />
+                          <PackageOpen className="h-4 w-4 text-warn-400" />
                         </Button>
                         <Button variant="ghost" size="icon" onClick={() => openEdit(product)}>
                           <Pencil className="h-4 w-4 text-fg-muted" />
                         </Button>
                         <Button variant="ghost" size="icon" onClick={() => { setSelectedProduct(product); setDeleteOpen(true); }}>
-                          <Trash2 className="h-4 w-4 text-red-400" />
+                          <Trash2 className="h-4 w-4 text-danger-400" />
                         </Button>
                       </div>
                     </TableCell>
@@ -1315,7 +1315,7 @@ export default function ProductsPage() {
                       key={p}
                       variant={p === page ? 'default' : 'outline'}
                       size="icon"
-                      className={`h-8 w-8 text-xs ${p === page ? 'bg-sky-700 hover:bg-sky-600' : ''}`}
+                      className={`h-8 w-8 text-xs ${p === page ? 'bg-info-700 hover:bg-info-600' : ''}`}
                       disabled={busy}
                       onClick={() => goToPage(p)}
                     >
@@ -1345,7 +1345,7 @@ export default function ProductsPage() {
           <form onSubmit={handleEdit}>
             <div className="grid gap-4 py-4">
               {formError && (
-                <div className="rounded-lg border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-400">{formError}</div>
+                <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">{formError}</div>
               )}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -1368,7 +1368,7 @@ export default function ProductsPage() {
                 </div>
               </div>
               {editingPiece && (
-                <div className="space-y-3 rounded-md border border-sky-800/60 bg-sky-950/20 p-3">
+                <div className="space-y-3 rounded-md border border-info-800/60 bg-info-950/20 p-3">
                   <div>
                     <Label className="text-fg-muted">Precio por unidad suelta</Label>
                     <p className="text-[11px] text-fg-subtle mt-0.5">
@@ -1448,7 +1448,7 @@ export default function ProductsPage() {
                     {formBatches.map((b, index) => {
                       const isNew = b.id === undefined;
                       return (
-                        <div key={index} className={`grid grid-cols-12 gap-2 items-center rounded-md border p-2 ${b.removed ? 'border-red-800 bg-red-950/30 opacity-50' : 'border-line bg-surface-2/60'}`}>
+                        <div key={index} className={`grid grid-cols-12 gap-2 items-center rounded-md border p-2 ${b.removed ? 'border-danger-800 bg-danger-950/30 opacity-50' : 'border-line bg-surface-2/60'}`}>
                           <div className="col-span-3 space-y-1">
                             <Label className="text-[10px] text-fg-subtle">Piezas</Label>
                             <Input type="number" min="0" value={b.quantity} onChange={(e) => updateBatchRow(index, 'quantity', e.target.value)} className="h-7 text-xs" placeholder="0" disabled={b.removed} />
@@ -1466,7 +1466,7 @@ export default function ProductsPage() {
                             <Input type="number" step="0.01" min="0" value={b.costPrice} onChange={(e) => updateBatchRow(index, 'costPrice', e.target.value)} className="h-7 text-xs" placeholder={formCost || '0.00'} disabled={b.removed} />
                           </div>
                           <div className="col-span-1 flex justify-end">
-                            <button type="button" onClick={() => removeBatchRow(index)} className="text-red-400 hover:text-red-300 transition-colors" title={isNew ? 'Quitar lote' : 'Eliminar lote'}>
+                            <button type="button" onClick={() => removeBatchRow(index)} className="text-danger-400 hover:text-danger-300 transition-colors" title={isNew ? 'Quitar lote' : 'Eliminar lote'}>
                               <X className="h-3.5 w-3.5" />
                             </button>
                           </div>

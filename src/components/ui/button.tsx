@@ -13,7 +13,7 @@ const buttonVariants = cva(
         default:
           "bg-brand-strong text-white hover:bg-brand shadow-[0_1px_0_0_rgba(255,255,255,0.06)_inset]",
         destructive:
-          "bg-red-600/90 text-white hover:bg-red-600",
+          "bg-danger-600/90 text-white hover:bg-danger-600",
         outline:
           "border border-line bg-white/[0.02] text-fg hover:bg-white/[0.06]",
         secondary:
@@ -21,7 +21,7 @@ const buttonVariants = cva(
         ghost:
           "text-fg-muted hover:bg-white/[0.06] hover:text-fg",
         link:
-          "text-brand hover:text-emerald-400 underline-offset-4 hover:underline",
+          "text-brand hover:text-ok-400 underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2",

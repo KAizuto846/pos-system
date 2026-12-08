@@ -433,15 +433,15 @@ export default function SettingsPage() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="text-2xl font-bold text-slate-100">Configuración</h1>
-          <p className="text-slate-400 mt-1">Estado del sistema, negocio y conexión de red</p>
+          <h1 className="text-2xl font-bold text-ink-100">Configuración</h1>
+          <p className="text-ink-400 mt-1">Estado del sistema, negocio y conexión de red</p>
         </div>
       </div>
 
       {isAdmin && (
-        <Card className="border-slate-700 bg-slate-800">
+        <Card className="border-ink-700 bg-ink-800">
           <CardHeader>
-            <CardTitle className="text-lg text-slate-100 flex items-center gap-2">
+            <CardTitle className="text-lg text-ink-100 flex items-center gap-2">
               <Building2 className="h-5 w-5 text-primary" />
               Negocio y Apariencia
             </CardTitle>
@@ -460,7 +460,7 @@ export default function SettingsPage() {
                   placeholder="Ej. Farmacia Los Ángeles"
                   maxLength={100}
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-500">
                   Se muestra en la barra lateral y en el encabezado.
                 </p>
               </div>
@@ -473,10 +473,10 @@ export default function SettingsPage() {
                     <img
                       src={logo}
                       alt="Logo del negocio"
-                      className="h-16 w-16 rounded-lg border border-slate-600 bg-white object-contain p-1"
+                      className="h-16 w-16 rounded-lg border border-ink-600 bg-white object-contain p-1"
                     />
                   ) : (
-                    <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-slate-600 bg-slate-900 text-slate-500">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-ink-600 bg-ink-900 text-ink-500">
                       <Building2 className="h-6 w-6" />
                     </div>
                   )}
@@ -505,7 +505,7 @@ export default function SettingsPage() {
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="text-red-400 hover:text-red-300"
+                        className="text-danger-400 hover:text-danger-300"
                         onClick={() => setLogo('')}
                       >
                         <Trash2 className="h-3.5 w-3.5 mr-2" />
@@ -514,7 +514,7 @@ export default function SettingsPage() {
                     )}
                   </div>
                 </div>
-                <p className="text-xs text-slate-500">JPG o PNG de hasta 1 MB.</p>
+                <p className="text-xs text-ink-500">JPG o PNG de hasta 1 MB.</p>
               </div>
             </div>
 
@@ -530,7 +530,7 @@ export default function SettingsPage() {
                       onClick={() => setPalette(p.id)}
                       className={cn(
                         'flex h-9 w-9 items-center justify-center rounded-full transition-transform hover:scale-110',
-                        palette === p.id && 'ring-2 ring-slate-100 ring-offset-2 ring-offset-slate-800'
+                        palette === p.id && 'ring-2 ring-ink-100 ring-offset-2 ring-offset-ink-800'
                       )}
                       style={{ backgroundColor: p.swatch }}
                     >
@@ -538,7 +538,7 @@ export default function SettingsPage() {
                     </button>
                   ))}
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-500">
                   También cambia botones, insignias y resaltados en todo el sistema.
                 </p>
               </div>
@@ -558,13 +558,13 @@ export default function SettingsPage() {
                   </SelectContent>
                 </Select>
                 <div
-                  className="rounded-md border border-slate-700 bg-slate-900/60 px-3 py-2 text-sm text-slate-200"
+                  className="rounded-md border border-ink-700 bg-ink-900/60 px-3 py-2 text-sm text-ink-200"
                   style={{ fontFamily: APP_FONTS.find((f) => f.id === font)?.stack }}
                 >
-                  <Palette className="mr-2 inline h-3.5 w-3.5 text-slate-400" />
+                  <Palette className="mr-2 inline h-3.5 w-3.5 text-ink-400" />
                   {SAMPLE_TEXT}
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-500">
                   Vista previa con acentos y la ñ. Las fuentes son del sistema: funcionan sin internet.
                 </p>
               </div>
@@ -576,7 +576,7 @@ export default function SettingsPage() {
                 {saving ? 'Guardando...' : 'Guardar cambios'}
               </Button>
               {(currentPalette !== palette || currentFont !== font) && (
-                <p className="text-xs text-amber-400">
+                <p className="text-xs text-warn-400">
                   Tienes cambios sin guardar en el tema.
                 </p>
               )}
@@ -586,9 +586,9 @@ export default function SettingsPage() {
       )}
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card className="border-slate-700 bg-slate-800">
+        <Card className="border-ink-700 bg-ink-800">
           <CardHeader>
-            <CardTitle className="text-lg text-slate-100 flex items-center gap-2">
+            <CardTitle className="text-lg text-ink-100 flex items-center gap-2">
               <Server className="h-5 w-5 text-primary" />
               Modo de Conexión
             </CardTitle>
@@ -598,18 +598,18 @@ export default function SettingsPage() {
             <Badge variant="outline" className="px-4 py-2 text-base font-medium border-primary/50 text-primary bg-primary/10">
               P2P (Sincronización entre equipos)
             </Badge>
-            <p className="text-sm text-slate-400">
-              Puerto: <span className="text-slate-200 font-mono">{config.serverPort}</span>
+            <p className="text-sm text-ink-400">
+              Puerto: <span className="text-ink-200 font-mono">{config.serverPort}</span>
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-500">
               Todos los dispositivos son pares iguales: cada uno ejecuta su propia base de datos y se sincroniza automáticamente cada 30 segundos con los demás equipos de la red.
             </p>
           </CardContent>
         </Card>
 
-        <Card className="border-slate-700 bg-slate-800">
+        <Card className="border-ink-700 bg-ink-800">
           <CardHeader>
-            <CardTitle className="text-lg text-slate-100 flex items-center gap-2">
+            <CardTitle className="text-lg text-ink-100 flex items-center gap-2">
               <Wifi className="h-5 w-5 text-primary" />
               Sincronización
             </CardTitle>
@@ -619,18 +619,18 @@ export default function SettingsPage() {
             {syncStats ? (
               <>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-400">Cambios totales registrados:</span>
-                  <span className="text-slate-200 font-mono">{syncStats.totalChanges}</span>
+                  <span className="text-ink-400">Cambios totales registrados:</span>
+                  <span className="text-ink-200 font-mono">{syncStats.totalChanges}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-400">Pendientes de sincronizar:</span>
-                  <span className={`font-mono ${syncStats.pendingSync > 0 ? 'text-amber-400' : 'text-primary'}`}>
+                  <span className="text-ink-400">Pendientes de sincronizar:</span>
+                  <span className={`font-mono ${syncStats.pendingSync > 0 ? 'text-warn-400' : 'text-primary'}`}>
                     {syncStats.pendingSync}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-400">Último cambio:</span>
-                  <span className="text-slate-200">
+                  <span className="text-ink-400">Último cambio:</span>
+                  <span className="text-ink-200">
                     {syncStats.lastChangeAt
                       ? new Date(syncStats.lastChangeAt).toLocaleString()
                       : '—'}
@@ -638,38 +638,38 @@ export default function SettingsPage() {
                 </div>
               </>
             ) : (
-              <p className="text-sm text-slate-500">Cargando estadísticas...</p>
+              <p className="text-sm text-ink-500">Cargando estadísticas...</p>
             )}
           </CardContent>
         </Card>
 
-        <Card className="border-slate-700 bg-slate-800">
+        <Card className="border-ink-700 bg-ink-800">
           <CardHeader>
-            <CardTitle className="text-lg text-slate-100 flex items-center gap-2">
+            <CardTitle className="text-lg text-ink-100 flex items-center gap-2">
               <Monitor className="h-5 w-5 text-primary" />
               Dispositivo
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex justify-between text-sm">
-              <span className="text-slate-400">Nombre:</span>
-              <span className="text-slate-200 font-mono">{config.deviceName || '—'}</span>
+              <span className="text-ink-400">Nombre:</span>
+              <span className="text-ink-200 font-mono">{config.deviceName || '—'}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-slate-400">Versión:</span>
-              <span className="text-slate-200 font-mono">{version || '—'}</span>
+              <span className="text-ink-400">Versión:</span>
+              <span className="text-ink-200 font-mono">{version || '—'}</span>
             </div>
             <div className="flex justify-between text-sm">
-              <span className="text-slate-400">Usuario:</span>
-              <span className="text-slate-200">{session?.user?.name || '—'}</span>
+              <span className="text-ink-400">Usuario:</span>
+              <span className="text-ink-200">{session?.user?.name || '—'}</span>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-slate-700 bg-slate-800">
+        <Card className="border-ink-700 bg-ink-800">
           <CardHeader>
-            <CardTitle className="text-lg text-slate-100 flex items-center gap-2">
-              <Printer className="h-5 w-5 text-emerald-400" />
+            <CardTitle className="text-lg text-ink-100 flex items-center gap-2">
+              <Printer className="h-5 w-5 text-ok-400" />
               Impresora de Tickets
             </CardTitle>
             <CardDescription>
@@ -678,14 +678,14 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="printer-select" className="text-xs text-slate-400">Impresora del sistema</Label>
+              <Label htmlFor="printer-select" className="text-xs text-ink-400">Impresora del sistema</Label>
               {printers.length === 0 ? (
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-ink-500">
                   No se detectaron impresoras. Este ajuste está disponible en la app de escritorio (Electron).
                 </p>
               ) : (
                 <Select value={printerName} onValueChange={setPrinterName}>
-                  <SelectTrigger id="printer-select" className="w-full border-slate-600 bg-slate-900 text-slate-100">
+                  <SelectTrigger id="printer-select" className="w-full border-ink-600 bg-ink-900 text-ink-100">
                     <SelectValue placeholder="Seleccionar impresora" />
                   </SelectTrigger>
                   <SelectContent>
@@ -701,9 +701,9 @@ export default function SettingsPage() {
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="ticket-width" className="text-xs text-slate-400">Ancho del ticket (caracteres)</Label>
+                <Label htmlFor="ticket-width" className="text-xs text-ink-400">Ancho del ticket (caracteres)</Label>
                 <Select value={String(ticketWidth)} onValueChange={(v) => setTicketWidth(parseInt(v, 10))}>
-                  <SelectTrigger id="ticket-width" className="w-full border-slate-600 bg-slate-900 text-slate-100">
+                  <SelectTrigger id="ticket-width" className="w-full border-ink-600 bg-ink-900 text-ink-100">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -714,44 +714,44 @@ export default function SettingsPage() {
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-slate-400">Envío</Label>
-                <p className="rounded-md border border-slate-700 bg-slate-900/60 px-3 py-2 text-xs text-slate-400">
-                  Se envía como <span className="text-slate-300">texto plano</span> vía PowerShell
+                <Label className="text-xs text-ink-400">Envío</Label>
+                <p className="rounded-md border border-ink-700 bg-ink-900/60 px-3 py-2 text-xs text-ink-400">
+                  Se envía como <span className="text-ink-300">texto plano</span> vía PowerShell
                   (<span className="font-mono">Out-Printer</span>) y, si falla, por
                   <span className="font-mono"> copy /b \\localhost\impresora</span>.
                 </p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-500">
               Si el ancho no cuadra con tu impresora, el texto se cortará o hará saltos de línea. Prueba el botón &quot;Imprimir prueba&quot; para calibrar.
             </p>
 
-            <div className="rounded-md border border-slate-700 bg-slate-900/40 p-3 space-y-2">
-              <p className="text-xs font-medium text-slate-300">Impresora remota (app Electron en otra máquina)</p>
-              <p className="text-xs text-slate-500">
+            <div className="rounded-md border border-ink-700 bg-ink-900/40 p-3 space-y-2">
+              <p className="text-xs font-medium text-ink-300">Impresora remota (app Electron en otra máquina)</p>
+              <p className="text-xs text-ink-500">
                 Si la app de escritorio corre en otra computadora (ej. Windows) y la impresora USB está en el servidor, pon aquí la URL del servidor (ej. https://riz.tail0820b4.ts.net) y el token. El ticket se envía por internet al server, que imprime en la térmica.
               </p>
               <div className="space-y-1.5">
-                <Label htmlFor="print-server-url" className="text-xs text-slate-400">URL del servidor de impresión</Label>
+                <Label htmlFor="print-server-url" className="text-xs text-ink-400">URL del servidor de impresión</Label>
                 <input
                   id="print-server-url"
                   type="text"
                   value={printServerUrl}
                   onChange={(e) => setPrintServerUrl(e.target.value)}
                   placeholder="https://riz.tail0820b4.ts.net"
-                  className="w-full rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600"
+                  className="w-full rounded-md border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100 placeholder:text-ink-600"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="print-token" className="text-xs text-slate-400">Token de impresión</Label>
+                <Label htmlFor="print-token" className="text-xs text-ink-400">Token de impresión</Label>
                 <input
                   id="print-token"
                   type="password"
                   value={printToken}
                   onChange={(e) => setPrintToken(e.target.value)}
                   placeholder="token del servidor (PRINT_TOKEN en .env)"
-                  className="w-full rounded-md border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600"
+                  className="w-full rounded-md border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-ink-100 placeholder:text-ink-600"
                 />
               </div>
               <div className="flex flex-wrap gap-2">
@@ -781,20 +781,20 @@ export default function SettingsPage() {
               </Button>
             </div>
             {diagnostic && (
-              <pre className="max-h-64 overflow-auto rounded-md border border-slate-700 bg-slate-950/80 px-3 py-2 font-mono text-[11px] text-slate-300 whitespace-pre-wrap break-all">
+              <pre className="max-h-64 overflow-auto rounded-md border border-ink-700 bg-ink-950/80 px-3 py-2 font-mono text-[11px] text-ink-300 whitespace-pre-wrap break-all">
                 {diagnostic}
               </pre>
             )}
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-500">
               Guarda la impresora para que el POS la use al emitir el ticket de venta. El botón Diagnóstico muestra el estado del spooler, impresoras compartidas y el resultado real de cada método de envío.
             </p>
           </CardContent>
         </Card>
 
-        <Card className="border-slate-700 bg-slate-800">
+        <Card className="border-ink-700 bg-ink-800">
           <CardHeader>
-            <CardTitle className="text-lg text-slate-100 flex items-center gap-2">
-              <Smartphone className="h-5 w-5 text-sky-400" />
+            <CardTitle className="text-lg text-ink-100 flex items-center gap-2">
+              <Smartphone className="h-5 w-5 text-info-400" />
               Acceso desde el Teléfono
             </CardTitle>
             <CardDescription>Escanea el QR o copia la dirección para entrar desde tu celular (misma red WiFi)</CardDescription>
@@ -804,10 +804,10 @@ export default function SettingsPage() {
               <div className="flex flex-col sm:flex-row items-center gap-4">
                 {qrDataUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={qrDataUrl} alt="QR de acceso" className="h-44 w-44 rounded-lg border border-slate-600 bg-white p-2" />
+                  <img src={qrDataUrl} alt="QR de acceso" className="h-44 w-44 rounded-lg border border-ink-600 bg-white p-2" />
                 )}
                 <div className="flex-1 space-y-3">
-                  <div className="rounded-md border border-slate-700 bg-slate-900/60 px-3 py-2 font-mono text-sm text-sky-300 break-all">
+                  <div className="rounded-md border border-ink-700 bg-ink-900/60 px-3 py-2 font-mono text-sm text-info-300 break-all">
                     {lanUrl}
                   </div>
                   <Button type="button" variant="outline" size="sm" onClick={() => {
@@ -817,23 +817,23 @@ export default function SettingsPage() {
                   }}>
                     <Copy className="h-3.5 w-3.5 mr-2" />Copiar URL
                   </Button>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-ink-500">
                     El teléfono debe estar en la misma red. Si no entra, revisa el Firewall de Windows (puerto TCP {config.serverPort}).
                   </p>
                 </div>
               </div>
             ) : (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-ink-500">
                 No se pudo detectar la IP de red. Revisa la conexión del equipo y vuelve a abrir la aplicación.
               </p>
             )}
           </CardContent>
         </Card>
 
-        <Card className="border-slate-700 bg-slate-800">
+        <Card className="border-ink-700 bg-ink-800">
           <CardHeader>
-            <CardTitle className="text-lg text-slate-100 flex items-center gap-2">
-              <Globe className="h-5 w-5 text-sky-400" />
+            <CardTitle className="text-lg text-ink-100 flex items-center gap-2">
+              <Globe className="h-5 w-5 text-info-400" />
               Internet (Relay) — Otras redes WiFi
             </CardTitle>
             <CardDescription>
@@ -843,24 +843,24 @@ export default function SettingsPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="relayUrl" className="text-xs text-slate-400">URL del relay</Label>
+                <Label htmlFor="relayUrl" className="text-xs text-ink-400">URL del relay</Label>
                 <Input
                   id="relayUrl"
                   value={relayUrl}
                   onChange={(e) => setRelayUrl(e.target.value)}
                   placeholder="https://relay.midominio.com"
-                  className="border-slate-600 bg-slate-800 text-slate-200 font-mono text-xs"
+                  className="border-ink-600 bg-ink-800 text-ink-200 font-mono text-xs"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="relaySecret" className="text-xs text-slate-400">Secreto compartido</Label>
+                <Label htmlFor="relaySecret" className="text-xs text-ink-400">Secreto compartido</Label>
                 <Input
                   id="relaySecret"
                   type="password"
                   value={relaySecret}
                   onChange={(e) => setRelaySecret(e.target.value)}
                   placeholder="SYNC_SECRET del relay"
-                  className="border-slate-600 bg-slate-800 text-slate-200 font-mono text-xs"
+                  className="border-ink-600 bg-ink-800 text-ink-200 font-mono text-xs"
                 />
               </div>
             </div>
@@ -875,57 +875,57 @@ export default function SettingsPage() {
               </Button>
             </div>
             {relayState.relayUrl && (
-              <div className="space-y-1.5 rounded-md border border-slate-700 bg-slate-900/60 px-3 py-2.5 text-xs">
+              <div className="space-y-1.5 rounded-md border border-ink-700 bg-ink-900/60 px-3 py-2.5 text-xs">
                 <p className="flex items-center gap-2">
                   Configurado:
-                  <span className="font-mono text-sky-300 break-all">{relayState.relayUrl}</span>
+                  <span className="font-mono text-info-300 break-all">{relayState.relayUrl}</span>
                 </p>
                 <div className="flex items-center gap-2">
                   Estado:
                   {relayState.connected ? (
-                    <Badge variant="outline" className="border-emerald-700/50 text-emerald-300">Conectado</Badge>
+                    <Badge variant="outline" className="border-ok-700/50 text-ok-300">Conectado</Badge>
                   ) : (
-                    <Badge variant="outline" className="border-amber-700/50 text-amber-300">Sin conexión probada</Badge>
+                    <Badge variant="outline" className="border-warn-700/50 text-warn-300">Sin conexión probada</Badge>
                   )}
                   {typeof relayState.relayStoredChanges === 'number' && (
-                    <span className="text-slate-500">· {relayState.relayStoredChanges} cambios esperando</span>
+                    <span className="text-ink-500">· {relayState.relayStoredChanges} cambios esperando</span>
                   )}
                 </div>
                 {relayState.lastTestError && (
-                  <p className="text-red-400 break-all">{relayState.lastTestError}</p>
+                  <p className="text-danger-400 break-all">{relayState.lastTestError}</p>
                 )}
               </div>
             )}
-            <p className="text-xs text-slate-500">
-              Configura también la URL y el secreto en el <span className="text-slate-300">relay</span> (carpeta
-              <span className="font-mono text-slate-300"> relay/</span> del proyecto, con su propio servidor).
+            <p className="text-xs text-ink-500">
+              Configura también la URL y el secreto en el <span className="text-ink-300">relay</span> (carpeta
+              <span className="font-mono text-ink-300"> relay/</span> del proyecto, con su propio servidor).
               Más detalles en la sección &quot;Sincronización&quot; de la barra lateral y en
-              <span className="text-slate-300"> docs/INTERNET-ACCESS.md</span>.
+              <span className="text-ink-300"> docs/INTERNET-ACCESS.md</span>.
             </p>
           </CardContent>
         </Card>
 
-        <Card className="border-slate-700 bg-slate-800">
+        <Card className="border-ink-700 bg-ink-800">
           <CardHeader>
-            <CardTitle className="text-lg text-slate-100 flex items-center gap-2">
+            <CardTitle className="text-lg text-ink-100 flex items-center gap-2">
               <Database className="h-5 w-5 text-primary" />
               Sincronización Multi-Dispositivo
             </CardTitle>
             <CardDescription>Cómo funciona la sincronización entre dispositivos</CardDescription>
           </CardHeader>
-          <CardContent className="text-sm text-slate-400 space-y-2">
+          <CardContent className="text-sm text-ink-400 space-y-2">
             <p>
-              <span className="text-slate-200 font-medium">Sincronización P2P:</span> Cada
+              <span className="text-ink-200 font-medium">Sincronización P2P:</span> Cada
               dispositivo ejecuta su propia base de datos local. Los cambios se sincronizan
               de igual a igual entre todos los equipos de la red, sin necesidad de un
               servidor central.
             </p>
             <p>
-              <span className="text-slate-200 font-medium">Detección:</span> Los dispositivos se
+              <span className="text-ink-200 font-medium">Detección:</span> Los dispositivos se
               descubren automáticamente mediante UDP multicast/broadcast en el puerto 9876.
             </p>
             <p>
-              <span className="text-slate-200 font-medium">Frecuencia:</span> La sincronización
+              <span className="text-ink-200 font-medium">Frecuencia:</span> La sincronización
               se ejecuta automáticamente cada 30 segundos, y también se puede disparar manualmente
               desde el menú de la bandeja o la sección &quot;Sincronización&quot; de la barra lateral.
             </p>

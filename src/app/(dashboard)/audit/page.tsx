@@ -50,13 +50,13 @@ interface Pagination {
 }
 
 const ACTION_STYLES: Record<string, { label: string; className: string }> = {
-  login: { label: 'Login', className: 'border-sky-700/50 text-sky-300 bg-sky-950/30' },
+  login: { label: 'Login', className: 'border-info-700/50 text-info-300 bg-info-950/30' },
   create: { label: 'Crear', className: 'border-brand-strong/50 text-brand bg-brand/30' },
-  update: { label: 'Editar', className: 'border-amber-700/50 text-amber-300 bg-amber-950/30' },
-  delete: { label: 'Eliminar', className: 'border-red-700/50 text-red-300 bg-red-950/30' },
-  stock: { label: 'Stock', className: 'border-violet-700/50 text-violet-300 bg-violet-950/30' },
-  receive: { label: 'Recibir', className: 'border-teal-700/50 text-teal-300 bg-teal-950/30' },
-  auth: { label: 'Auth', className: 'border-orange-700/50 text-orange-300 bg-orange-950/30' },
+  update: { label: 'Editar', className: 'border-warn-700/50 text-warn-300 bg-warn-950/30' },
+  delete: { label: 'Eliminar', className: 'border-danger-700/50 text-danger-300 bg-danger-950/30' },
+  stock: { label: 'Stock', className: 'border-accent2-v-700/50 text-accent2-v-300 bg-accent2-v-950/30' },
+  receive: { label: 'Recibir', className: 'border-ok-t-700/50 text-ok-t-300 bg-ok-t-950/30' },
+  auth: { label: 'Auth', className: 'border-warn-o-700/50 text-warn-o-300 bg-warn-o-950/30' },
 };
 
 function actionStyle(action: string) {
@@ -416,7 +416,7 @@ export default function AuditPage() {
                                 {changes.map((c) => (
                                   <div key={c.campo} className="flex flex-wrap items-center gap-1.5 text-xs">
                                     <span className="font-medium text-fg">{fieldLabel(c.campo)}:</span>
-                                    <span className="rounded bg-red-950/40 px-1.5 py-0.5 font-mono text-red-300 line-through decoration-red-400/50">
+                                    <span className="rounded bg-danger-950/40 px-1.5 py-0.5 font-mono text-danger-300 line-through decoration-danger-400/50">
                                       {c.antes}
                                     </span>
                                     <ArrowRight className="h-3 w-3 text-fg-subtle" />

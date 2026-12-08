@@ -473,7 +473,7 @@ export default function SalesPage() {
       </div>
 
       {loadError && (
-        <div className="rounded-md border border-red-600/50 bg-red-600/10 px-4 py-3 text-sm text-red-300">
+        <div className="rounded-md border border-danger-600/50 bg-danger-600/10 px-4 py-3 text-sm text-danger-300">
           {loadError}
         </div>
       )}
@@ -566,7 +566,7 @@ export default function SalesPage() {
                             size="sm"
                             onClick={() => openRefundDialog(sale)}
                             title="Reembolsar producto de esta venta"
-                            className="text-amber-400 hover:text-amber-300 hover:bg-amber-500/10 gap-1"
+                            className="text-warn-400 hover:text-warn-300 hover:bg-warn-500/10 gap-1"
                           >
                             <RotateCcw className="h-4 w-4" />
                             <span className="text-xs hidden sm:inline">Reemb.</span>
@@ -648,12 +648,12 @@ export default function SalesPage() {
 
               {selectedSale.refunds && selectedSale.refunds.length > 0 && (
                 <div className="border-t border-line pt-4">
-                  <h4 className="text-sm font-medium text-red-400 mb-2">Reembolsos</h4>
+                  <h4 className="text-sm font-medium text-danger-400 mb-2">Reembolsos</h4>
                   <div className="space-y-2">
                     {selectedSale.refunds.map((refund) => (
                       <div
                         key={refund.id}
-                        className="flex items-center justify-between rounded-md bg-red-900/20 px-3 py-2 text-sm"
+                        className="flex items-center justify-between rounded-md bg-danger-900/20 px-3 py-2 text-sm"
                       >
                         <div>
                           <span className="text-fg-muted">Refund #{refund.id}</span>
@@ -661,7 +661,7 @@ export default function SalesPage() {
                             {refund.reason ? `- ${refund.reason}` : ''}
                           </span>
                         </div>
-                        <span className="text-red-400">-${refund.amount.toFixed(2)}</span>
+                        <span className="text-danger-400">-${refund.amount.toFixed(2)}</span>
                       </div>
                     ))}
                   </div>
@@ -675,7 +675,7 @@ export default function SalesPage() {
               {getTotalRefunded(selectedSale) > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-fg-muted">Reembolsado</span>
-                  <span className="text-red-400">-${getTotalRefunded(selectedSale).toFixed(2)}</span>
+                  <span className="text-danger-400">-${getTotalRefunded(selectedSale).toFixed(2)}</span>
                 </div>
               )}
             </div>
@@ -719,7 +719,7 @@ export default function SalesPage() {
                 <div className={`rounded-md p-3 text-sm ${
                   message.includes('exitosamente') || message.includes('éxito')
                     ? 'bg-brand/30 text-brand'
-                    : 'bg-red-900/30 text-red-300'
+                    : 'bg-danger-900/30 text-danger-300'
                 }`}>
                   {message}
                 </div>

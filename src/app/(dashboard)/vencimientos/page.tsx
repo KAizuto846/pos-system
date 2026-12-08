@@ -109,7 +109,7 @@ export default function VencimientosPage() {
               <TableCell className="font-medium text-fg">{item.product.name}</TableCell>
               <TableCell className="text-fg-muted">{item.product.barcode || '—'}</TableCell>
               <TableCell className="text-fg-muted">{item.product.stock}</TableCell>
-              <TableCell className={danger ? 'text-red-400 font-bold' : 'text-yellow-400'}>
+              <TableCell className={danger ? 'text-danger-400 font-bold' : 'text-warn-y-400'}>
                 {item.totalQty}
               </TableCell>
               <TableCell className="text-fg-muted">
@@ -159,40 +159,40 @@ export default function VencimientosPage() {
       </div>
 
       {error && (
-        <div className="rounded-lg bg-red-500/10 p-3 text-[13px] text-red-300">
+        <div className="rounded-lg bg-danger-500/10 p-3 text-[13px] text-danger-300">
           {error}
         </div>
       )}
 
       {/* Summary cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="border-red-800 bg-red-950/30">
+        <Card className="border-danger-800 bg-danger-950/30">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-red-400 flex items-center gap-2">
+            <CardTitle className="text-sm font-medium text-danger-400 flex items-center gap-2">
               <XCircle className="h-4 w-4" /> Vencidos
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-red-400">
+            <p className="text-3xl font-bold text-danger-400">
               {summary?.expired.reduce((s, g) => s + g.totalQty, 0) || 0}
             </p>
-            <p className="text-xs text-red-500/70 mt-1">
+            <p className="text-xs text-danger-500/70 mt-1">
               {summary?.expired.length || 0} producto(s)
             </p>
           </CardContent>
         </Card>
 
-        <Card className="border-yellow-800 bg-yellow-950/30">
+        <Card className="border-warn-y-800 bg-warn-y-950/30">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-yellow-400 flex items-center gap-2">
+            <CardTitle className="text-sm font-medium text-warn-y-400 flex items-center gap-2">
               <AlertTriangle className="h-4 w-4" /> Vencen hoy
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-yellow-400">
+            <p className="text-3xl font-bold text-warn-y-400">
               {summary?.expiringToday.reduce((s, g) => s + g.totalQty, 0) || 0}
             </p>
-            <p className="text-xs text-yellow-500/70 mt-1">
+            <p className="text-xs text-warn-y-500/70 mt-1">
               {summary?.expiringToday.length || 0} producto(s)
             </p>
           </CardContent>
@@ -235,7 +235,7 @@ export default function VencimientosPage() {
           {/* Expired */}
           <Card className="bg-surface-2/50/50">
             <CardHeader>
-              <CardTitle className="text-lg text-red-400 flex items-center gap-2">
+              <CardTitle className="text-lg text-danger-400 flex items-center gap-2">
                 <XCircle className="h-5 w-5" /> Vencidos ({summary?.expired.length || 0})
               </CardTitle>
             </CardHeader>
@@ -247,7 +247,7 @@ export default function VencimientosPage() {
           {/* Expiring Today */}
           <Card className="bg-surface-2/50/50">
             <CardHeader>
-              <CardTitle className="text-lg text-yellow-400 flex items-center gap-2">
+              <CardTitle className="text-lg text-warn-y-400 flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5" /> Vencen hoy ({summary?.expiringToday.length || 0})
               </CardTitle>
             </CardHeader>
@@ -294,11 +294,11 @@ export default function VencimientosPage() {
                         n.read
                           ? 'bg-surface-2/50/30 opacity-60'
                           : n.severity === 'danger'
-                          ? 'border-red-800 bg-red-950/20'
-                          : 'border-yellow-800 bg-yellow-950/20'
+                          ? 'border-danger-800 bg-danger-950/20'
+                          : 'border-warn-y-800 bg-warn-y-950/20'
                       }`}
                     >
-                      <div className={`mt-0.5 ${n.severity === 'danger' ? 'text-red-400' : 'text-yellow-400'}`}>
+                      <div className={`mt-0.5 ${n.severity === 'danger' ? 'text-danger-400' : 'text-warn-y-400'}`}>
                         {n.severity === 'danger' ? <XCircle className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
                       </div>
                       <div className="flex-1 min-w-0">

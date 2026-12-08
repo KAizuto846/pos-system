@@ -88,13 +88,13 @@ export function SyncStatusBadge() {
       {overall === "realtime" &&
         badge("bg-brand shadow-[0_0_8px_rgba(16,185,129,0.8)]", "Tiempo real", Wifi)}
       {overall === "online" &&
-        badge("bg-sky-400", "Conectado", Wifi)}
+        badge("bg-info-400", "Conectado", Wifi)}
       {overall === "reconnecting" &&
-        badge("bg-amber-400 animate-pulse", "Reconectando…", Loader2)}
+        badge("bg-warn-400 animate-pulse", "Reconectando…", Loader2)}
       {overall === "offline" &&
-        badge("bg-red-500", "Sin conexión", WifiOff)}
+        badge("bg-danger-500", "Sin conexión", WifiOff)}
       {syncStatus.status === "checking" &&
-        badge("bg-amber-400 animate-pulse", "Verificando…", RefreshCw)}
+        badge("bg-warn-400 animate-pulse", "Verificando…", RefreshCw)}
     </div>
   );
 }

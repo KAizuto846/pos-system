@@ -175,7 +175,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
           active
             ? 'bg-primary/20 text-primary'
-            : 'text-slate-300 hover:bg-slate-700/50 hover:text-slate-100'
+            : 'text-ink-300 hover:bg-ink-700/50 hover:text-ink-100'
         )}
       >
         <Icon className="h-5 w-5 flex-shrink-0" />
@@ -196,12 +196,12 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-slate-800 text-slate-300 transition-transform duration-300 lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-ink-800 text-ink-300 transition-transform duration-300 lg:static lg:translate-x-0',
           open ? 'translate-x-0' : '-translate-x-full'
         )}
       >
         {/* Logo & Title */}
-        <div className="flex h-16 items-center justify-between border-b border-slate-700 px-6">
+        <div className="flex h-16 items-center justify-between border-b border-ink-700 px-6">
           <div className="flex items-center gap-3">
             {business.logo ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -215,11 +215,11 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                 {businessInitial}
               </div>
             )}
-            <span className="text-lg font-semibold text-slate-100">{businessName}</span>
+            <span className="text-lg font-semibold text-ink-100">{businessName}</span>
           </div>
           <button
             onClick={onClose}
-            className="rounded-md p-1 text-slate-400 hover:text-slate-100 lg:hidden"
+            className="rounded-md p-1 text-ink-400 hover:text-ink-100 lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
@@ -232,8 +232,8 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
             .map(renderLink)}
           {isAdmin && (
             <>
-              <div className="my-2 border-t border-slate-700 pt-2">
-                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Administración</p>
+              <div className="my-2 border-t border-ink-700 pt-2">
+                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-500">Administración</p>
               </div>
               {adminLinks.map(renderLink)}
             </>
@@ -250,7 +250,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         </nav>
 
         {/* Bottom Actions */}
-        <div className="border-t border-slate-700 p-3 space-y-2">
+        <div className="border-t border-ink-700 p-3 space-y-2">
           <Link
             href="/settings"
             onClick={onClose}
@@ -258,7 +258,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
               'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
               isActive('/settings')
                 ? 'bg-primary/20 text-primary'
-                : 'text-slate-300 hover:bg-slate-700/50 hover:text-slate-100'
+                : 'text-ink-300 hover:bg-ink-700/50 hover:text-ink-100'
             )}
           >
             <Settings className="h-5 w-5" />
@@ -282,7 +282,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
               <DialogTrigger asChild>
                 <Button
                   variant="ghost"
-                  className="w-full justify-start gap-3 text-slate-300 hover:bg-slate-700/50 hover:text-primary"
+                  className="w-full justify-start gap-3 text-ink-300 hover:bg-ink-700/50 hover:text-primary"
                 >
                   <ClipboardCheck className="h-5 w-5" />
                   <span>Cerrar Turno</span>
@@ -293,7 +293,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                   <DialogTitle className="flex items-center gap-2">
                     {shiftResult ? (
                       <>
-                        <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+                        <CheckCircle2 className="h-5 w-5 text-ok-400" />
                         Turno cerrado
                       </>
                     ) : (
@@ -314,49 +314,49 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
                 {shiftResult || shiftPreview ? (
                   <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-                    <div className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-800/50 px-4 py-2.5">
-                      <span className="text-sm text-slate-400">Turno</span>
-                      <span className="text-sm font-medium text-slate-200">
+                    <div className="flex items-center justify-between rounded-lg border border-ink-700 bg-ink-800/50 px-4 py-2.5">
+                      <span className="text-sm text-ink-400">Turno</span>
+                      <span className="text-sm font-medium text-ink-200">
                         {formatShiftDate((shiftResult ?? shiftPreview)!.startDate)} — {formatShiftDate((shiftResult ?? shiftPreview)!.endDate)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-800/50 px-4 py-2.5">
-                      <span className="text-sm text-slate-400">Ventas totales</span>
-                      <span className="text-lg font-bold text-slate-100">{(shiftResult ?? shiftPreview)!.totalSales}</span>
+                    <div className="flex items-center justify-between rounded-lg border border-ink-700 bg-ink-800/50 px-4 py-2.5">
+                      <span className="text-sm text-ink-400">Ventas totales</span>
+                      <span className="text-lg font-bold text-ink-100">{(shiftResult ?? shiftPreview)!.totalSales}</span>
                     </div>
-                    <div className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-800/50 px-4 py-2.5">
-                      <span className="text-sm text-slate-400">Monto total</span>
-                      <span className="text-lg font-bold text-emerald-400">{formatCurrency((shiftResult ?? shiftPreview)!.totalAmount)}</span>
+                    <div className="flex items-center justify-between rounded-lg border border-ink-700 bg-ink-800/50 px-4 py-2.5">
+                      <span className="text-sm text-ink-400">Monto total</span>
+                      <span className="text-lg font-bold text-ok-400">{formatCurrency((shiftResult ?? shiftPreview)!.totalAmount)}</span>
                     </div>
 
                     <div>
-                      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-500">
                         Por método de pago
                       </p>
                       <div className="space-y-1.5">
                         {Object.entries(parsePm((shiftResult ?? shiftPreview)!.byPaymentMethod)).map(([name, pm]) => (
                           <div
                             key={name}
-                            className="rounded-lg border border-slate-700 bg-slate-800/50 px-4 py-2"
+                            className="rounded-lg border border-ink-700 bg-ink-800/50 px-4 py-2"
                           >
                             <div className="flex items-center justify-between">
-                              <span className="text-sm font-medium text-slate-200">{name}</span>
+                              <span className="text-sm font-medium text-ink-200">{name}</span>
                               <Badge variant="outline" className="text-xs">
                                 {pm.count} {pm.count === 1 ? 'venta' : 'ventas'}
                               </Badge>
                             </div>
                             <div className="mt-1 flex items-center justify-between text-sm">
-                              <span className="text-slate-400">Total</span>
-                              <span className="font-semibold text-slate-100">{formatCurrency(pm.total)}</span>
+                              <span className="text-ink-400">Total</span>
+                              <span className="font-semibold text-ink-100">{formatCurrency(pm.total)}</span>
                             </div>
                             {pm.cashReceived > 0 && (
-                              <div className="flex items-center justify-between text-xs text-slate-500">
+                              <div className="flex items-center justify-between text-xs text-ink-500">
                                 <span>Efectivo recibido</span>
                                 <span>{formatCurrency(pm.cashReceived)}</span>
                               </div>
                             )}
                             {pm.change > 0 && (
-                              <div className="flex items-center justify-between text-xs text-slate-500">
+                              <div className="flex items-center justify-between text-xs text-ink-500">
                                 <span>Cambio entregado</span>
                                 <span>{formatCurrency(pm.change)}</span>
                               </div>
@@ -367,11 +367,11 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                     </div>
 
                     {(shiftResult ?? shiftPreview)!.totalRefunds > 0 && (
-                      <div className="flex items-center justify-between rounded-lg border border-red-900/40 bg-red-950/20 px-4 py-2.5">
-                        <span className="text-sm text-slate-400">
+                      <div className="flex items-center justify-between rounded-lg border border-danger-900/40 bg-danger-950/20 px-4 py-2.5">
+                        <span className="text-sm text-ink-400">
                           Reembolsos ({(shiftResult ?? shiftPreview)!.totalRefunds})
                         </span>
-                        <span className="text-sm font-semibold text-red-400">
+                        <span className="text-sm font-semibold text-danger-400">
                           -{formatCurrency((shiftResult ?? shiftPreview)!.refundAmount)}
                         </span>
                       </div>
@@ -379,22 +379,22 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
                     <Separator className="my-1" />
 
-                    <div className="flex items-center justify-between rounded-lg bg-slate-950/60 px-4 py-3">
-                      <span className="text-sm font-semibold text-slate-200">Neto del turno</span>
-                      <span className="text-xl font-extrabold text-emerald-400">
+                    <div className="flex items-center justify-between rounded-lg bg-ink-950/60 px-4 py-3">
+                      <span className="text-sm font-semibold text-ink-200">Neto del turno</span>
+                      <span className="text-xl font-extrabold text-ok-400">
                         {formatCurrency((shiftResult ?? shiftPreview)!.netAmount)}
                       </span>
                     </div>
                   </div>
                 ) : loadingPreview ? (
-                  <div className="flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-800/50 px-4 py-3 text-sm text-slate-300">
-                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-slate-500" />
+                  <div className="flex items-center gap-3 rounded-lg border border-ink-700 bg-ink-800/50 px-4 py-3 text-sm text-ink-300">
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-ink-500" />
                     Cargando resumen del turno...
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <div className="flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-800/50 px-4 py-3 text-sm text-slate-300">
-                      <Loader2 className="h-4 w-4 shrink-0 text-slate-500" />
+                    <div className="flex items-center gap-3 rounded-lg border border-ink-700 bg-ink-800/50 px-4 py-3 text-sm text-ink-300">
+                      <Loader2 className="h-4 w-4 shrink-0 text-ink-500" />
                       El reporte incluye el total de ventas y el desglose por método de pago de tu turno.
                     </div>
                   </div>
@@ -407,7 +407,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                         <Button variant="outline">Cerrar</Button>
                       </DialogClose>
                       {isAdmin && (
-                        <Button onClick={() => router.push('/reports')} className="bg-emerald-600 hover:bg-emerald-500">
+                        <Button onClick={() => router.push('/reports')} className="bg-ok-600 hover:bg-ok-500">
                           Ver reportes
                         </Button>
                       )}
@@ -461,7 +461,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           )}
           <Button
             variant="ghost"
-            className="w-full justify-start gap-3 text-slate-300 hover:bg-slate-700/50 hover:text-red-400"
+            className="w-full justify-start gap-3 text-ink-300 hover:bg-ink-700/50 hover:text-danger-400"
             onClick={async () => {
                   // v5: no dependemos del redirect del servidor (puede resolver
                   // a una URL absoluta errónea detrás de proxies/host distinto).

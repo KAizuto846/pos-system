@@ -29,7 +29,7 @@ export default function VersionBadge() {
   if (!version) return null;
 
   return (
-    <Badge variant="outline" className="text-xs text-slate-500 border-slate-600 font-mono">
+    <Badge variant="outline" className="text-xs text-ink-500 border-ink-600 font-mono">
       v{version}
     </Badge>
   );

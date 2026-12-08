@@ -225,7 +225,7 @@ export default function UsersPage() {
             <form onSubmit={handleCreate}>
               <div className="space-y-4 py-4">
                 {formError && (
-                  <div className="rounded-lg border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+                  <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">
                     {formError}
                   </div>
                 )}
@@ -318,13 +318,13 @@ export default function UsersPage() {
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="icon" onClick={() => toggleActive(user)} title="Toggle active">
-                          {user.active ? <PowerOff className="h-4 w-4 text-red-400" /> : <Power className="h-4 w-4 text-brand" />}
+                          {user.active ? <PowerOff className="h-4 w-4 text-danger-400" /> : <Power className="h-4 w-4 text-brand" />}
                         </Button>
                         <Button variant="ghost" size="icon" onClick={() => openEdit(user)}>
                           <Pencil className="h-4 w-4 text-fg-muted" />
                         </Button>
                         <Button variant="ghost" size="icon" onClick={() => openDelete(user)}>
-                          <Trash2 className="h-4 w-4 text-red-400" />
+                          <Trash2 className="h-4 w-4 text-danger-400" />
                         </Button>
                       </div>
                     </TableCell>
@@ -346,7 +346,7 @@ export default function UsersPage() {
           <form onSubmit={handleEdit}>
             <div className="space-y-4 py-4">
               {formError && (
-                <div className="rounded-lg border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-400">
+                <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">
                   {formError}
                 </div>
               )}

@@ -156,7 +156,7 @@ export default function CashOpeningModal({
               />
             </div>
             {error ? (
-              <p className="text-center text-xs text-red-400">{error}</p>
+              <p className="text-center text-xs text-danger-400">{error}</p>
             ) : (
               <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-fg-subtle">
                 <Lock className="h-3 w-3" />

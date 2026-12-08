@@ -98,7 +98,7 @@ export default function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-500/20 bg-red-500/[0.08] px-3.5 py-2.5 text-[13px] text-red-300"
+                className="rounded-lg border border-danger-500/20 bg-danger-500/[0.08] px-3.5 py-2.5 text-[13px] text-danger-300"
               >
                 {error}
               </div>
@@ -131,7 +131,7 @@ export default function LoginPage() {
                 </Label>
                 <a
                   href="/forgot-password"
-                  className="text-[11px] text-fg-subtle transition-colors hover:text-emerald-400 hover:underline"
+                  className="text-[11px] text-fg-subtle transition-colors hover:text-ok-400 hover:underline"
                 >
                   ¿Olvidaste tu contraseña?
                 </a>
@@ -183,7 +183,7 @@ export default function LoginPage() {
             {hasAdmin === false && (
               <p className="pt-1 text-center text-[13px] text-fg-muted">
                 No se encontró una cuenta de administrador.{' '}
-                <Link href="/setup" className="text-emerald-400 hover:underline">
+                <Link href="/setup" className="text-ok-400 hover:underline">
                   Configurar el sistema
                 </Link>
               </p>
