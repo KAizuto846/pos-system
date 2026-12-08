@@ -6,6 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   Percent,
+  Settings2,
   ShoppingCart,
   Package,
   Users,
@@ -99,10 +100,11 @@ const navLinks = [
 ];
 
 const adminLinks = [
-  { href: '/finance', label: 'Finanzas', icon: DollarSign },
-  { href: '/users', label: 'Usuarios', icon: Users },
-  { href: '/taxes', label: 'Impuestos', icon: Percent },
-  { href: '/audit', label: 'Registro de Auditoría', icon: ShieldCheck },
+ { href: '/finance', label: 'Finanzas', icon: DollarSign },
+ { href: '/users', label: 'Usuarios', icon: Users },
+ { href: '/taxes', label: 'Impuestos', icon: Percent },
+ { href: '/audit', label: 'Registro de Auditoría', icon: ShieldCheck },
+ { href: '/admin', label: 'Administración', icon: Settings2 },
 ];
 
 const extraLinks = [

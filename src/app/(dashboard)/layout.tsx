@@ -34,8 +34,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       const isHelper = role === 'HELPER';
       const isCashier = role === 'CASHIER' || isHelper;
       if (
-        isCashier &&
-        (pathname.startsWith('/users') || pathname.startsWith('/importar') || pathname.startsWith('/taxes') || pathname.startsWith('/sync') || pathname.startsWith('/reports'))
+      isCashier &&
+      (pathname.startsWith('/users') || pathname.startsWith('/importar') || pathname.startsWith('/taxes') || pathname.startsWith('/sync') || pathname.startsWith('/reports') || pathname.startsWith('/admin'))
       ) {
         router.push('/');
         return;
