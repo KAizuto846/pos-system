@@ -1,0 +1,270 @@
+# POS System — Mapa técnico por módulo
+
+> Documento de referencia para desarrollo. Última actualización: v0.8.5 (dic 2026).
+> Stack: Next.js 16 (App Router, Turbopack) · React 19 · Prisma 5 + SQLite (WAL) · Electron · NextAuth (JWT) · Zustand · Tailwind + shadcn/ui. UI en español, tema oscuro.
+
+---
+
+## 0. Cómo leer este mapa
+
+- **Ventana** = página dentro de `src/app/(dashboard)/`. Las 17 ventanas se listan en `src/components/layout/Sidebar.tsx` (4 arrays: `navLinks`, `adminLinks`, `extraLinks`, `syncLinks`).
+- **API** = Route Handler en `src/app/api/<ruta>/route.ts`. Patrón estándar: `auth()` para sesión, `logAudit()` (`src/lib/audit.ts`) para trazabilidad, `Response.json()` para todo.
+- **Roles** (`src/lib/roles.ts`): `ADMIN` (todo), `CASHIER` (operación diaria), `HELPER` (cajero sin inventario ni pedidos). El gate de rutas vive en `src/app/(dashboard)/layout.tsx` (redirect) y en cada API (403).
+- **Arranque de servicios de fondo**: `src/instrumentation.ts` inicia relay-loop, backup-loop y (si no es Electron) LAN-discovery + LAN-sync.
+
+---
+
+## 1. Módulos del sidebar (ventanas)
+
+### 1.1 Dashboard (`/` → `src/app/(dashboard)/page.tsx`)
+- **Qué hace**: métricas en vivo (`/api/stats`): Total Users, Total Products, ventas del día, revenue del día, alertas de stock bajo (4520 en esta BD) con export `.txt`.
+- **Influye en**: nada escribe; es read-only sobre `products`, `users`, `sales`, `stock_alerts`.
+- **Modificar**: métricas nuevas → `/api/stats/route.ts`.
+
+### 1.2 POS — Punto de Venta (`/pos` → `pos/page.tsx`, 1543 líneas)
+- **Qué hace**: el módulo central de venta. Flujo: buscar producto (o escanear código con cámara `BarcodeScanner.tsx`, o huella F5) → carrito (Zustand `src/store/pos-store.ts`: `cart`, `addItem`, `updateQuantity`, `total`) → checkout dialog (`checkoutOpen`) → aplica impuesto por horario (`/api/tax/status` + `src/lib/tax-rule.ts`: recargo % si hora ≥ applyTime, precio redondeado hacia arriba) → descuento por fidelización del cliente (tiers, `src/lib/loyalty.ts`) → `POST /api/sales` (descuenta stock FEFO vía `src/lib/stock.ts` y `ProductBatch`) → imprime ticket (`/api/print/ticket`: ESC/POS a `/dev/usb/lp0` o cola CUPS `mini`) → broadcast SSE a otros clientes.
+- **APIs que consume**: `/api/products?...`, `/api/customers/fingerprint`, `/api/tax/status`, `/api/sales` (POST), `/api/print/ticket`.
+- **Influye en**: `sales`/`sale_items` (crea), `products.stock` (descuenta), `cash_entries` (movimiento de ingreso implícito en Finanzas), `stock_alerts` (dispara umbrales), SSE (tiempo real en Dashboard/Ventas).
+- **Modificar**: flujo de cobro → bloque checkout de `pos/page.tsx`; lógica de stock → `src/lib/stock.ts` + `/api/sales/route.ts` (509 líneas: transacción venta).
+
+### 1.3 Productos (`/products` → `products/page.tsx`, 1539 líneas)
+- **Qué hace**: CRUD de productos + gestión de **cajas y piezas**. Un producto "Caja de X (CT/N)" se vende por pieza en el POS pero se pide al proveedor por caja. `src/lib/pieces.ts` detecta el patrón `CT/(N)` en el nombre y `ensurePieceForBox()` (en `/api/products/[id]`) crea/sincroniza el producto-hijo "Pieza de ..." (comparte código de barras con prefijo `S`, `piecesPerUnit` = N del padre). Gestión de **lotes** (`ProductBatch`) con FEFO y fecha de vencimiento (`MM/YYYY`). Stock por tienda vía `/api/products/[id]/stock`. Filtro "Piezas sueltas" (`pieces=only`). Export CSV (`/api/products/export`).
+- **APIs**: `/api/products` (GET/POST), `/api/products/[id]` (GET/PUT/DELETE, 551 líneas), `/api/products/[id]/stock`, `/api/products/export`.
+- **Influye en**: POS (catálogo y precios), Pedidos (pieza vs caja), Vencimientos (lotes), Alertas (umbrales).
+- **Modificar**: sync de piezas → `src/lib/pieces.ts` + `products/[id]/route.ts` (las piezas se auto-generan: la página dice explícitamente "solo leyenda informativa, sin acciones manuales").
+
+### 1.4 Clientes (`/customers` → `customers/page.tsx`, 626 líneas)
+- **Qué hace**: CRUD de clientes + **fidelización** (tiers por gasto acumulado, `src/lib/loyalty.ts`) + **wishlist/receta** del cliente (para farmacias: lista de medicamentos, `CustomerWishlistItem`) + identificación por **huella** en el POS (`/api/customers/fingerprint`).
+- **APIs**: `/api/customers`, `/api/customers/[id]`, `/api/customers/[id]/wishlist`, `/api/customers/fingerprint`.
+- **Influye en**: POS (descuento por tier, cliente en el ticket).
+
+### 1.5 Proveedores (`/suppliers` → `suppliers/page.tsx`)
+- **Qué hace**: CRUD de proveedores (+ productos por proveedor).
+- **APIs**: `/api/suppliers`, `/api/suppliers/[id]`, `/api/suppliers/[id]/products`.
+- **Influye en**: Pedidos (el pedido pertenece a un proveedor), Impuestos (regla por proveedor opcional).
+
+### 1.6 Departamentos (`/departments` → `departments/page.tsx`)
+- **Qué hace**: CRUD de departamentos/clasificación de productos.
+- **Influye en**: Productos, Reportes (agrupación), Importación Aspel (`departamentos_aspel.csv`).
+
+### 1.7 Métodos de Pago (`/payment-methods` → `payment-methods/page.tsx`)
+- **Qué hace**: CRUD de métodos (efectivo, tarjeta, transferencia...). El POS elige uno al cobrar.
+- **Influye en**: POS (checkout), Reportes (desglose por método), Turno (corte por método).
+
+### 1.8 Ventas (`/sales` → `sales/page.tsx`, 810 líneas)
+- **Qué hace**: historial de tickets con detalle, **reimpresión de ticket** (`/api/print/ticket`), **devoluciones** (`/api/refunds` → revierte stock).
+- **APIs**: `/api/sales`, `/api/sales/[id]`, `/api/refunds`, `/api/print/ticket`.
+- **Influye en**: Finanzas (los reembolsos restan), Inventario (devolución re-ingresa stock).
+
+### 1.9 Finanzas — solo ADMIN (`/finance` → `finance/page.tsx`, 1309 líneas)
+- **Qué hace**: libro de ingresos/gastos manual + automático (las ventas caen como ingresos). Tabs: Resumen / Historial / Desglose de Productos. Export/import CSV (`/api/finance/csv`), verificación de cuadre paso a paso (`/api/finance/verify`), reset (`/api/finance/reset`). Las **aperturas de caja** se registran como `CashEntry` categoría `cash_opening` (v0.8.5).
+- **APIs**: `/api/finance` (474 líneas), `/api/finance/csv|import|reset|verify`.
+- **Influye en/recibe de**: Ventas (ingresos), Caja (aperturas y cortes), Pedidos (¿gasto?).
+- **Modificar**: categorías → `/api/finance/route.ts`.
+
+### 1.10 Usuarios — solo ADMIN (`/users` → `users/page.tsx`, 413 líneas)
+- **Qué hace**: CRUD de usuarios con rol (ADMIN/CASHIER/HELPER), email de recuperación.
+- **APIs**: `/api/users`, `/api/users/[id]`.
+- **Influye en**: todo (roles filtran sidebar y rutas).
+
+### 1.11 Impuestos — solo ADMIN (`/taxes` → `taxes/page.tsx`, 366 líneas)
+- **Qué hace**: regla única: recargo % por horario (hora ≥ `applyTime`) sobre precio público, redondeo hacia arriba. Aplica/elimina en bloque (`/api/tax/action`), configura (`/api/tax/config`), consulta estado (`/api/tax/status`). Log en `TaxLog`.
+- **Influye en**: POS (precio final con recargo).
+
+### 1.12 Auditoría — solo ADMIN (`/audit` → `audit/page.tsx`, 487 líneas)
+- **Qué hace**: visor de `AuditLog` (quién hizo qué y cuándo). Retención 1 año (`src/lib/audit.ts`).
+- **Escribe en**: todas las APIs con `logAudit()`.
+
+### 1.13 Pedidos (`/orders` → `orders/page.tsx`, **2531 líneas — el archivo más grande**)
+- **Qué hace**: ciclo completo de compras al proveedor: crear pedido (rango automático según último pedido del proveedor `/api/orders/last-range`, resumen de ventas `/api/orders/sales-summary`, items pendientes `/api/orders/pending-items`) → recibir pedido (`/api/orders/[id]/receive`, 632 líneas: actualiza stock/lotes, sincroniza piezas si la caja cambió) → reordenar faltantes (`/api/orders/[id]/reorder-missing`). Producto se pide como Caja (con N piezas) y se vende como Pieza.
+- **Influye en**: Inventario (stock entra aquí), Finanzas (costo), Productos (piezas se re-sincronizan al recibir).
+
+### 1.14 Reportes — solo ADMIN (`/reports` → `reports/page.tsx`, 668 líneas)
+- **Qué hace**: **cortes de turno** (`/api/shift-reports`: el turno inicia donde terminó el último corte — las ventas NO se reinician a las 00:00; ver `src/lib/shift.ts`) + reportes por rango.
+- **Relacionado**: el botón "Cerrar Turno" del Sidebar llama a esta API con `preview` y sin fechas.
+
+### 1.15 Importar Datos — solo ADMIN (`/importar` → `importar/page.tsx`, 949 líneas)
+- **Qué hace**: importa CSV de **Aspel SAE/CAJA** (vista previa `/api/import/preview` → ejecución `/api/import/execute`, 615 líneas; decodifica via `src/lib/import-decode.ts`). Botón de **borrado total** (`/api/products/delete-all`). Respaldo previo (`/api/backup`). CSVs de ejemplo en la raíz (`productos_aspel.csv`, etc.).
+- **Peligro**: `delete-all` es destructivo — siempre va precedido de backup.
+
+### 1.16 Sincronización — solo ADMIN (`/sync` → `sync/page.tsx`, 1031 líneas)
+- **Qué hace**: panel de los 3 modos de sync:
+  - **LAN (P2P)**: UDP discovery (puerto 9876) + pull/push HTTP cada 30 s (`src/lib/lan-discovery.ts`, `lan-sync.ts`, `sync-engine.ts` — log de operaciones con LWW).
+  - **Relay (internet)**: buzón central en la nube (`relay/server.js`, Express + better-sqlite3, secreto `x-sync-secret`; loops en `relay-loop.ts`, cliente en `relay-sync.ts`).
+  - **Copia completa**: `/api/sync/full-db`, `/api/sync/full-db-copy`, restore `/api/sync/restore-db` (lo llama Electron al restaurar).
+- **Estado**: badges `SyncStatusBadge`, `/api/sync/stats`, `/api/tailscale/status`.
+
+### ~~1.17 Vencimientos~~ → pendiente decidir
+- **Qué hace**: resumen de lotes por vencer/vencidos (`/api/stock-batches/expiry-summary`), notificaciones (`/api/notifications`). FEFO = primero vence, primero sale.
+- **⚠️ HUÉRFANA**: **no está en el sidebar ni enlazada desde ninguna UI** — accesible solo tecleando la URL. Decidir: agregar al sidebar o borrar.
+
+---
+
+## 2. Páginas fuera del dashboard
+
+| Ruta | Archivo | Función |
+|---|---|---|
+| `/login` | `src/app/login/page.tsx` | Login (NextAuth credentials, JWT) |
+| `/register`, `/forgot-password`, `/reset-password` | `src/app/` | Alta y recuperación (emails de recuperación en `users.recovery_email`) |
+| `/settings` | `src/app/settings/page.tsx` (936 líneas) | Config: Negocio/Apariencia, Modo conexión, Sync, Dispositivo, **Impresora**, Teléfono, **Internet Relay**, Multi-dispositivo. Usa `/api/settings`, `/api/backup`, `/api/server-info`, `/api/tailscale/status`. **NOTA: aquí falta la sección de horas de apertura de caja** (el `PUT /api/cash-opening` existe sin UI) |
+| `/setup` | `src/app/setup/page.tsx` (458 líneas) | Wizard de primera ejecución: Bienvenido → Negocio → Usuario admin → Red → Listo (`/api/setup/config`) |
+
+---
+
+## 3. Layout global y componentes transversales
+
+- **`src/app/layout.tsx`**: HTML raíz; `SessionProvider` → `QueryProvider` (react-query) → `RealtimeProvider` (SSE listener global) → `UpdateNotification` (auto-update Electron) → `ThemeApplier`.
+- **`(dashboard)/layout.tsx`**: protege rutas por rol + **puerta de inicio de caja** (`CashOpeningModal` + bloqueo del `<main>` con `pointer-events-none opacity-40`). Banners: `DeliveryNoticeBanner`, `StockAlertBanner`. Header + Sidebar.
+- **`CashOpeningModal.tsx`**: inambrable (sin X/Esc/clic-fuera). `GET /api/cash-opening` → si `required`, muestra; POST registra (`CashEntry` INCOME `cash_opening` + `users.last_cash_opening`, transacción, 409 anti-duplicado). Horas configurables en `AppSetting.cashOpenRequiredHours` (default 12).
+- **`Sidebar.tsx`** (482 líneas): los 4 arrays de enlaces + botón Cerrar Turno (preview → confirm → `ShiftReport`).
+- **`BarcodeScanner.tsx`** (461 líneas): cámara → ZXing; usado por POS.
+
+---
+
+## 4. Electron (capa de escritorio)
+
+| Archivo | Función |
+|---|---|
+| `electron/main.js` | Proceso principal: ventana, servidor Next embebido (standalone), UDP discovery (:9876), sync LAN, restore-db, impresión, SSH/tailscale (`tailscale.js`), arranque de backup. |
+| `electron/preload.js` | Puente IPC seguro (contextBridge). |
+| `electron/init-db.js` | Crea/actualiza la BD del instalador (usuarios: debe correr migraciones nuevas también — ver §7). |
+| `electron/updater.js` | Auto-update: consulta GitHub Releases (`latest.yml`); al haber versión nueva abre el navegador (no instala en silencio — Fase 3 pendiente en PLAN.md). |
+| `electron/nsis/installer.nsi` | Instalador Windows alternativo al electron-builder NSIS. |
+| `scripts/build-electron.js` | Orquesta: `next build` → copiar `public/` + `.next/static` al standalone → electron-builder (`--win` requiere wine en Linux; el release oficial se construye en GH Actions `release.yml` con `windows-latest`). |
+
+---
+
+## 5. Librerías internas (`src/lib/`) — resumen de influencia
+
+| Lib | Uso | La usan |
+|---|---|---|
+| `auth.ts` | NextAuth + roles en JWT | Todas las APIs |
+| `audit.ts` | `logAudit()` + retención 1 año | APIs críticas |
+| `stock.ts` | FEFO, parseo `MM/YYYY` | Ventas, Pedidos, Lotes |
+| `pieces.ts` | Detección `CT/(N)`, sync pieza↔caja | Productos, Pedidos |
+| `loyalty.ts` | Tiers y descuentos | POS, Clientes |
+| `shift.ts` | Rango del turno actual | Reportes, Sidebar |
+| `tax-rule.ts` | Recargo por horario | POS, Impuestos |
+| `sync-engine.ts` | Log de operaciones + LWW | Sync LAN/Relay |
+| `relay-sync.ts` / `relay-loop.ts` | Cliente/loop del relay | Sync, instrumentation |
+| `lan-discovery.ts` / `lan-sync.ts` | UDP + malla HTTP 30 s | instrumentation, Electron |
+| `backup.ts` / `backup-loop.ts` | Respaldos JSON programados | instrumentation, settings |
+| `expiry-checker.ts` | Días para vencer | Vencimientos, alertas |
+| `full-db.ts` | Dump completo para sync copy | `/api/sync/full-db*` |
+| `import-decode.ts` | Decodificar CSVs Aspel | Importar |
+| `validations.ts` | Schemas (zod) | Auth, formularios |
+
+---
+
+## 6. Limpieza ejecutada (dic 2026) — ya borrado
+
+- Legacy Express: `server.js`, `database/init.js`, HTML/CSS/JS estáticos en `public/` (dashboard, reports, index, login, styles).
+- Docker: `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `MIGRATE_TO_POSTGRES.md`, `.devcontainer/`.
+- ESP32: `esp32cam-firmware/` completa + API `/api/stock-batches/scan-expiry`.
+- APIs muertas: `/api/pieces`, `/api/pieces/generate`, `/api/pieces/revert`, `/api/products/import-file`.
+- Otros: `libtommath1_...deb`, `scripts/diagnose_csv.mjs`.
+- Verificado: `tsc --noEmit` limpio y sin referencias rotas en `src/` ni `electron/`.
+- **NOTA**: las referencias a `server.js` en `electron/main.js`/`init-db.js` son las del build **standalone** (`.next/standalone/server.js`) — correctas, no tocar.
+
+### Rutas API sin UI que las consuma (verificar antes de borrar)
+
+Estas rutas existen pero el frontend no las llama directamente (algunas las llama Electron):
+
+| Ruta | ¿Quién la usa? | Veredicto |
+|---|---|---|
+| `/api/stock-batches/check-expiry` | Nadie directo (cron interno posible) | Verificar |
+| `/api/sync/restore-db` | `electron/main.js` | Conservar |
+| `/api/notifications/[id]/read` | Solo `read-all` se usa desde vencimientos | Consolidar o dejar (barato) |
+| `/api/suppliers/[id]/products` | No llamada desde UI | Verificar si orders la usa indirectamente |
+
+---
+
+## 7. Guía de rediseño: CSS, colores, tipografías y flexbox
+
+El sistema está preparado para rediseños radicales sin tocar la lógica. Los 3 puntos de palanca:
+
+### 7.1 Colores — DOS capas
+
+**Capa base (tokens del tema)** — `src/app/globals.css`, bloque `@theme` (Tailwind v4):
+```css
+@theme {
+  --color-canvas: #08090a;      /* fondo general */
+  --color-surface: #0f1011;     /* tarjetas */
+  --color-surface-2: #191a1b;   /* inputs */
+  --color-fg: #f7f8f8;          /* texto principal */
+  --color-fg-muted: #8a8f98;    /* texto secundario */
+  --color-line: #26282d;        /* bordes */
+  --color-brand: #10b981;       /* acento de marca */
+  /* ... */
+}
+```
+Cambiar estos valores cambia TODA la app (Tailwind v4 compila las utilidades como `var(--color-*)`). No hay `tailwind.config` — todo el tema vive en este bloque.
+
+**Capa runtime (paletas elegibles)** — `src/lib/themes.ts`:
+- `PALETTES`: array de paletas (`emerald`, `azul`, `violeta`...). Cada una define `--color-primary`, `--color-ring`, `--color-accent`. Agregar una paleta = agregar un objeto al array.
+- `APP_FONTS`: fuentes del sistema sin descargas (`sistema`, `moderna`, `verdana`...). Agregar una = agregar `{ id, name, stack }`.
+- El usuario elige paleta/fuente en Configuración → se guarda en `AppSetting` (BD) y `localStorage('pos-theme')`.
+- `src/components/ThemeApplier.tsx` aplica las variables al `<html>` con `useLayoutEffect` **antes del primer paint** (evita flash e error de hidratación).
+
+**Regla para rediseños**: los componentes NUNCA deben usar hexdirectos ni `text-emerald-500`; solo tokens (`bg-canvas`, `text-fg-muted`, `border-line`, `text-primary`...). Así un cambio de paleta repinta todo. (Algunos archivos viejos usan `slate-*` — normalizar en el rediseño.)
+
+### 7.2 Tipografías
+
+- Definidas SOLO en `APP_FONTS` (themes.ts) como `stack` de fuentes del sistema. No hay `@font-face` ni Google Fonts (offline primero).
+- El `@theme` de globals.css puede definir `--font-sans` base; la fuente elegida la sobreescribe en runtime.
+
+### 7.3 Responsividad / layout (flexbox)
+
+- Framework: **Tailwind v4**, utility-first. Patrón del shell (`(dashboard)/layout.tsx`):
+  ```html
+  <div class="flex min-h-screen bg-slate-900">     ← fila: sidebar + contenido
+    <Sidebar />                                     ← ancho fijo
+    <div class="flex flex-1 flex-col">              ← columna: header + main
+      <Header />
+      <main class="flex-1 overflow-y-auto p-4 lg:p-6">  ← único scroll
+  ```
+- Convenciones del proyecto: `flex flex-wrap gap-4` para grids de tarjetas responsivas (se apilan solas), `items-center justify-between` en headers, `overflow-x-auto` para tablas, breakpoints `lg:` para pantallas grandes.
+- Los componentes shadcn (`src/components/ui/`) ya son flex-safe; un rediseño brutal = reescribir clases de layout en las páginas, sin tocar APIs.
+
+---
+
+## 8. Formato del CSV de importación (Aspel)
+
+Delimitador: **pipe `|`** (no coma). Header obligatorio en la primera línea. Codificación UTF-8. Se editan a mano sin miedo: el importador (`/api/import/preview` → `/api/import/execute`) valida y muestra vista previa antes de aplicar.
+
+**`productos_aspel.csv`** (el principal):
+```
+nombre|codigo_barras|precio|costo|existencia|stock_minimo|departamento|linea
+LARITOL D LORATADINA SOL 60 ML.|7502009741784|66.0|33.06|2|2|04|01
+```
+- `nombre`: texto libre (el patrón `CT/(N)` al final lo convierte en caja con N piezas — ver §1.3).
+- `codigo_barras`: EAN/UPC o código interno (acepta alfanumérico, ej. `AZUCAR MEDIO K.`).
+- `precio`/`costo`: decimales con punto. `existencia`/`stock_minimo`: enteros.
+- `departamento`/`linea`: código (ej. `04`) — debe existir en los otros dos CSV.
+
+**`departamentos_aspel.csv`** / **`lineas_aspel.csv`**:
+```
+codigo|nombre
+01|NADRO
+```
+Los archivos viven en la raíz del repo como plantillas de ejemplo; la importación real se sube por la UI (Importar Datos) o corre por script con `scripts/import_aspel.mjs`.
+
+---
+
+## 9. Dónde tocar para cada tipo de cambio
+
+| Quiero cambiar... | Voy a... |
+|---|---|
+| El flujo de cobro del POS | `pos/page.tsx` (checkout) + `/api/sales/route.ts` |
+| Cómo se calcula stock | `src/lib/stock.ts` + `/api/products/[id]/stock` |
+| La pieza/caja de un producto | `src/lib/pieces.ts` + `/api/products/[id]/route.ts` |
+| Impuesto por horario | `src/lib/tax-rule.ts` + `/api/tax/*` |
+| La puerta de caja (horas, textos) | `CashOpeningModal.tsx` + `/api/cash-opening/route.ts` + (UI de horas pendiente en `settings/page.tsx`) |
+| Cortes de turno | `src/lib/shift.ts` + `/api/shift-reports/route.ts` + botón en `Sidebar.tsx` |
+| Sync LAN | `src/lib/sync-engine.ts` + `lan-sync.ts` + `electron/main.js` |
+| Sync por internet | `src/lib/relay-sync.ts` + `relay-loop.ts` + `relay/server.js` |
+| Auto-update | `electron/updater.js` (Fase 3 de PLAN.md: hacerlo silencioso con electron-updater) |
+| Roles/permisos | `src/lib/roles.ts` + gate en `(dashboard)/layout.tsx` + arrays del `Sidebar.tsx` |
+| Apariencia/tokens | `src/app/globals.css` + `src/lib/themes.ts` + `settings/page.tsx` |
+| Impresión de tickets | `/api/print/ticket/route.ts` (ESC/POS) + `settings/page.tsx` (sección Impresora) |
+| Migraciones de BD | Crear `prisma/migrations/<fecha>_<nombre>/migration.sql` + `prisma migrate resolve --applied` en dev si el schema ya coincide |
