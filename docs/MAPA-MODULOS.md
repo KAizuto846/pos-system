@@ -286,3 +286,31 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 | Apariencia/tokens | `src/app/globals.css` + `src/lib/themes.ts` + `settings/page.tsx` |
 | Impresión de tickets | `/api/print/ticket/route.ts` (ESC/POS) + `settings/page.tsx` (sección Impresora) |
 | Migraciones de BD | Crear `prisma/migrations/<fecha>_<nombre>/migration.sql` + `prisma migrate resolve --applied` en dev si el schema ya coincide |
+
+---
+
+## 12. Bitácora de rediseño (regla del proyecto: TODO cambio visual se registra aquí)
+
+> **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
+
+### 2026-12-08 — Rediseño light completo (fondo blanco + tipografía grande) — commit `bdd9d5f3`
+- **Tokens base invertidos a light** (`globals.css`): canvas `#08090a→#f6f7f8`, surface/surface-2 `→#ffffff`, surface-3 `→#f1f2f4`, fg `→#16181a`, fg-muted `→#5c626b`, line `→#e4e6e9`, brand/primary/ring `#10b981→#059669` (contraste AA sobre blanco), destructive `→#b91c1c`. `color-scheme: light`.
+- **Rampas semánticas invertidas 50↔950** (150 tokens: ink, danger, warn, info, ok, accent2 + sufijos): la semántica de los 758 usos quedó espejada sin editar ningún archivo de página. Ej.: `bg-ink-800` pasó de panel oscuro `#1e293b` a panel claro `#e2e8f0`.
+- **Tipografía**: body `17px` + stack sans (`system-ui, -apple-system, Segoe UI, Roboto...`); escala: h1 28px, h2 22px, h3 18px.
+- **Glassmorphism dark eliminado** (17 swaps): `bg-white/[0.02–0.09]` → `bg-canvas`/`bg-ink-100/200` sólidos (checkbox, switch, badge, button, tabs, table, select, dialog, progress, skeleton).
+- **Hex dark hardcodeado → tokens** en `ui/card.tsx` (`#191a1b/60` → surface blanco + ring), `ui/dialog.tsx`, `ui/select.tsx`, `ui/toast.tsx` (inline + estilo), sombras `rgba(0,0,0,0.8–0.95)` → `rgba(22,24,26,0.25–0.35)`.
+- **Login**: grid-lines y viñeta radial ahora grises claras, tarjeta sólida blanca con sombra, glow del logo suavizado, `ring-white/10 → ring-brand/20`, hover del ojo `→ hover:bg-ink-900/60`.
+- **Button/tabs**: inset shadows blancas → sombras difusas suaves.
+- **Orders**: HTML de export de pedido `#0f172a/#1e293b` → blanco/gris claro.
+- **Overlay de dialogs**: `bg-black/70` → `bg-ink-950/45` (más suave en claro).
+- **Corrección durante el proceso**: un swap de texto (ink-100/200→800/700) fue revertido — tras invertir la rampa, ink-100/200 ya SON oscuros; los títulos originales quedaron correctos sin cambios de archivo.
+- **Verificado**: `tsc` limpio; capturas de login, dashboard, POS, productos, admin y settings — sin texto invisible ni paneles oscuros residuales.
+
+### 2026-12-08 — Ventana Administración — commits `7092e2cb`, `faf2e361`, `88f82d64`
+- Nueva `/admin` (solo ADMIN): tarjeta de horas de apertura de caja (1–720 h) con estado en vivo, badge "Sin guardar", última apertura.
+- Sidebar: enlace Administración (Settings2) en sección admin; gate `/admin` para CASHIER/HELPER.
+- `next.config.ts`: dominio tailscale en `allowedDevOrigins` para acceso por funnel en dev.
+- Acceso externo: `https://riz0308.tail0820b4.ts.net:8448` (puerto dedicado porque `/api` en la raíz del funnel pertenece a otra app).
+
+### 2026-12-08 — Tokens semánticos puente — commits `72b9e84b` (+ análisis)
+- 758 clases Tailwind crudas → familias semánticas con hex 1:1 (ver §7.1). Base para el rediseño light.

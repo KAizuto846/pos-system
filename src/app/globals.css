@@ -254,9 +254,14 @@
   }
 
   /* Titulares: tracking negativo progresivo (Linear) */
-  h1, h2, h3, h4 {
-    letter-spacing: -0.02em;
-  }
+   h1, h2, h3, h4 {
+   letter-spacing: -0.02em;
+   }
+
+   /* Escala tipográfica legible (rediseño kinestésico — bitácora: docs/MAPA-MODULOS.md §12) */
+   h1 { font-size: 1.75rem; line-height: 2.25rem; }
+   h2 { font-size: 1.375rem; line-height: 1.875rem; }
+   h3 { font-size: 1.125rem; line-height: 1.75rem; }
 
   ::selection {
     background: color-mix(in srgb, var(--color-brand) 30%, transparent);
