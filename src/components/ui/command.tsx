@@ -112,8 +112,8 @@ const CommandItem = React.forwardRef<
     className={cn(
       "relative flex cursor-default gap-2 select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none",
       "data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50",
-      "data-[selected=true]:bg-ink-800 data-[selected=true]:text-ink-50",
-      "aria-selected:bg-ink-800 aria-selected:text-ink-50",
+      "data-[selected=true]:bg-ink-800 data-[selected=true]:text-ink-900",
+      "aria-selected:bg-ink-800 aria-selected:text-ink-900",
       "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
       className
     )}

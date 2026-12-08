@@ -1270,7 +1270,7 @@ export default function OrdersPage() {
       const htmlContent = `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Pedido #${id}</title>
 <style>
-  body { margin:0; padding:20px; background:#0f172a; color:#e2e8f0; font-family:-apple-system,system-ui,sans-serif; }
+  body { margin:0; padding:20px; background:#ffffff; color:#16181a; font-family:-apple-system,system-ui,sans-serif; }
   .container { max-width:800px; margin:0 auto; }
   h1 { font-size:20px; text-align:center; margin-bottom:4px; }
   .meta { text-align:center; font-size:12px; color:#94a3b8; margin-bottom:16px; }
@@ -1278,7 +1278,7 @@ export default function OrdersPage() {
   .supplier span { font-weight:600; }
   .notes { text-align:center; font-size:12px; color:#94a3b8; margin-bottom:16px; }
   table { width:100%; border-collapse:collapse; }
-  th { padding:8px; background:#1e293b; font-size:12px; text-align:left; color:#94a3b8; border-bottom:2px solid #334155; }
+  th { padding:8px; background:#f1f2f4; font-size:12px; text-align:left; color:#5c626b; border-bottom:2px solid #e4e6e9; }
   th.center { text-align:center; }
   th.right { text-align:right; }
   .footer { text-align:center; font-size:10px; color:#64748b; margin-top:16px; }
@@ -1303,7 +1303,7 @@ export default function OrdersPage() {
       if (format === 'png') {
         // PNG: render HTML to a temporary element and capture with html2canvas
         const container = document.createElement('div');
-        container.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;background:#0f172a;padding:20px;z-index:-1';
+        container.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;background:#ffffff;padding:20px;z-index:-1';
         container.innerHTML = htmlContent;
         document.body.appendChild(container);
 
@@ -1311,7 +1311,7 @@ export default function OrdersPage() {
         // Wait for rendering
         await new Promise(r => setTimeout(r, 100));
         const canvas = await html2canvas(container, {
-          backgroundColor: '#0f172a',
+          backgroundColor: '#ffffff',
           scale: 2,
         });
         document.body.removeChild(container);
@@ -2329,7 +2329,7 @@ export default function OrdersPage() {
               )}
 
               {/* Exportable content */}
-              <div ref={exportRef} className="p-4 rounded-lg" style={{ background: '#1e293b' }}>
+              <div ref={exportRef} className="p-4 rounded-lg" style={{ background: '#f1f2f4' }}>
                 {/* Header info */}
                 <div className="text-center mb-4 pb-3 border-b border-line-strong">
                   <h3 className="text-lg font-bold text-fg">Pedido #{selectedOrder.id}</h3>

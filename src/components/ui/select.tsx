@@ -18,8 +18,8 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-9 w-full items-center justify-between whitespace-nowrap rounded-lg border border-line bg-white/[0.02] px-3 py-2 text-[13px] text-fg transition-colors",
-      "placeholder:text-fg-subtle hover:bg-white/[0.03]",
+      "flex h-9 w-full items-center justify-between whitespace-nowrap rounded-lg border border-line bg-canvas px-3 py-2 text-[13px] text-fg transition-colors",
+      "placeholder:text-fg-subtle hover:bg-ink-100/60",
       "focus:outline-none focus:border-brand/50 focus:ring-2 focus:ring-brand/15",
       "disabled:cursor-not-allowed disabled:opacity-50",
       "[&>span]:line-clamp-1",
@@ -78,7 +78,7 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-lg border border-line bg-[#191a1b] text-fg shadow-[0_8px_24px_-8px_rgba(0,0,0,0.8)]",
+        "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-lg border border-line bg-surface text-fg shadow-[0_10px_32px_-12px_rgba(22,24,26,0.28)]",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2",
@@ -129,7 +129,7 @@ const SelectItem = React.forwardRef<
     ref={ref}
     className={cn(
       "relative flex w-full cursor-default select-none items-center rounded-md py-1.5 pl-2 pr-8 text-[13px] outline-none",
-      "focus:bg-white/[0.06] focus:text-fg",
+      "focus:bg-ink-200/70 focus:text-fg",
       "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}

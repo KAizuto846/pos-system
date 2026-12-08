@@ -48,7 +48,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 
   if (status === 'loading') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-ink-900">
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
         <div className="space-y-4 text-center">
           <Skeleton className="mx-auto h-12 w-12 rounded-full bg-ink-800" />
           <Skeleton className="mx-auto h-4 w-48 bg-ink-800" />
@@ -62,7 +62,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-ink-900">
+    <div className="flex min-h-screen bg-canvas">
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="flex flex-1 flex-col">
         <Header

@@ -14,7 +14,7 @@ const Card = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "rounded-xl bg-[#191a1b]/60 text-fg transition-colors",
+      "rounded-xl bg-surface text-fg shadow-[0_1px_3px_0_rgba(22,24,26,0.06)] ring-1 ring-line/60 transition-colors",
       variant === "outline" && "border border-line",
       className
     )}

@@ -75,25 +75,25 @@ export default function LoginPage() {
           className="absolute inset-0 opacity-70"
           style={{
             backgroundImage:
-              'linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px)',
+              'linear-gradient(to right, rgba(22,24,26,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(22,24,26,0.05) 1px, transparent 1px)',
             backgroundSize: '64px 64px',
             maskImage: 'radial-gradient(ellipse at center, black 0%, transparent 68%)',
             WebkitMaskImage: 'radial-gradient(ellipse at center, black 0%, transparent 68%)',
           }}
         />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,#08090a_82%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,#eef0f2_82%)]" />
       </div>
 
       <main className="relative w-full max-w-[400px] animate-fade-in">
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-strong text-lg font-semibold text-white shadow-[0_10px_30px_-10px_rgba(16,185,129,0.65)] ring-1 ring-white/10">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-strong text-lg font-semibold text-white shadow-[0_6px_18px_-8px_rgba(5,150,105,0.45)] ring-1 ring-brand/20">
             P
           </div>
           <h1 className="text-[22px] font-medium tracking-tight text-fg">Iniciar Sesión</h1>
           <p className="mt-1.5 text-[13px] text-fg-muted">Ingresa tus credenciales para continuar</p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-6 shadow-[0_28px_70px_-30px_rgba(0,0,0,0.95)] backdrop-blur-xl transition-colors hover:border-white/[0.1]">
+        <div className="rounded-2xl border border-line bg-surface p-6 shadow-[0_24px_60px_-28px_rgba(22,24,26,0.25)] transition-colors hover:border-line-strong">
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
               <div
@@ -119,7 +119,7 @@ export default function LoginPage() {
                   autoComplete="username"
                   required
                   disabled={loading}
-                  className="h-10 bg-white/[0.03] pl-9"
+                  className="h-10 bg-canvas pl-9"
                 />
               </div>
             </div>
@@ -147,7 +147,7 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   required
                   disabled={loading}
-                  className="h-10 bg-white/[0.03] pl-9 pr-10"
+                  className="h-10 bg-canvas pl-9 pr-10"
                 />
                 <button
                   type="button"
@@ -155,7 +155,7 @@ export default function LoginPage() {
                   aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   aria-pressed={showPassword}
                   tabIndex={-1}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-fg-subtle transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand/60"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-fg-subtle transition-colors hover:bg-ink-900/60 hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand/60"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

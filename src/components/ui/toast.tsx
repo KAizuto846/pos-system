@@ -18,9 +18,9 @@ export const showToast = {
 
 const darkToastOptions = {
   style: {
-    background: "#191a1b",
+    background: "#ffffff",
     color: "#f7f8f8",
-    border: "1px solid #26282d",
+    border: "1px solid #e4e6e9",
     borderRadius: "0.625rem",
     fontSize: "13px",
     boxShadow: "0 12px 32px -12px rgba(0, 0, 0, 0.85)",
@@ -71,7 +71,7 @@ const Toast = React.forwardRef<HTMLDivElement, ToastProps>(
       <div
         ref={ref}
         className={cn(
-          "pointer-events-auto flex items-center gap-3 rounded-lg border border-line bg-[#191a1b] px-4 py-3 text-[13px] text-fg shadow-[0_12px_32px_-12px_rgba(0,0,0,0.85)]",
+          "pointer-events-auto flex items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-[13px] text-fg shadow-[0_12px_32px_-12px_rgba(0,0,0,0.85)]",
           type === "success" && "border-brand/30",
           type === "error" && "border-danger-500/30",
           className

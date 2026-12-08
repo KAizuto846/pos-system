@@ -11,15 +11,15 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-brand-strong text-white hover:bg-brand shadow-[0_1px_0_0_rgba(255,255,255,0.06)_inset]",
+          "bg-brand-strong text-white hover:bg-brand shadow-[0_1px_2px_0_rgba(22,24,26,0.08)]",
         destructive:
           "bg-danger-600/90 text-white hover:bg-danger-600",
         outline:
-          "border border-line bg-white/[0.02] text-fg hover:bg-white/[0.06]",
+          "border border-line bg-canvas text-fg hover:bg-ink-200/70",
         secondary:
-          "bg-white/[0.05] text-fg hover:bg-white/[0.09]",
+          "bg-ink-100 text-fg hover:bg-ink-200",
         ghost:
-          "text-fg-muted hover:bg-white/[0.06] hover:text-fg",
+          "text-fg-muted hover:bg-ink-200/70 hover:text-fg",
         link:
           "text-brand hover:text-ok-400 underline-offset-4 hover:underline",
       },

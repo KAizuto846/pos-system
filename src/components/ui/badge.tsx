@@ -12,7 +12,7 @@ const badgeVariants = cva(
         default:
           "bg-brand/12 text-ok-300 ring-1 ring-inset ring-brand/25",
         secondary:
-          "bg-white/[0.05] text-fg-muted ring-1 ring-inset ring-line",
+          "bg-ink-100 text-fg-muted ring-1 ring-inset ring-line",
         destructive:
           "bg-danger-500/12 text-danger-300 ring-1 ring-inset ring-danger-500/25",
         outline:

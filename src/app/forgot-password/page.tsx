@@ -47,7 +47,7 @@ export default function ForgotPasswordPage() {
       />
       <div className="relative w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-strong text-lg font-semibold text-white shadow-[0_8px_24px_-8px_rgba(16,185,129,0.6)]">
+          <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-strong text-lg font-semibold text-white shadow-[0_6px_16px_-8px_rgba(5,150,105,0.4)]">
             P
           </div>
           <h1 className="text-[22px] font-medium tracking-tight text-fg">Recuperar acceso</h1>

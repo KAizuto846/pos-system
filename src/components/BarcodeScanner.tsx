@@ -434,7 +434,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected }: BarcodeScanne
                 }}
                 placeholder="Ej. 7501022013885"
                 autoComplete="off"
-                className="border-ink-600 bg-ink-800 text-ink-100"
+                className="border-ink-600 bg-ink-800 text-ink-800"
               />
               <Button variant="outline" onClick={submitManual} disabled={!manual.trim()}>
                 Leer
