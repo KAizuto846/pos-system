@@ -75,6 +75,11 @@
 - **Qué hace**: visor de `AuditLog` (quién hizo qué y cuándo). Retención 1 año (`src/lib/audit.ts`).
 - **Escribe en**: todas las APIs con `logAudit()`.
 
+### 1.12b Administración — solo ADMIN (`/admin` → `admin/page.tsx`)
+- **Qué hace**: panel de configuración del sistema (tarjetas). Hoy: **Inicio de caja obligatorio** — configura las horas (1–720) entre aperturas via `PUT /api/cash-opening` (persistía en `AppSetting.cashOpenRequiredHours` desde v0.8.5 pero sin UI). Muestra valor actual, última apertura del admin y badge "Sin guardar" con cambios pendientes.
+- **Extender**: nuevos ajustes globales sin hogar van aquí como tarjetas nuevas.
+- **Gate**: `/admin` en el gate de rutas del layout (bloqueado a CASHIER/HELPER) + enlace en `adminLinks` del Sidebar.
+
 ### 1.13 Pedidos (`/orders` → `orders/page.tsx`, **2531 líneas — el archivo más grande**)
 - **Qué hace**: ciclo completo de compras al proveedor: crear pedido (rango automático según último pedido del proveedor `/api/orders/last-range`, resumen de ventas `/api/orders/sales-summary`, items pendientes `/api/orders/pending-items`) → recibir pedido (`/api/orders/[id]/receive`, 632 líneas: actualiza stock/lotes, sincroniza piezas si la caja cambió) → reordenar faltantes (`/api/orders/[id]/reorder-missing`). Producto se pide como Caja (con N piezas) y se vende como Pieza.
 - **Influye en**: Inventario (stock entra aquí), Finanzas (costo), Productos (piezas se re-sincronizan al recibir).
@@ -272,7 +277,7 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 | Cómo se calcula stock | `src/lib/stock.ts` + `/api/products/[id]/stock` |
 | La pieza/caja de un producto | `src/lib/pieces.ts` + `/api/products/[id]/route.ts` |
 | Impuesto por horario | `src/lib/tax-rule.ts` + `/api/tax/*` |
-| La puerta de caja (horas, textos) | `CashOpeningModal.tsx` + `/api/cash-opening/route.ts` + (UI de horas pendiente en `settings/page.tsx`) |
+| La puerta de caja (horas, textos) | `CashOpeningModal.tsx` + `/api/cash-opening/route.ts` + **UI de horas en `/admin`** |
 | Cortes de turno | `src/lib/shift.ts` + `/api/shift-reports/route.ts` + botón en `Sidebar.tsx` |
 | Sync LAN | `src/lib/sync-engine.ts` + `lan-sync.ts` + `electron/main.js` |
 | Sync por internet | `src/lib/relay-sync.ts` + `relay-loop.ts` + `relay/server.js` |
