@@ -19,25 +19,25 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
   const pageTitle = business.businessName || title;
 
   return (
-    <header className="flex h-16 items-center justify-between border-b border-ink-700 bg-ink-800/50 px-4 lg:px-6">
-      <div className="flex items-center gap-3">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-ink-300 hover:text-ink-100 lg:hidden"
-          onClick={onMenuClick}
-        >
-          <Menu className="h-5 w-5" />
-        </Button>
-        <h1 className="text-lg font-semibold text-ink-100">{pageTitle}</h1>
-        <div className="hidden sm:block">
-          <SyncStatusBadge />
-        </div>
-      </div>
+    <header className="flex h-16 items-center justify-between border-b border-line bg-surface px-4 lg:px-6">
+    <div className="flex items-center gap-3">
+    <Button
+    variant="ghost"
+    size="icon"
+    className="text-fg-muted hover:text-fg lg:hidden"
+    onClick={onMenuClick}
+    >
+    <Menu className="h-5 w-5" />
+    </Button>
+    <h1 className="text-lg font-semibold text-fg">{pageTitle}</h1>
+    <div className="hidden sm:block">
+    <SyncStatusBadge />
+    </div>
+    </div>
 
-      {user && (
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-ink-300">{user.name}</span>
+    {user && (
+    <div className="flex items-center gap-3">
+    <span className="text-sm text-fg-muted">{user.name}</span>
           <Badge
             variant={user.role === 'ADMIN' ? 'default' : 'secondary'}
             className="uppercase"
