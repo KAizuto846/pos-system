@@ -1160,9 +1160,10 @@ export default function ProductsPage() {
       </Card>
 
       {/* Table */}
-      <Card className="border-line bg-surface-2">
-        <CardContent className="p-0">
-          <div className="overflow-x-auto -mx-1 px-1">
+      <Card className="min-w-0 border-line bg-surface-2">
+      <CardContent className="p-0">
+      {/* min-w-0 + overflow-x-auto: la tabla scrollea por dentro en móvil sin romper la página */}
+      <div className="overflow-x-auto">
            <Table>
                        <TableHeader>
                          <TableRow>
@@ -1317,7 +1318,7 @@ export default function ProductsPage() {
                       key={p}
                       variant={p === page ? 'default' : 'outline'}
                       size="icon"
-                      className={`h-8 w-8 text-xs ${p === page ? 'bg-info-700 hover:bg-info-600' : ''}`}
+                      className={`h-8 w-8 text-xs ${p === page ? 'bg-brand-strong hover:bg-brand' : ''}`}
                       disabled={busy}
                       onClick={() => goToPage(p)}
                     >

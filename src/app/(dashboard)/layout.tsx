@@ -62,9 +62,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-canvas">
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-      <div className="flex flex-1 flex-col">
+    <div className="flex min-h-screen min-w-0 bg-canvas">
+    <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+    <div className="flex min-w-0 flex-1 flex-col">
         <Header
           title="POS System"
           onMenuClick={() => setSidebarOpen(true)}

@@ -23,6 +23,9 @@ model User {
   // Última apertura de caja del usuario. El dashboard exige registrar el
   // dinero inicial cuando han pasado más de X horas (setting del admin).
   lastCashOpening DateTime? @map("last_cash_opening")
+  // Preferencia de tema del usuario: "light" | "dark". Se aplica al iniciar
+  // sesión (SSR en el layout) y se cambia desde el dashboard.
+  theme String @default("light")
 
   accounts Account[]
   sessions       Session[]

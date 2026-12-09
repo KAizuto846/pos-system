@@ -7,6 +7,7 @@
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import toast from 'react-hot-toast';
+import { UserThemeToggle } from '@/components/UserThemeToggle';
 import {
  Users,
  Package,
@@ -227,12 +228,15 @@ export default function DashboardPage() {
  </h1>
  <p className="mt-1 text-[15px] text-fg-muted capitalize">{today}</p>
  </div>
+ <div className="flex items-center gap-3">
+ <UserThemeToggle />
  <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[0_1px_3px_rgba(22,24,26,0.06)]">
  <TrendingUp className="h-4 w-4 text-brand-strong" />
  <span className="text-sm text-fg-muted">Venta de hoy</span>
  <span className="text-lg font-bold text-brand-strong">
  {loading ? '…' : `$${(stats?.todayRevenue || 0).toFixed(2)}`}
  </span>
+ </div>
  </div>
  </div>
 
