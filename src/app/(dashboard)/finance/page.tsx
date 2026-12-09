@@ -57,13 +57,27 @@ interface FinanceSummary {
     incomeTotal: number; expenseTotal: number;
   };
   byPaymentMethod: {
-    id: number;
-    name: string;
-    affectsCash: boolean;
-    sales: { count: number; revenue: number; totalCost: number; profit: number };
-    available: number;
+  id: number;
+  name: string;
+  affectsCash: boolean;
+  sales: { count: number; revenue: number; totalCost: number; profit: number };
+  available: number;
   }[];
-}
+  fixed: {
+  monthlyTotal: number;
+  pendingThisMonth: number;
+  items: { id: number; name: string; amount: number; paymentDay: number; frequency: string }[];
+  };
+  freeCash: number;
+  breakEven: { dailySalesNeeded: number; monthlyFixed: number; marginPct: string };
+  inventory: { atCost: number; atPrice: number };
+  comparison: {
+  revenue: { current: number; previous: number; pct: string | null };
+  profit: { current: number };
+  cashBalance: { current: number; previous: number };
+  };
+  dailyTrend: { day: string; total: number; count: number }[];
+  }
 
 interface CashEntry {
   id: number; type: string; category: string;
@@ -84,30 +98,74 @@ interface ProductBreakdown {
 interface PaymentMethod { id: number; name: string; affectsCash?: boolean; }
 
 const CATEGORY_LABELS: Record<string, string> = {
-  sales: 'Ventas POS',
-  manual_deposit: 'Depósito manual',
-  profit_withdrawal: 'Retiro de ganancias',
-  profit_cost_withdrawal: 'Retiro (ganancias + costos)',
-  operating_expense: 'Gasto operativo',
-  purchase: 'Compra mercancía',
-  extra_purchase: 'Extras de pedido',
-  transfer: 'Transferencia',
-  refund: 'Reembolso',
-  other: 'Otro',
+ sales: 'Ventas POS',
+ manual_deposit: 'Depósito manual',
+ profit_withdrawal: 'Retiro de ganancias',
+ profit_cost_withdrawal: 'Retiro (ganancias + costos)',
+ operating_expense: 'Gasto operativo',
+ purchase: 'Compra mercancía',
+ extra_purchase: 'Extras de pedido',
+ transfer: 'Transferencia',
+ refund: 'Reembolso',
+ cash_opening: 'Apertura de caja',
+ other: 'Otro',
 };
 
 const CATEGORY_ICONS: Record<string, string> = {
-  sales: '🛒',
-  manual_deposit: '💰',
-  profit_withdrawal: '💵',
-  profit_cost_withdrawal: '💳',
-  operating_expense: '📋',
-  purchase: '📦',
-  extra_purchase: '➕',
-  transfer: '🔄',
-  refund: '↩️',
-  other: '❓',
+ sales: '🛒',
+ manual_deposit: '💰',
+ profit_withdrawal: '💵',
+ profit_cost_withdrawal: '💳',
+ operating_expense: '📋',
+ purchase: '📦',
+ extra_purchase: '➕',
+ transfer: '🔄',
+ refund: '↩️',
+ cash_opening: '🏦',
+ other: '❓',
 };
+
+// Gráfica de tendencia diaria: SVG inline sin librerías. Línea de ventas
+// con área suave y ejes mínimos — para ver el ritmo, no para auditoría.
+function DailyTrendChart({ data }: { data: { day: string; total: number; count: number }[] }) {
+ const W = 800; const H = 220; const P = { t: 12, r: 12, b: 26, l: 56 };
+ const iw = W - P.l - P.r; const ih = H - P.t - P.b;
+ const max = Math.max(...data.map((d) => d.total), 1);
+ const pts = data.map((d, i) => ({
+ x: P.l + (data.length === 1 ? iw / 2 : (i / (data.length - 1)) * iw),
+ y: P.t + ih - (d.total / max) * ih,
+ d,
+ }));
+ const line = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+ const area = `${line} L${pts[pts.length - 1].x.toFixed(1)},${P.t + ih} L${pts[0].x.toFixed(1)},${P.t + ih} Z`;
+ const fmt = (n: number) => (n >= 1000 ? `$${(n / 1000).toFixed(1)}k` : `$${Math.round(n)}`);
+ const yTicks = [0, 0.5, 1].map((f) => ({ y: P.t + ih - f * ih, label: fmt(max * f) }));
+ const xEvery = Math.ceil(data.length / 7);
+ return (
+ <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Ventas por día">
+ {yTicks.map((t, i) => (
+ <g key={i}>
+ <line x1={P.l} x2={W - P.r} y1={t.y} y2={t.y} className="stroke-line" strokeWidth="1" strokeDasharray={i === 0 ? '' : '4 4'} />
+ <text x={P.l - 8} y={t.y + 4} textAnchor="end" className="fill-fg-subtle" fontSize="11">{t.label}</text>
+ </g>
+ ))}
+ <path d={area} className="fill-brand/10" />
+ <path d={line} fill="none" className="stroke-brand-strong" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+ {pts.map((p, i) => (
+ <g key={i}>
+ <circle cx={p.x} cy={p.y} r="3.5" className="fill-brand-strong">
+ <title>{`${p.d.day}: ${formatCurrency(p.d.total)} (${p.d.count} ventas)`}</title>
+ </circle>
+ {i % xEvery === 0 && (
+ <text x={p.x} y={H - 8} textAnchor="middle" className="fill-fg-subtle" fontSize="10">
+ {p.d.day.slice(5)}
+ </text>
+ )}
+ </g>
+ ))}
+ </svg>
+ );
+}
 
 export default function FinancePage() {
   const { data: session } = useSession();
@@ -122,6 +180,13 @@ export default function FinancePage() {
   const [timeFrom, setTimeFrom] = useState('');
   const [timeTo, setTimeTo] = useState('');
   const [tab, setTab] = useState('resumen');
+  const [fixedOpen, setFixedOpen] = useState(false);
+  const [fixedItems, setFixedItems] = useState<{ id: number; name: string; amount: number; paymentDay: number; frequency: string; active: boolean }[]>([]);
+  const [fxName, setFxName] = useState('');
+  const [fxAmount, setFxAmount] = useState('');
+  const [fxDay, setFxDay] = useState('1');
+  const [fxWeekly, setFxWeekly] = useState(false);
+  const [fxSaving, setFxSaving] = useState(false);
   const [entryPage, setEntryPage] = useState(1);
   const [entryHasMore, setEntryHasMore] = useState(false);
   const [entryTotal, setEntryTotal] = useState(0);
@@ -198,6 +263,89 @@ export default function FinancePage() {
   setSummary(data);
   }
   }, [buildDateFilter]);
+
+  // Gastos fijos: lista para el gestor (el summary ya trae los activos)
+  const fetchFixed = useCallback(async () => {
+  try {
+  const res = await fetch('/api/finance/fixed-expenses');
+  if (res.ok) {
+  const data = await res.json();
+  setFixedItems(data.items || []);
+  }
+  } catch {
+  // best-effort
+  }
+  }, []);
+
+  const saveFixed = async () => {
+  const amount = parseFloat(fxAmount);
+  if (!fxName.trim() || !Number.isFinite(amount) || amount <= 0) {
+  toast.error('Escribe un nombre y un monto mayor a 0');
+  return;
+  }
+  setFxSaving(true);
+  try {
+  const res = await fetch('/api/finance/fixed-expenses', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+  name: fxName.trim(),
+  amount,
+  paymentDay: parseInt(fxDay) || 1,
+  frequency: fxWeekly ? 'WEEKLY' : 'MONTHLY',
+  }),
+  });
+  if (!res.ok) {
+  const d = await res.json().catch(() => ({}));
+  toast.error(d.error || 'Error al guardar');
+  return;
+  }
+  toast.success('Gasto fijo guardado');
+  setFxName(''); setFxAmount(''); setFxDay('1'); setFxWeekly(false);
+  await fetchFixed();
+  fetchSummary();
+  } catch {
+  toast.error('Error al guardar');
+  } finally {
+  setFxSaving(false);
+  }
+  };
+
+  const toggleFixed = async (fx: { id: number; name: string; active: boolean }) => {
+  try {
+  const res = await fetch('/api/finance/fixed-expenses', {
+  method: 'PATCH',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ id: fx.id, active: !fx.active }),
+  });
+  if (res.ok) {
+  toast.success(fx.active ? `"${fx.name}" desactivado` : `"${fx.name}" activado`);
+  await fetchFixed();
+  fetchSummary();
+  } else {
+  const d = await res.json().catch(() => ({}));
+  toast.error(d.error || 'Error');
+  }
+  } catch {
+  toast.error('Error');
+  }
+  };
+
+  const deleteFixed = async (fx: { id: number; name: string }) => {
+  try {
+  const res = await fetch(`/api/finance/fixed-expenses?id=${fx.id}`, { method: 'DELETE' });
+  if (res.ok) {
+  toast.success(`"${fx.name}" eliminado`);
+  await fetchFixed();
+  fetchSummary();
+  } else {
+  const d = await res.json().catch(() => ({}));
+  toast.error(d.error || 'Error');
+  }
+  } catch {
+  toast.error('Error');
+  }
+  };
 
   // Comparativo "hoy vs ayer" para el hero del día (independiente del filtro)
   const fetchTodayVsYesterday = useCallback(async () => {
@@ -656,15 +804,20 @@ export default function FinancePage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-fg">
-              {summary ? formatCurrency(summary.sales.revenue) : '—'}
+            {summary ? formatCurrency(summary.sales.revenue) : '—'}
             </div>
             <p className="text-xs text-fg-subtle mt-1">
-              {summary ? `${summary.sales.count} transacciones` : ''}
-              {summary && summary.sales.refunded?.amount > 0 && (
-                <span className="ml-2 text-danger-600">
-                  (Reembolsado: {formatCurrency(summary.sales.refunded.amount)})
-                </span>
-              )}
+            {summary ? `${summary.sales.count} transacciones` : ''}
+            {summary?.comparison?.revenue?.pct && (
+            <span className={`ml-2 font-medium ${parseFloat(summary.comparison.revenue.pct) >= 0 ? 'text-brand' : 'text-danger-600'}`}>
+            {parseFloat(summary.comparison.revenue.pct) >= 0 ? '▲' : '▼'} {Math.abs(parseFloat(summary.comparison.revenue.pct))}% vs anterior
+            </span>
+            )}
+            {summary && summary.sales.refunded?.amount > 0 && (
+            <span className="ml-2 text-danger-600">
+            (Reembolsado: {formatCurrency(summary.sales.refunded.amount)})
+            </span>
+            )}
             </p>
           </CardContent>
         </Card>
@@ -720,19 +873,71 @@ export default function FinancePage() {
         </Card>
 
         <Card className="border-line bg-surface">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-fg-muted">Caja Fuerte</CardTitle>
-            <Wallet className="h-4 w-4 text-warn-700" />
-          </CardHeader>
-          <CardContent>
-            <div className={`text-2xl font-bold ${(summary?.cash.balance ?? 0) >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
-              {summary ? formatCurrency(summary.cash.balance) : '—'}
-            </div>
-            <div className="flex gap-3 text-xs text-fg-subtle mt-1">
-              <span className="text-brand">+{formatCurrency(summary?.cash.incomeTotal || 0)}</span>
-              <span className="text-danger-600">-{formatCurrency(summary?.cash.expenseTotal || 0)}</span>
-            </div>
-          </CardContent>
+        <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardTitle className="text-sm font-medium text-fg-muted">Caja Fuerte</CardTitle>
+        <Wallet className="h-4 w-4 text-warn-700" />
+        </CardHeader>
+        <CardContent>
+        <div className={`text-2xl font-bold ${(summary?.cash.balance ?? 0) >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
+        {summary ? formatCurrency(summary.cash.balance) : '—'}
+        </div>
+        <div className="flex gap-3 text-xs text-fg-subtle mt-1">
+        <span className="text-brand">+{formatCurrency(summary?.cash.incomeTotal || 0)}</span>
+        <span className="text-danger-600">-{formatCurrency(summary?.cash.expenseTotal || 0)}</span>
+        </div>
+        </CardContent>
+        </Card>
+
+        <Card className="border-line bg-surface">
+        <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardTitle className="text-sm font-medium text-fg-muted">Te queda para gastar</CardTitle>
+        <Landmark className="h-4 w-4 text-brand" />
+        </CardHeader>
+        <CardContent>
+        <div className={`text-2xl font-bold ${(summary?.freeCash ?? 0) >= 0 ? 'text-brand' : 'text-danger-600'}`}>
+        {summary ? formatCurrency(summary.freeCash) : '—'}
+        </div>
+        <p className="text-xs text-fg-subtle mt-1">
+        Caja − gastos fijos pendientes del mes
+        {summary && summary.fixed?.pendingThisMonth > 0 && (
+        <span className="text-warn-700"> ({formatCurrency(summary.fixed.pendingThisMonth)} por pagar)</span>
+        )}
+        </p>
+        </CardContent>
+        </Card>
+
+        <Card className="border-line bg-surface">
+        <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardTitle className="text-sm font-medium text-fg-muted">Para no perder</CardTitle>
+        <TrendingUp className="h-4 w-4 text-info-600" />
+        </CardHeader>
+        <CardContent>
+        <div className="text-2xl font-bold text-fg">
+        {summary && summary.breakEven?.dailySalesNeeded > 0 ? formatCurrency(summary.breakEven.dailySalesNeeded) : '—'}
+        </div>
+        <p className="text-xs text-fg-subtle mt-1">
+        {summary && summary.breakEven?.dailySalesNeeded > 0
+        ? `Vende al día esto para cubrir ${formatCurrency(summary.breakEven.monthlyFixed)} de gastos fijos (margen ${summary.breakEven.marginPct}%)`
+        : 'Registra gastos fijos para verlo'}
+        </p>
+        </CardContent>
+        </Card>
+
+        <Card className="border-line bg-surface">
+        <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardTitle className="text-sm font-medium text-fg-muted">Dinero en mercancía</CardTitle>
+        <Package className="h-4 w-4 text-warn-700" />
+        </CardHeader>
+        <CardContent>
+        <div className="text-2xl font-bold text-fg">
+        {summary ? formatCurrency(summary.inventory?.atCost || 0) : '—'}
+        </div>
+        <p className="text-xs text-fg-subtle mt-1">
+        {summary && summary.inventory?.atPrice > summary.inventory?.atCost
+        ? `${formatCurrency(summary.inventory.atPrice)} si vendes todo`
+        : 'En el estante (a costo)'}
+        </p>
+        </CardContent>
         </Card>
       </div>
 
@@ -789,7 +994,40 @@ export default function FinancePage() {
         </div>
       )}
 
-      {/* Tabs */}
+      {/* Gastos fijos: gestión rápida desde el resumen */}
+ {summary && (
+ <Card className="border-line bg-surface">
+ <CardHeader className="flex flex-row items-center justify-between pb-2">
+ <CardTitle className="text-sm font-semibold text-fg flex items-center gap-2">
+ 🧾 Gastos fijos del mes
+ <Badge variant="outline" className="text-[10px] border-line-strong text-fg-muted">
+ {formatCurrency(summary.fixed?.monthlyTotal || 0)}
+ </Badge>
+ </CardTitle>
+ <Button variant="outline" size="sm" className="border-line-strong text-fg-muted" onClick={() => { setFixedOpen(true); fetchFixed(); }}>
+ Administrar
+ </Button>
+ </CardHeader>
+ <CardContent>
+ {summary.fixed?.items?.length ? (
+ <div className="flex flex-wrap gap-2">
+ {summary.fixed.items.map((fx) => (
+ <Badge key={fx.id} variant="outline" className="border-line text-fg">
+ {fx.name}: {formatCurrency(fx.amount)}
+ {fx.frequency === 'MONTHLY' ? ` · día ${fx.paymentDay}` : ' · semanal'}
+ </Badge>
+ ))}
+ </div>
+ ) : (
+ <p className="text-xs text-fg-subtle">
+ Sin gastos fijos. Agrega renta, luz, sueldo… y el sistema calcula cuánto puedes gastar sin quedar corto.
+ </p>
+ )}
+ </CardContent>
+ </Card>
+ )}
+
+ {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList className="bg-ink-100 border border-line">
           <TabsTrigger value="resumen" className="data-[state=active]:bg-surface data-[state=active]:shadow-sm">📊 Resumen</TabsTrigger>
@@ -798,6 +1036,17 @@ export default function FinancePage() {
         </TabsList>
 
         <TabsContent value="resumen" className="space-y-4">
+ {summary && summary.dailyTrend && summary.dailyTrend.length >= 2 && (
+ <Card className="border-line bg-surface">
+ <CardHeader className="pb-2">
+ <CardTitle className="text-sm font-semibold text-fg">Ventas por día</CardTitle>
+ </CardHeader>
+ <CardContent>
+ <DailyTrendChart data={summary.dailyTrend} />
+ </CardContent>
+ </Card>
+ )}
+
           {summary && (
             <div className="grid gap-4 md:grid-cols-2">
               {/* Cash Flow */}
@@ -1151,7 +1400,80 @@ export default function FinancePage() {
         </TabsContent>
       </Tabs>
 
-      {/* Cash Entry Dialog */}
+      {/* Fixed Expenses Manager Dialog */}
+ <Dialog open={fixedOpen} onOpenChange={setFixedOpen}>
+ <DialogContent className="sm:max-w-lg">
+ <DialogHeader>
+ <DialogTitle>Administrar gastos fijos</DialogTitle>
+ <DialogDescription>
+ Se descuentan del "Te queda para gastar" y definen cuánto debes vender al día para no perder.
+ </DialogDescription>
+ </DialogHeader>
+
+ <div className="space-y-3">
+ <div className="grid grid-cols-2 gap-2">
+ <div className="space-y-1">
+ <Label className="text-xs">Nombre</Label>
+ <Input placeholder="Renta, luz, sueldo…" value={fxName} onChange={(e) => setFxName(e.target.value)} />
+ </div>
+ <div className="space-y-1">
+ <Label className="text-xs">Monto mensual</Label>
+ <Input type="number" step="0.01" min="0" placeholder="0.00" value={fxAmount} onChange={(e) => setFxAmount(e.target.value)} />
+ </div>
+ </div>
+ <div className="flex items-center gap-4">
+ {!fxWeekly && (
+ <div className="space-y-1 flex-1">
+ <Label className="text-xs">Día de pago del mes</Label>
+ <Select value={fxDay} onValueChange={setFxDay}>
+ <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+ <SelectContent className="max-h-56">
+ {Array.from({ length: 31 }, (_, i) => String(i + 1)).map((d) => (
+ <SelectItem key={d} value={d}>{d}</SelectItem>
+ ))}
+ </SelectContent>
+ </Select>
+ </div>
+ )}
+ <label className="flex items-center gap-2 text-sm text-fg-muted pt-4 cursor-pointer">
+ <input type="checkbox" checked={fxWeekly} onChange={(e) => setFxWeekly(e.target.checked)} className="accent-brand-strong" />
+ Es semanal
+ </label>
+ </div>
+ <Button onClick={saveFixed} disabled={fxSaving} className="w-full bg-brand-strong hover:bg-brand text-white">
+ {fxSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Agregar
+ </Button>
+
+ <div className="border-t border-line pt-2 max-h-56 overflow-y-auto space-y-1">
+ {fixedItems.length === 0 && <p className="text-xs text-fg-subtle py-2 text-center">Sin gastos fijos registrados</p>}
+ {fixedItems.map((fx) => (
+ <div key={fx.id} className="flex items-center justify-between gap-2 rounded-md border border-line px-3 py-1.5">
+ <div className="min-w-0 flex-1">
+ <p className={`text-sm truncate ${fx.active ? 'text-fg font-medium' : 'text-fg-subtle line-through'}`}>{fx.name}</p>
+ <p className="text-[10px] text-fg-subtle">
+ {formatCurrency(fx.amount)} · {fx.frequency === 'MONTHLY' ? `día ${fx.paymentDay}` : 'semanal'}
+ </p>
+ </div>
+ <Button variant="ghost" size="sm" className="h-7 text-xs text-fg-muted" onClick={() => toggleFixed(fx)}>
+ {fx.active ? 'Desactivar' : 'Activar'}
+ </Button>
+ <Button variant="ghost" size="sm" className="h-7 text-xs text-danger-600" onClick={() => deleteFixed(fx)}>
+ Eliminar
+ </Button>
+ </div>
+ ))}
+ </div>
+ </div>
+
+ <DialogFooter>
+ <DialogClose asChild>
+ <Button variant="outline" className="border-line-strong">Cerrar</Button>
+ </DialogClose>
+ </DialogFooter>
+ </DialogContent>
+ </Dialog>
+
+ {/* Cash Entry Dialog */}
       <Dialog open={cashDialogOpen} onOpenChange={(o) => {
         setCashDialogOpen(o);
         if (!o) { setCashAmount(''); setCashDesc(''); setCashCategory(''); setCashRecordedAt(''); setCashRecordedTime(''); }

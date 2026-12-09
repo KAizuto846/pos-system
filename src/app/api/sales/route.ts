@@ -300,6 +300,15 @@ export async function POST(request: Request) {
       const taxActive = Boolean(
       taxRule && isTaxActive(taxRule) && taxRule.percentage > 0 && conditionsMet
       );
+      // Costos actuales de los productos del carrito: para congelar unitCost
+      // en cada SaleItem (ganancia histórica estable).
+      const costProductIds = data.items.map((i: { productId: number }) => i.productId);
+      const costProducts = await tx.product.findMany({
+      where: { id: { in: costProductIds } },
+      select: { id: true, cost: true },
+      });
+      const productCosts: Record<number, number> = {};
+      for (const cp of costProducts) productCosts[cp.id] = cp.cost;
       const taxedPrices: Record<number, number> = {};
       let recomputedTotal = 0;
       if (taxActive && taxRule) {
@@ -356,11 +365,14 @@ export async function POST(request: Request) {
           userId,
           customerId: data.customerId || null,
           items: {
-            create: data.items.map((item) => ({
-              productId: item.productId,
-              quantity: item.quantity,
-              price: taxActive ? taxedPrices[item.productId] : item.price,
-            })),
+          create: data.items.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          price: taxActive ? taxedPrices[item.productId] : item.price,
+          // Congelar el costo al momento de la venta: la ganancia histórica
+          // no debe cambiar cuando se actualice Product.cost después.
+          unitCost: productCosts[item.productId] ?? 0,
+          })),
           },
         },
         include: {

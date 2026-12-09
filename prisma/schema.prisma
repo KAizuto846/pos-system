@@ -28,10 +28,11 @@ model User {
   theme String @default("light")
 
   accounts Account[]
-  sessions       Session[]
-  sales          Sale[]
-  cashEntries    CashEntry[]
-  shiftReports   ShiftReport[]
+  sessions Session[]
+  sales Sale[]
+  cashEntries CashEntry[]
+  fixedExpenses FixedExpense[]
+  shiftReports ShiftReport[]
   refunds        Refund[]
   createdOrders  SupplierOrder[] @relation("OrderCreatedBy")
   receivedOrders SupplierOrder[] @relation("OrderReceivedBy")
@@ -268,17 +269,38 @@ model Sale {
 }
 
 model SaleItem {
-  id        Int     @id @default(autoincrement())
-  saleId    Int     @map("sale_id")
-  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
-  productId Int     @map("product_id")
-  product   Product @relation(fields: [productId], references: [id])
-  quantity  Int
-  price     Float
+ id Int @id @default(autoincrement())
+ saleId Int @map("sale_id")
+ sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+ productId Int @map("product_id")
+ product Product @relation(fields: [productId], references: [id])
+ quantity Int
+ price Float
+ // Costo del producto AL MOMENTO de la venta (congelado): sin esto la
+ // ganancia histórica "se mueve" cuando se actualiza el costo actual.
+ unitCost Float @default(0) @map("unit_cost")
 
-  @@index([saleId, productId])
-  @@index([productId, saleId])
-  @@map("sale_items")
+ @@index([saleId, productId])
+ @@index([productId, saleId])
+ @@map("sale_items")
+}
+
+// Gasto fijo recurrente: renta, luz, sueldo, internet. Se registra una vez
+// (nombre, monto, día de pago del mes) y Finanzas lo descuenta del
+// "disponible" y calcula el punto de equilibrio sin captura doble.
+model FixedExpense {
+ id Int @id @default(autoincrement())
+ name String
+ amount Float
+ // Día del mes en que se paga (1-31). 0 = se paga varias veces (semanal).
+ paymentDay Int @default(1) @map("payment_day")
+ frequency String @default("MONTHLY") // MONTHLY | WEEKLY
+ active Boolean @default(true)
+ userId Int @map("user_id")
+ user User @relation(fields: [userId], references: [id])
+ createdAt DateTime @default(now()) @map("created_at")
+
+ @@map("fixed_expenses")
 }
 
 model SupplierOrder {

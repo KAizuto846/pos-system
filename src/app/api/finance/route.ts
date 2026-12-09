@@ -25,6 +25,26 @@ export async function GET(request: Request) {
     // Entradas de caja filtran por recordedAt (no createdAt)
     const whereEntryDate = Object.keys(dateFilter).length > 0 ? { recordedAt: dateFilter } : {};
 
+    // Comparativo con el periodo anterior equivalente: misma duración, desplazada
+    // hacia atrás. Sin rango explícito = hoy vs ayer (útil para el día a día).
+    let prevDateFilter: { createdAt: { gte?: Date; lte?: Date } } = { createdAt: {} };
+    let whereEntryDatePrev: { recordedAt: { gte?: Date; lte?: Date } } = { recordedAt: {} };
+    // Límites en milisegundos para el raw de tendencia diaria (created_at es ms unixepoch)
+    let gteMs = 0;
+    let lteMs = Date.now();
+    {
+    const now = new Date();
+    const gte = dateFilter.gte || new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const lte = dateFilter.lte || now;
+    const spanMs = lte.getTime() - gte.getTime();
+    const prevGte = new Date(gte.getTime() - spanMs - 1);
+    const prevLte = new Date(gte.getTime() - 1);
+    prevDateFilter = { createdAt: { gte: prevGte, lte: prevLte } };
+    whereEntryDatePrev = { recordedAt: { gte: prevGte, lte: prevLte } };
+    gteMs = gte.getTime();
+    lteMs = lte.getTime();
+    }
+
     switch (action) {
       case "summary": {
         const paymentMethods = await prisma.paymentMethod.findMany({
@@ -41,14 +61,18 @@ export async function GET(request: Request) {
         };
 
         const [
-          salesAgg,
-          saleItems,
-          incomeByCategory,
-          expenseByCategory,
-          salesByMethod,
-          entriesByMethod,
-          entriesNoMethod,
-          refunds,
+        salesAgg,
+        saleItems,
+        incomeByCategory,
+        expenseByCategory,
+        salesByMethod,
+        entriesByMethod,
+        entriesNoMethod,
+        refunds,
+        fixedExpenses,
+        prevSalesAgg,
+        prevEntries,
+        dailyTrend,
         ] = await Promise.all([
           prisma.sale.aggregate({
             _sum: { total: true },
@@ -56,12 +80,13 @@ export async function GET(request: Request) {
             where: whereDate,
           }),
           prisma.saleItem.findMany({
-            where: { sale: whereDate },
-            select: {
-              quantity: true,
-              product: { select: { cost: true } },
-              sale: { select: { paymentMethodId: true } },
-            },
+          where: { sale: whereDate },
+          select: {
+          quantity: true,
+          unitCost: true,
+          product: { select: { cost: true } },
+          sale: { select: { paymentMethodId: true } },
+          },
           }),
           prisma.cashEntry.groupBy({
             by: ["category"],
@@ -89,15 +114,40 @@ export async function GET(request: Request) {
             select: { type: true, amount: true },
           }),
           prisma.refund.findMany({
-            where: whereDate,
-            select: {
-              amount: true,
-              quantity: true,
-              product: { select: { cost: true } },
-              sale: { select: { paymentMethodId: true } },
-            },
+          where: whereDate,
+          select: {
+          amount: true,
+          quantity: true,
+          product: { select: { cost: true } },
+          sale: { select: { paymentMethodId: true } },
+          },
           }),
-        ]);
+          // Gastos fijos activos: para "te queda para gastar" y punto de equilibrio
+          prisma.fixedExpense.findMany({ where: { active: true } }),
+          // Comparativo: ventas del periodo ANTERIOR equivalente
+          prisma.sale.aggregate({
+          _sum: { total: true },
+          _count: true,
+          where: prevDateFilter,
+          }),
+          // Comparativo: entradas de caja del periodo anterior (para balance vs)
+          prisma.cashEntry.groupBy({
+          by: ["type"],
+          where: { ...whereEntryDatePrev },
+          _sum: { amount: true },
+          }),
+          // Tendencia diaria: ventas por día del periodo (máx 90 días para no saturar).
+          // created_at se guarda como milisegundos unixepoch en SQLite.
+          prisma.$queryRaw`
+          SELECT date(created_at/1000, 'unixepoch', 'localtime') as day,
+          SUM(total) as total, COUNT(*) as count
+          FROM sales
+          WHERE created_at >= ${gteMs} AND created_at <= ${lteMs}
+          GROUP BY day
+          ORDER BY day ASC
+          LIMIT 90
+          `,
+          ]);
 
         const refundTotal = refunds.reduce((sum, r) => sum + r.amount, 0);
         const refundCost = refunds.reduce((sum, r) => sum + r.quantity * (r.product?.cost || 0), 0);
@@ -105,8 +155,9 @@ export async function GET(request: Request) {
 
         const totalRevenue = Math.max(0, (salesAgg._sum.total || 0) - refundTotal);
         const totalCost = Math.max(0, saleItems.reduce(
-          (sum, item) => sum + item.product.cost * item.quantity,
-          0
+        // unitCost congelado al vender; fallback a costo actual para ventas antiguas
+        (sum, item) => sum + (item.unitCost || item.product?.cost || 0) * item.quantity,
+        0
         ) - refundCost);
 
         // Build category map
@@ -205,22 +256,60 @@ export async function GET(request: Request) {
 
         // Apartado por metodo de pago: ventas, costo total, ganancia neta y disponible
         const byPaymentMethod = paymentMethods.map((pm) => {
-          const revenue = revenueByMethod[pm.id] || 0;
-          const cost = costByMethod[pm.id] || 0;
-          const available = (incomeByMethod[pm.id] || 0) - (expenseByMethod[pm.id] || 0);
-          return {
-            id: pm.id,
-            name: pm.name,
-            affectsCash: pm.affectsCash,
-            sales: {
-              count: countByMethod[pm.id] || 0,
-              revenue,
-              totalCost: cost,
-              profit: revenue - cost,
-            },
-            available,
-          };
+        const revenue = revenueByMethod[pm.id] || 0;
+        const cost = costByMethod[pm.id] || 0;
+        const available = (incomeByMethod[pm.id] || 0) - (expenseByMethod[pm.id] || 0);
+        return {
+        id: pm.id,
+        name: pm.name,
+        affectsCash: pm.affectsCash,
+        sales: {
+        count: countByMethod[pm.id] || 0,
+        revenue,
+        totalCost: cost,
+        profit: revenue - cost,
+        },
+        available,
+        };
         });
+
+        // ── Gastos fijos y punto de equilibrio (lenguaje llano) ──────────────
+        // Mensual: suma de los gastos fijos activos. Semanal cuenta 1 pago.
+        const monthlyFixedTotal = fixedExpenses.reduce((sum, fx) => sum + fx.amount, 0);
+        // Margen histórico (sobre periodo completo, no solo neto): para saber
+        // cuánto hay que vender para cubrir los fijos.
+        const marginPct = totalRevenue > 0 ? (grossProfit / totalRevenue) : 0;
+        const breakEvenDaily = marginPct > 0 ? monthlyFixedTotal / 30 / marginPct : 0;
+
+        // ── Dinero en mercancía ──────────────────────────────────────────────
+        // stock y cost/price se suman por separado: valor a costo = Σ(stock*cost)
+        // no sale de un aggregate lineal; se hace query dedicada abajo (ver raw).
+        // Aquí aproximamos con aggregate por separado (stock medio * costo medio
+        // NO es correcto) → usamos findMany con select mínimo y reducimos.
+        const invRows = await prisma.product.findMany({
+        where: { active: true },
+        select: { stock: true, cost: true, price: true },
+        });
+        const inventoryAtCost = invRows.reduce((s, p) => s + p.stock * p.cost, 0);
+        const inventoryAtPrice = invRows.reduce((s, p) => s + p.stock * p.price, 0);
+
+        // ── Comparativo vs periodo anterior ──────────────────────────────────
+        const prevRevenue = Math.max(0, prevSalesAgg._sum.total || 0);
+        const prevIncome = prevEntries.filter((e) => e.type === "INCOME").reduce((s, e) => s + (e._sum.amount || 0), 0);
+        const prevExpense = prevEntries.filter((e) => e.type !== "INCOME").reduce((s, e) => s + (e._sum.amount || 0), 0);
+        const pct = (cur: number, prev: number): string | null =>
+        prev > 0 ? (((cur - prev) / prev) * 100).toFixed(1) : null;
+
+        // ── "Te queda para gastar" (caja libre) ──────────────────────────────
+        // Efectivo en caja fuerte hoy − gastos fijos del mes aún no pagados.
+        // Aproximación práctica: balance de caja − fijos pendientes del mes.
+        const pendingFixedThisMonth = fixedExpenses.reduce((sum, fx) => {
+        if (fx.frequency !== "MONTHLY") return sum + fx.amount;
+        const today = new Date();
+        if (fx.paymentDay >= 1 && fx.paymentDay > today.getDate()) return sum + fx.amount;
+        return sum;
+        }, 0);
+        const freeCash = Math.max(0, cashBalance - pendingFixedThisMonth);
 
         return Response.json({
           period: { from: from || "all", to: to || "all" },
@@ -258,10 +347,36 @@ export async function GET(request: Request) {
             expenseTotal: cashExpense,
           },
           byPaymentMethod,
+        fixed: {
+          monthlyTotal: monthlyFixedTotal,
+          pendingThisMonth: pendingFixedThisMonth,
+          items: fixedExpenses.map((fx) => ({
+            id: fx.id, name: fx.name, amount: fx.amount,
+            paymentDay: fx.paymentDay, frequency: fx.frequency,
+          })),
+        },
+        freeCash,
+        breakEven: {
+          dailySalesNeeded: Math.ceil(breakEvenDaily),
+          monthlyFixed: monthlyFixedTotal,
+          marginPct: (marginPct * 100).toFixed(1),
+        },
+        inventory: {
+          atCost: inventoryAtCost,
+          atPrice: inventoryAtPrice,
+        },
+        comparison: {
+          revenue: { current: totalRevenue, previous: prevRevenue, pct: pct(totalRevenue, prevRevenue) },
+          profit: { current: netProfit },
+          cashBalance: { current: cashBalance, previous: prevIncome - prevExpense },
+        },
+        dailyTrend: (dailyTrend as { day: string; total: number; count: number }[]).map((d) => ({
+        day: d.day, total: Number(d.total), count: Number(d.count),
+        })),
         });
-      }
+        }
 
-      case "product-breakdown": {
+        case "product-breakdown": {
         const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
         const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "50")));
         const skip = (page - 1) * limit;
