@@ -430,7 +430,7 @@ export default function CustomersPage() {
           </DialogHeader>
           {selectedCustomer && (
             <div className="space-y-4 py-2">
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="rounded-lg bg-surface-2/50 p-3 text-center">
                   <p className="text-2xl font-bold text-brand">{selectedCustomer.purchaseCount}</p>
                   <p className="text-xs text-fg-muted">Visitas</p>
@@ -545,16 +545,16 @@ export default function CustomersPage() {
             {/* Agregar manual (producto que no está en inventario) */}
             <div className="rounded-md border border-line bg-surface-2/40 p-3 space-y-2">
               <Label className="text-xs text-fg-muted">Agregar manualmente</Label>
-              <div className="grid grid-cols-12 gap-2">
-                <div className="col-span-6">
-                  <Input placeholder="Nombre del medicamento/producto" value={wishName} onChange={(e) => setWishName(e.target.value)} className="border-line-strong bg-line text-fg" />
-                </div>
-                <div className="col-span-2">
-                  <Input type="number" min="1" placeholder="Cant." value={wishQuantity} onChange={(e) => setWishQuantity(e.target.value)} className="border-line-strong bg-line text-fg" />
-                </div>
-                <div className="col-span-4">
-                  <Input placeholder="Notas (opcional)" value={wishNotes} onChange={(e) => setWishNotes(e.target.value)} className="border-line-strong bg-line text-fg" />
-                </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+              <div className="sm:col-span-6">
+              <Input placeholder="Nombre del medicamento/producto" value={wishName} onChange={(e) => setWishName(e.target.value)} className="border-line-strong bg-line text-fg" />
+              </div>
+              <div className="sm:col-span-2">
+              <Input type="number" min="1" placeholder="Cant." value={wishQuantity} onChange={(e) => setWishQuantity(e.target.value)} className="border-line-strong bg-line text-fg" />
+              </div>
+              <div className="sm:col-span-4">
+              <Input placeholder="Notas (opcional)" value={wishNotes} onChange={(e) => setWishNotes(e.target.value)} className="border-line-strong bg-line text-fg" />
+              </div>
               </div>
               <Button
                 type="button"

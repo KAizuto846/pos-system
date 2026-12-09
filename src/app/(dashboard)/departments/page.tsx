@@ -192,57 +192,59 @@ export default function DepartmentsPage() {
 
       <Card className="border-line bg-surface-2">
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {Array.from({ length: 4 }).map((_, j) => (
-                      <TableCell key={j}>
-                        <Skeleton className="h-4 w-full bg-line" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : departments.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-center text-fg-muted py-8">
-                    No departments found
-                  </TableCell>
-                </TableRow>
-              ) : (
-                departments.map((dept) => (
-                  <TableRow key={dept.id}>
-                    <TableCell className="font-medium text-fg">{dept.name}</TableCell>
-                    <TableCell className="text-fg-muted">{dept.description || '—'}</TableCell>
-                    <TableCell>
-                      <Badge variant={dept.active ? 'default' : 'secondary'}>
-                        {dept.active ? 'Active' : 'Inactive'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(dept)}>
-                          <Pencil className="h-4 w-4 text-fg-muted" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => openDelete(dept)}>
-                          <Trash2 className="h-4 w-4 text-danger-400" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <div className="overflow-x-auto -mx-1 px-1">
+           <Table>
+                       <TableHeader>
+                         <TableRow>
+                           <TableHead>Name</TableHead>
+                           <TableHead>Description</TableHead>
+                           <TableHead>Status</TableHead>
+                           <TableHead className="text-right">Actions</TableHead>
+                         </TableRow>
+                       </TableHeader>
+                       <TableBody>
+                         {loading ? (
+                           Array.from({ length: 5 }).map((_, i) => (
+                             <TableRow key={i}>
+                               {Array.from({ length: 4 }).map((_, j) => (
+                                 <TableCell key={j}>
+                                   <Skeleton className="h-4 w-full bg-line" />
+                                 </TableCell>
+                               ))}
+                             </TableRow>
+                           ))
+                         ) : departments.length === 0 ? (
+                           <TableRow>
+                             <TableCell colSpan={4} className="text-center text-fg-muted py-8">
+                               No departments found
+                             </TableCell>
+                           </TableRow>
+                         ) : (
+                           departments.map((dept) => (
+                             <TableRow key={dept.id}>
+                               <TableCell className="font-medium text-fg">{dept.name}</TableCell>
+                               <TableCell className="text-fg-muted">{dept.description || '—'}</TableCell>
+                               <TableCell>
+                                 <Badge variant={dept.active ? 'default' : 'secondary'}>
+                                   {dept.active ? 'Active' : 'Inactive'}
+                                 </Badge>
+                               </TableCell>
+                               <TableCell className="text-right">
+                                 <div className="flex justify-end gap-1">
+                                   <Button variant="ghost" size="icon" onClick={() => openEdit(dept)}>
+                                     <Pencil className="h-4 w-4 text-fg-muted" />
+                                   </Button>
+                                   <Button variant="ghost" size="icon" onClick={() => openDelete(dept)}>
+                                     <Trash2 className="h-4 w-4 text-danger-400" />
+                                   </Button>
+                                 </div>
+                               </TableCell>
+                             </TableRow>
+                           ))
+                         )}
+                       </TableBody>
+                     </Table>
+          </div>
         </CardContent>
       </Card>
 

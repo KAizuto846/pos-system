@@ -226,61 +226,63 @@ export default function SuppliersPage() {
 
       <Card className="border-line bg-surface-2">
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Phone</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {Array.from({ length: 6 }).map((_, j) => (
-                      <TableCell key={j}>
-                        <Skeleton className="h-4 w-full bg-line" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : suppliers.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center text-fg-muted py-8">
-                    No suppliers found
-                  </TableCell>
-                </TableRow>
-              ) : (
-                suppliers.map((supplier) => (
-                  <TableRow key={supplier.id}>
-                    <TableCell className="font-medium text-fg">{supplier.name}</TableCell>
-                    <TableCell className="text-fg-muted">{supplier.contact || '—'}</TableCell>
-                    <TableCell className="text-fg-muted">{supplier.phone || '—'}</TableCell>
-                    <TableCell className="text-fg-muted">{supplier.email || '—'}</TableCell>
-                    <TableCell>
-                      <Badge variant={supplier.active ? 'default' : 'secondary'}>
-                        {supplier.active ? 'Active' : 'Inactive'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(supplier)}>
-                          <Pencil className="h-4 w-4 text-fg-muted" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => openDelete(supplier)}>
-                          <Trash2 className="h-4 w-4 text-danger-400" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <div className="overflow-x-auto -mx-1 px-1">
+           <Table>
+                       <TableHeader>
+                         <TableRow>
+                           <TableHead>Name</TableHead>
+                           <TableHead>Contact</TableHead>
+                           <TableHead>Phone</TableHead>
+                           <TableHead>Email</TableHead>
+                           <TableHead>Status</TableHead>
+                           <TableHead className="text-right">Actions</TableHead>
+                         </TableRow>
+                       </TableHeader>
+                       <TableBody>
+                         {loading ? (
+                           Array.from({ length: 5 }).map((_, i) => (
+                             <TableRow key={i}>
+                               {Array.from({ length: 6 }).map((_, j) => (
+                                 <TableCell key={j}>
+                                   <Skeleton className="h-4 w-full bg-line" />
+                                 </TableCell>
+                               ))}
+                             </TableRow>
+                           ))
+                         ) : suppliers.length === 0 ? (
+                           <TableRow>
+                             <TableCell colSpan={6} className="text-center text-fg-muted py-8">
+                               No suppliers found
+                             </TableCell>
+                           </TableRow>
+                         ) : (
+                           suppliers.map((supplier) => (
+                             <TableRow key={supplier.id}>
+                               <TableCell className="font-medium text-fg">{supplier.name}</TableCell>
+                               <TableCell className="text-fg-muted">{supplier.contact || '—'}</TableCell>
+                               <TableCell className="text-fg-muted">{supplier.phone || '—'}</TableCell>
+                               <TableCell className="text-fg-muted">{supplier.email || '—'}</TableCell>
+                               <TableCell>
+                                 <Badge variant={supplier.active ? 'default' : 'secondary'}>
+                                   {supplier.active ? 'Active' : 'Inactive'}
+                                 </Badge>
+                               </TableCell>
+                               <TableCell className="text-right">
+                                 <div className="flex justify-end gap-1">
+                                   <Button variant="ghost" size="icon" onClick={() => openEdit(supplier)}>
+                                     <Pencil className="h-4 w-4 text-fg-muted" />
+                                   </Button>
+                                   <Button variant="ghost" size="icon" onClick={() => openDelete(supplier)}>
+                                     <Trash2 className="h-4 w-4 text-danger-400" />
+                                   </Button>
+                                 </div>
+                               </TableCell>
+                             </TableRow>
+                           ))
+                         )}
+                       </TableBody>
+                     </Table>
+          </div>
         </CardContent>
       </Card>
 

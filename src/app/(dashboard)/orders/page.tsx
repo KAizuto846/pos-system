@@ -1775,20 +1775,20 @@ export default function OrdersPage() {
                       </div>
                     )}
                     {ghostSearching && <p className="text-[11px] text-fg-subtle">Buscando productos...</p>}
-                    <div className="grid grid-cols-12 gap-2">
-                      <div className="col-span-5">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-12">
+                      <div className="sm:col-span-5">
                         <Input placeholder="Nombre *" value={ghostName} onChange={e => setGhostName(e.target.value)} onKeyDown={handleGhostKeyDown} />
                       </div>
-                      <div className="col-span-4">
+                      <div className="sm:col-span-4">
                         <Input placeholder="Código (opcional)" value={ghostBarcode} onChange={e => setGhostBarcode(e.target.value)} onKeyDown={handleGhostKeyDown} />
                       </div>
-                      <div className="col-span-3">
+                      <div className="sm:col-span-3">
                         <Input type="number" min="1" placeholder="Cantidad" value={ghostQty} onChange={e => setGhostQty(e.target.value)} onKeyDown={handleGhostKeyDown} />
                       </div>
-                      <div className="col-span-6">
+                      <div className="sm:col-span-6">
                         <Input type="number" step="0.01" min="0" placeholder="P. Proveedor (costo)" value={ghostCost} onChange={e => setGhostCost(e.target.value)} onKeyDown={handleGhostKeyDown} />
                       </div>
-                      <div className="col-span-6">
+                      <div className="sm:col-span-6">
                         <Input type="number" step="0.01" min="0" placeholder="Precio de venta" value={ghostPrice} onChange={e => setGhostPrice(e.target.value)} onKeyDown={handleGhostKeyDown} />
                       </div>
                     </div>
@@ -1900,7 +1900,7 @@ export default function OrdersPage() {
                     <TableCell className="text-fg-muted">{totalQty}</TableCell>
                     <TableCell>
                       {order.status === 'received' ? (
-                        <Badge variant={totalRecv >= totalQty ? 'default' : 'secondary'} className={totalRecv < totalQty ? 'bg-warn-900/40 text-warn-400' : ''}>
+                        <Badge variant={totalRecv >= totalQty ? 'default' : 'secondary'} className={totalRecv < totalQty ? 'bg-warn-100 text-warn-700' : ''}>
                           {totalRecv}/{totalQty}
                         </Badge>
                       ) : <span className="text-fg-subtle">—</span>}
@@ -2116,8 +2116,8 @@ export default function OrdersPage() {
                 </div>
 
                 {receiveExtras.map(extra => (
-                  <div key={extra.key} className="grid grid-cols-12 gap-2 items-end rounded-md border border-danger-800 bg-danger-950/40 p-2">
-                    <div className="col-span-3">
+                  <div key={extra.key} className="grid grid-cols-2 gap-2 items-end sm:grid-cols-12 rounded-md border border-danger-200 bg-danger-50 p-2">
+                    <div className="sm:col-span-3">
                       <Label className="text-[10px] text-danger-300/80">Producto</Label>
                       <div className="text-sm text-danger-100 font-medium truncate flex items-center gap-1.5">
                         <span className="truncate">{extra.name}</span>
@@ -2126,23 +2126,23 @@ export default function OrdersPage() {
                         )}
                       </div>
                     </div>
-                    <div className="col-span-2">
+                    <div className="sm:col-span-2">
                       <Label className="text-[10px] text-danger-300/80">Cantidad</Label>
                       <Input type="number" min="1" value={extra.quantity} onChange={e => updateExtra(extra.key, 'quantity', e.target.value)} className="h-8 text-xs" />
                     </div>
-                    <div className="col-span-2">
+                    <div className="sm:col-span-2">
                       <Label className="text-[10px] text-danger-300/80">Caduca (MM/AAAA)</Label>
                       <Input type="text" value={extra.expiresAt} onChange={e => updateExtra(extra.key, 'expiresAt', e.target.value)} placeholder="opcional" className="h-8 text-xs" />
                     </div>
-                    <div className="col-span-2">
+                    <div className="sm:col-span-2">
                       <Label className="text-[10px] text-danger-300/80">P. Proveedor</Label>
                       <Input type="number" step="0.01" min="0" value={extra.costPrice} onChange={e => updateExtra(extra.key, 'costPrice', e.target.value)} className="h-8 text-xs" />
                     </div>
-                    <div className="col-span-2">
+                    <div className="sm:col-span-2">
                       <Label className="text-[10px] text-danger-300/80">P. Venta</Label>
                       <Input type="number" step="1" min="0" value={extra.price} onChange={e => updateExtra(extra.key, 'price', e.target.value)} className="h-8 text-xs" />
                     </div>
-                    <div className="col-span-1 flex justify-end">
+                    <div className="sm:col-span-1 flex justify-end">
                       <button type="button" onClick={() => removeExtra(extra.key)} className="text-danger-400 hover:text-danger-300 transition-colors" title="Quitar extra">
                         <X className="h-4 w-4" />
                       </button>
@@ -2182,17 +2182,17 @@ export default function OrdersPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-fg-muted">Agregar extra sin inventario</span>
                   </div>
-                  <div className="grid grid-cols-12 gap-2">
-                    <div className="col-span-6">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-12">
+                    <div className="sm:col-span-6">
                       <Input placeholder="Nombre del producto..." value={extraGhostName} onChange={e => setExtraGhostName(e.target.value)} className="h-8 text-xs" />
                     </div>
-                    <div className="col-span-2">
+                    <div className="sm:col-span-2">
                       <Input placeholder="Cantidad" type="number" min="1" value={extraGhostQty} onChange={e => setExtraGhostQty(e.target.value)} className="h-8 text-xs" />
                     </div>
-                    <div className="col-span-2">
+                    <div className="sm:col-span-2">
                       <Input placeholder="Costo" type="number" step="0.01" min="0" value={extraGhostCost} onChange={e => setExtraGhostCost(e.target.value)} className="h-8 text-xs" />
                     </div>
-                    <div className="col-span-2">
+                    <div className="sm:col-span-2">
                       <Input placeholder="P. venta" type="number" step="0.01" min="0" value={extraGhostPrice} onChange={e => setExtraGhostPrice(e.target.value)} className="h-8 text-xs" />
                     </div>
                   </div>
@@ -2500,14 +2500,14 @@ export default function OrdersPage() {
                       <PlusCircle className="h-3 w-3 mr-1" />Agregar fantasma
                     </Button>
                   </div>
-                  <div className="grid grid-cols-12 gap-2">
-                    <div className="col-span-6">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-12">
+                    <div className="sm:col-span-6">
                       <Input placeholder="Nombre (sin inventario)..." value={editGhostName} onChange={e => setEditGhostName(e.target.value)} className="h-8 text-xs" />
                     </div>
-                    <div className="col-span-3">
+                    <div className="sm:col-span-3">
                       <Input placeholder="Cantidad" type="number" min="1" value={editGhostQty} onChange={e => setEditGhostQty(e.target.value)} className="h-8 text-xs" />
                     </div>
-                    <div className="col-span-3">
+                    <div className="sm:col-span-3">
                       <Input placeholder="P. venta" type="number" step="0.01" min="0" value={editGhostPrice} onChange={e => setEditGhostPrice(e.target.value)} className="h-8 text-xs" />
                     </div>
                   </div>

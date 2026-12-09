@@ -1162,80 +1162,82 @@ export default function ProductsPage() {
       {/* Table */}
       <Card className="border-line bg-surface-2">
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nombre</TableHead>
-                <TableHead>Código</TableHead>
-                <TableHead>Precio</TableHead>
-                <TableHead>Costo</TableHead>
-                <TableHead>Stock</TableHead>
-                <TableHead>Stock mín.</TableHead>
-                <TableHead>Departamento</TableHead>
-                <TableHead>Proveedor</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {Array.from({ length: 10 }).map((_, j) => (
-                      <TableCell key={j}>
-                        <Skeleton className="h-4 w-full bg-line" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : products.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={10} className="text-center text-fg-muted py-8">
-                    No se encontraron productos
-                  </TableCell>
-                </TableRow>
-              ) : (
-                products.map((product) => (
-                  <TableRow key={product.id} className="group">
-                    <TableCell className="font-medium text-fg">{product.name}</TableCell>
-                    <TableCell className="text-fg-muted font-mono text-xs">{product.barcode || '—'}</TableCell>
-                    <TableCell className="text-fg">${product.price.toFixed(2)}</TableCell>
-                    <TableCell className="text-danger-400/80 font-mono text-xs">${product.cost.toFixed(2)}</TableCell>
-                    <TableCell>
-                      <Badge variant={product.stock <= product.minStock ? 'destructive' : 'default'}>
-                        {product.stock}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-fg-muted text-xs">{product.minStock}</TableCell>
-                    <TableCell className="text-fg-muted">{product.department?.name || '—'}</TableCell>
-                    <TableCell className="text-fg-muted">{getSupplierDisplay(product)}</TableCell>
-                    <TableCell>
-                      <Badge variant={product.active ? 'default' : 'secondary'}>
-                        {product.active ? 'Activo' : 'Inactivo'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button
-                          variant="ghost" size="icon"
-                          onClick={() => { setSelectedProduct(product); setStockAdjust('0'); setStockOpen(true); }}
-                          title="Ajustar stock"
-                        >
-                          <PackageOpen className="h-4 w-4 text-warn-400" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(product)}>
-                          <Pencil className="h-4 w-4 text-fg-muted" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => { setSelectedProduct(product); setDeleteOpen(true); }}>
-                          <Trash2 className="h-4 w-4 text-danger-400" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <div className="overflow-x-auto -mx-1 px-1">
+           <Table>
+                       <TableHeader>
+                         <TableRow>
+                           <TableHead>Nombre</TableHead>
+                           <TableHead>Código</TableHead>
+                           <TableHead>Precio</TableHead>
+                           <TableHead>Costo</TableHead>
+                           <TableHead>Stock</TableHead>
+                           <TableHead>Stock mín.</TableHead>
+                           <TableHead>Departamento</TableHead>
+                           <TableHead>Proveedor</TableHead>
+                           <TableHead>Estado</TableHead>
+                           <TableHead className="text-right">Acciones</TableHead>
+                         </TableRow>
+                       </TableHeader>
+                       <TableBody>
+                         {loading ? (
+                           Array.from({ length: 5 }).map((_, i) => (
+                             <TableRow key={i}>
+                               {Array.from({ length: 10 }).map((_, j) => (
+                                 <TableCell key={j}>
+                                   <Skeleton className="h-4 w-full bg-line" />
+                                 </TableCell>
+                               ))}
+                             </TableRow>
+                           ))
+                         ) : products.length === 0 ? (
+                           <TableRow>
+                             <TableCell colSpan={10} className="text-center text-fg-muted py-8">
+                               No se encontraron productos
+                             </TableCell>
+                           </TableRow>
+                         ) : (
+                           products.map((product) => (
+                             <TableRow key={product.id} className="group">
+                               <TableCell className="font-medium text-fg">{product.name}</TableCell>
+                               <TableCell className="text-fg-muted font-mono text-xs">{product.barcode || '—'}</TableCell>
+                               <TableCell className="text-fg">${product.price.toFixed(2)}</TableCell>
+                               <TableCell className="text-danger-400/80 font-mono text-xs">${product.cost.toFixed(2)}</TableCell>
+                               <TableCell>
+                                 <Badge variant={product.stock <= product.minStock ? 'destructive' : 'default'}>
+                                   {product.stock}
+                                 </Badge>
+                               </TableCell>
+                               <TableCell className="text-fg-muted text-xs">{product.minStock}</TableCell>
+                               <TableCell className="text-fg-muted">{product.department?.name || '—'}</TableCell>
+                               <TableCell className="text-fg-muted">{getSupplierDisplay(product)}</TableCell>
+                               <TableCell>
+                                 <Badge variant={product.active ? 'default' : 'secondary'}>
+                                   {product.active ? 'Activo' : 'Inactivo'}
+                                 </Badge>
+                               </TableCell>
+                               <TableCell className="text-right">
+                                 <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                   <Button
+                                     variant="ghost" size="icon"
+                                     onClick={() => { setSelectedProduct(product); setStockAdjust('0'); setStockOpen(true); }}
+                                     title="Ajustar stock"
+                                   >
+                                     <PackageOpen className="h-4 w-4 text-warn-400" />
+                                   </Button>
+                                   <Button variant="ghost" size="icon" onClick={() => openEdit(product)}>
+                                     <Pencil className="h-4 w-4 text-fg-muted" />
+                                   </Button>
+                                   <Button variant="ghost" size="icon" onClick={() => { setSelectedProduct(product); setDeleteOpen(true); }}>
+                                     <Trash2 className="h-4 w-4 text-danger-400" />
+                                   </Button>
+                                 </div>
+                               </TableCell>
+                             </TableRow>
+                           ))
+                         )}
+                       </TableBody>
+                     </Table>
+          </div>
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-t border-line px-4 py-3">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <p className="text-xs text-fg-subtle flex items-center gap-2">
@@ -1448,24 +1450,24 @@ export default function ProductsPage() {
                     {formBatches.map((b, index) => {
                       const isNew = b.id === undefined;
                       return (
-                        <div key={index} className={`grid grid-cols-12 gap-2 items-center rounded-md border p-2 ${b.removed ? 'border-danger-800 bg-danger-950/30 opacity-50' : 'border-line bg-surface-2/60'}`}>
-                          <div className="col-span-3 space-y-1">
+                        <div key={index} className={`grid grid-cols-2 gap-2 items-center sm:grid-cols-12 rounded-md border p-2 ${b.removed ? 'border-danger-200 bg-danger-50 opacity-50' : 'border-line bg-surface-2/60'}`}>
+                          <div className="sm:col-span-3 space-y-1">
                             <Label className="text-[10px] text-fg-subtle">Piezas</Label>
                             <Input type="number" min="0" value={b.quantity} onChange={(e) => updateBatchRow(index, 'quantity', e.target.value)} className="h-7 text-xs" placeholder="0" disabled={b.removed} />
                           </div>
-                          <div className="col-span-2 space-y-1">
+                          <div className="sm:col-span-2 space-y-1">
                             <Label className="text-[10px] text-fg-subtle">Mes</Label>
                             <Input type="number" min="1" max="12" value={b.month} onChange={(e) => updateBatchRow(index, 'month', e.target.value)} className="h-7 text-xs" placeholder="MM" disabled={b.removed} />
                           </div>
-                          <div className="col-span-3 space-y-1">
+                          <div className="sm:col-span-3 space-y-1">
                             <Label className="text-[10px] text-fg-subtle">Año</Label>
                             <Input type="number" min="2020" max="2200" value={b.year} onChange={(e) => updateBatchRow(index, 'year', e.target.value)} className="h-7 text-xs" placeholder="AAAA" disabled={b.removed} />
                           </div>
-                          <div className="col-span-3 space-y-1">
+                          <div className="sm:col-span-3 space-y-1">
                             <Label className="text-[10px] text-fg-subtle">Costo</Label>
                             <Input type="number" step="0.01" min="0" value={b.costPrice} onChange={(e) => updateBatchRow(index, 'costPrice', e.target.value)} className="h-7 text-xs" placeholder={formCost || '0.00'} disabled={b.removed} />
                           </div>
-                          <div className="col-span-1 flex justify-end">
+                          <div className="sm:col-span-1 flex justify-end">
                             <button type="button" onClick={() => removeBatchRow(index)} className="text-danger-400 hover:text-danger-300 transition-colors" title={isNew ? 'Quitar lote' : 'Eliminar lote'}>
                               <X className="h-3.5 w-3.5" />
                             </button>

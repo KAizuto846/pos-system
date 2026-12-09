@@ -678,7 +678,7 @@ export default function PosPage() {
                     className={cn(
                       'shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                       selectedDepartmentId === null
-                        ? 'border-brand-strong bg-brand-strong text-brand'
+                        ? 'border-brand-strong bg-brand-strong text-white'
                         : 'border-line-strong bg-surface-2 text-fg-muted hover:bg-line'
                     )}
                   >
@@ -692,7 +692,7 @@ export default function PosPage() {
                       className={cn(
                         'shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                         selectedDepartmentId === d.id
-                          ? 'border-brand-strong bg-brand-strong text-brand'
+                          ? 'border-brand-strong bg-brand-strong text-white'
                           : 'border-line-strong bg-surface-2 text-fg-muted hover:bg-line'
                       )}
                     >
@@ -1072,7 +1072,7 @@ export default function PosPage() {
                     onClick={() => setCashReceived(finalTotal)}
                     className={cn(
                       'border-line-strong bg-surface text-xs text-fg hover:bg-line',
-                      cashReceived === finalTotal && 'border-brand bg-brand/40 text-brand'
+                      cashReceived === finalTotal && 'border-brand bg-brand/15 text-brand-strong'
                     )}
                   >
                     Exacto
@@ -1086,7 +1086,7 @@ export default function PosPage() {
                       onClick={() => setCashReceived(bill)}
                       className={cn(
                         'border-line-strong bg-surface text-xs font-bold text-fg hover:bg-line',
-                        cashReceived === bill && 'border-brand bg-brand/40 text-brand'
+                        cashReceived === bill && 'border-brand bg-brand/15 text-brand-strong'
                       )}
                     >
                       ${bill}

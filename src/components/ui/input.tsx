@@ -11,7 +11,7 @@ const Input = React.forwardRef<
     <input
       type={type}
       className={cn(
-        "flex h-9 w-full rounded-lg border border-line bg-canvas px-3 py-1 text-[13px] text-fg transition-colors",
+        "flex h-11 w-full rounded-lg border border-line bg-canvas px-3 py-1 text-[15px] text-fg transition-colors",
         "file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-fg",
         "placeholder:text-fg-subtle",
         "hover:bg-ink-100/60",

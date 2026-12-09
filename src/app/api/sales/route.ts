@@ -255,9 +255,51 @@ export async function POST(request: Request) {
 
       // Impuesto/recargo por horario: el servidor es la fuente de verdad.
       // Si esta activo, cobra ceil(precio * (1 + pct/100)) y recalcula el total.
+      // Condiciones (taxConditions): se evalúan contra la VENTA COMPLETA —
+      // MIN_TOTAL (total >= monto), PAYMENT (método), HOUR_RANGE (ventana extra),
+      // DEPARTMENT/SUPPLIER (algún ítem del dpto/proveedor). Si alguna no se
+      // cumple, el impuesto no se cobra en esta venta.
       const { getTaxRule, applyTaxToPrice, taxMatchesScope, isTaxActive } = await import("@/lib/tax-rule");
       const taxRule = await getTaxRule();
-      const taxActive = Boolean(taxRule && isTaxActive(taxRule) && taxRule.percentage > 0);
+
+      // Precalcular lo que las condiciones necesitan del carrito
+      const dataTotalBeforeDiscount = data.items.reduce(
+      (s: number, i: { price: number; quantity: number }) => s + i.price * i.quantity, 0
+      );
+      let conditionsMet = true;
+      if (taxRule && taxRule.taxConditions && taxRule.taxConditions !== "[]") {
+      try {
+      const conds = JSON.parse(taxRule.taxConditions) as { type: string; value: string }[];
+      if (Array.isArray(conds)) {
+      for (const c of conds) {
+      if (!c || typeof c.type !== "string") continue;
+      if (c.type === "MIN_TOTAL") {
+      if (!(dataTotalBeforeDiscount >= (Number(c.value) || 0))) { conditionsMet = false; break; }
+      } else if (c.type === "PAYMENT") {
+      if (String(data.paymentMethodId) !== String(c.value)) { conditionsMet = false; break; }
+      } else if (c.type === "HOUR_RANGE") {
+      const [fromH, toH] = String(c.value).split("-");
+      if (fromH && toH && /^\d{2}:\d{2}$/.test(fromH) && /^\d{2}:\d{2}$/.test(toH)) {
+      const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+      const f = parseInt(fromH.slice(0, 2), 10) * 60 + parseInt(fromH.slice(3), 10);
+      const t = parseInt(toH.slice(0, 2), 10) * 60 + parseInt(toH.slice(3), 10);
+      const inRange = f <= t ? nowMin >= f && nowMin < t : nowMin >= f || nowMin < t;
+      if (!inRange) { conditionsMet = false; break; }
+      }
+      } else if (c.type === "DEPARTMENT" || c.type === "SUPPLIER") {
+      // Se valida abajo cuando ya tenemos los productos del carrito
+      }
+      }
+      }
+      } catch {
+      // JSON inválido: no bloquear la venta por eso
+      conditionsMet = true;
+      }
+      }
+
+      const taxActive = Boolean(
+      taxRule && isTaxActive(taxRule) && taxRule.percentage > 0 && conditionsMet
+      );
       const taxedPrices: Record<number, number> = {};
       let recomputedTotal = 0;
       if (taxActive && taxRule) {
@@ -267,6 +309,26 @@ export async function POST(request: Request) {
           select: { id: true, supplierId: true, departmentId: true, price: true },
         });
         const productMap = new Map(products.map((p) => [p.id, p]));
+        // Condiciones DEPARTMENT/SUPPLIER: al menos un ítem del carrito pertenece
+        if (taxRule.taxConditions && taxRule.taxConditions !== "[]") {
+        try {
+        const conds = JSON.parse(taxRule.taxConditions) as { type: string; value: string }[];
+        for (const c of conds) {
+        if (!c || typeof c.type !== "string") continue;
+        if (c.type === "DEPARTMENT") {
+        const depId = Number(c.value);
+        const anyItem = data.items.some((i: { productId: number }) => productMap.get(i.productId)?.departmentId === depId);
+        if (!anyItem) { conditionsMet = false; break; }
+        } else if (c.type === "SUPPLIER") {
+        const supId = Number(c.value);
+        const anyItem = data.items.some((i: { productId: number }) => productMap.get(i.productId)?.supplierId === supId);
+        if (!anyItem) { conditionsMet = false; break; }
+        }
+        }
+        } catch {
+        // JSON inválido: no bloquear
+        }
+        }
         taxPercentage = taxRule.percentage;
         for (const item of data.items) {
           const prod = productMap.get(item.productId);

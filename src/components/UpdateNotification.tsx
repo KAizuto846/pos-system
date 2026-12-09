@@ -75,7 +75,7 @@ export function UpdateNotification() {
         type="button"
         variant="outline"
         size="sm"
-        className="fixed right-3 top-3 z-[100] bg-ink-950/90 shadow-lg backdrop-blur"
+        className="fixed right-3 top-3 z-[100] bg-surface shadow-[0_8px_28px_-8px_rgba(22,24,26,0.3)] ring-1 ring-line"
         onClick={checkForUpdates}
       >
         <RefreshCw />
@@ -90,7 +90,7 @@ export function UpdateNotification() {
         type="button"
         variant="outline"
         size="sm"
-        className="fixed right-3 top-3 z-[100] bg-ink-950/90 shadow-lg backdrop-blur"
+        className="fixed right-3 top-3 z-[100] bg-surface shadow-[0_8px_28px_-8px_rgba(22,24,26,0.3)] ring-1 ring-line"
         onClick={() => setDismissed(false)}
       >
         {status.type === "ready" ? <CheckCircle2 /> : <RefreshCw />}
@@ -104,7 +104,7 @@ export function UpdateNotification() {
 
   return (
     <aside
-      className="fixed left-1/2 top-2 z-[100] w-[calc(100%-1rem)] max-w-2xl -translate-x-1/2 rounded-lg border border-ink-700 bg-ink-950/95 px-3 py-2 shadow-xl backdrop-blur sm:px-4"
+      className="fixed left-1/2 top-2 z-[100] w-[calc(100%-1rem)] max-w-2xl -translate-x-1/2 rounded-lg border border-ink-700 bg-surface px-3 py-2 shadow-xl backdrop-blur sm:px-4"
       role={status.type === "error" ? "alert" : "status"}
       aria-live="polite"
     >

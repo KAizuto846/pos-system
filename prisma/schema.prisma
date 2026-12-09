@@ -434,18 +434,21 @@ model AppSetting {
 // cercano. Si endTime esta vacio, aplica desde applyTime en adelante (sin fin).
 // status: "schedule" (por horario) | "forced_on" (manual) | "forced_off" (manual)
 model TaxRule {
-  id         Int      @id @default(autoincrement())
-  name       String   @default("")
-  percentage Float
-  applyTime  String   @default("20:00") @map("apply_time")
-  endTime    String   @default("") @map("end_time") // vacio = sin hora de fin
-  scope      String   @default("ALL") // ALL | SUPPLIER | DEPARTMENT | MIN_PRICE
-  scopeValue Int?     @map("scope_value")
-  active     Boolean  @default(true)
-  status     String   @default("schedule")
-  updatedAt  DateTime @updatedAt @map("updated_at")
+ id Int @id @default(autoincrement())
+ name String @default("")
+ percentage Float
+ applyTime String @default("20:00") @map("apply_time")
+ endTime String @default("") @map("end_time") // vacio = sin hora de fin
+ scope String @default("ALL") // ALL | SUPPLIER | DEPARTMENT | MIN_PRICE
+ scopeValue Int? @map("scope_value")
+ durationHours Float? @map("duration_hours") // "aplicar durante N horas" (null = clásico por endTime)
+ forcedUntil DateTime? @map("forced_until") // expiración de "Aplicar ahora" con duración
+ taxConditions String @default("[]") @map("tax_conditions") // JSON: condiciones adicionales
+ active Boolean @default(true)
+ status String @default("schedule")
+ updatedAt DateTime @updatedAt @map("updated_at")
 
-  @@map("tax_rules")
+ @@map("tax_rules")
 }
 
 // Historial de acciones manuales ("apply", "revert", "schedule", "config")

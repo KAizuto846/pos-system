@@ -108,13 +108,8 @@ const adminLinks = [
 ];
 
 const extraLinks = [
-  { href: '/orders', label: 'Pedidos', icon: ClipboardList },
-  { href: '/reports', label: 'Reportes', icon: BarChart3 },
-  { href: '/importar', label: 'Importar Datos', icon: Upload },
-];
-
-const syncLinks = [
-  { href: '/sync', label: 'Sincronización', icon: RefreshCw },
+ { href: '/orders', label: 'Pedidos', icon: ClipboardList },
+ { href: '/reports', label: 'Reportes', icon: BarChart3 },
 ];
 
 export default function Sidebar({ open, onClose }: SidebarProps) {
@@ -248,8 +243,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
               return true;
             })
             .map(renderLink)}
-          {isAdmin && syncLinks.map(renderLink)}
-        </nav>
+            </nav>
 
         {/* Bottom Actions */}
         <div className="border-t border-ink-700 p-3 space-y-2">
@@ -369,7 +363,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                     </div>
 
                     {(shiftResult ?? shiftPreview)!.totalRefunds > 0 && (
-                      <div className="flex items-center justify-between rounded-lg border border-danger-900/40 bg-danger-950/20 px-4 py-2.5">
+                      <div className="flex items-center justify-between rounded-lg border border-danger-200 bg-danger-50 px-4 py-2.5">
                         <span className="text-sm text-ink-400">
                           Reembolsos ({(shiftResult ?? shiftPreview)!.totalRefunds})
                         </span>
@@ -381,7 +375,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
                     <Separator className="my-1" />
 
-                    <div className="flex items-center justify-between rounded-lg bg-ink-950/60 px-4 py-3">
+                    <div className="flex items-center justify-between rounded-lg bg-ink-100 px-4 py-3">
                       <span className="text-sm font-semibold text-ink-200">Neto del turno</span>
                       <span className="text-xl font-extrabold text-ok-400">
                         {formatCurrency((shiftResult ?? shiftPreview)!.netAmount)}

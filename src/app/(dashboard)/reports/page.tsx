@@ -385,104 +385,106 @@ export default function ReportsPage() {
               <p className="text-fg-muted">No hay reportes de turno en este período</p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {isAdmin && <TableHead>Cajero</TableHead>}
-                  <TableHead>Fecha Inicio</TableHead>
-                  <TableHead>Fecha Fin</TableHead>
-                  <TableHead className="text-right">Ventas</TableHead>
-                  <TableHead className="text-right">Monto</TableHead>
-                  <TableHead className="text-right">Costo</TableHead>
-                  <TableHead className="text-right">Devoluciones</TableHead>
-                  <TableHead className="text-right">Neto</TableHead>
-                  <TableHead>Formas de Pago</TableHead>
-                  <TableHead className="text-right">Detalle</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {reports.map((report) => {
-                  const pms = parsePaymentMethods(report.byPaymentMethod);
-                  const pmEntries = Object.entries(pms);
-                  return (
-                    <TableRow
-                      key={report.id}
-                      className="cursor-pointer hover:bg-line/50"
-                      onClick={() => setSelectedReport(report)}
-                    >
-                      {isAdmin && (
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <User className="h-4 w-4 text-fg-muted" />
-                            <span className="text-fg font-medium">
-                              {report.user?.name || report.user?.username || 'N/A'}
-                            </span>
-                          </div>
-                        </TableCell>
-                      )}
-                      <TableCell className="text-fg-muted">
-                        {formatShortDate(report.startDate)}
-                      </TableCell>
-                      <TableCell className="text-fg-muted">
-                        {formatShortDate(report.endDate)}
-                      </TableCell>
-                      <TableCell className="text-right text-fg font-medium">
-                        {report.totalSales}
-                      </TableCell>
-                      <TableCell className="text-right text-fg">
-                        {formatCurrency(report.totalAmount)}
-                      </TableCell>
-                      <TableCell className="text-right text-danger-400/80">
-                        {formatCurrency(report.totalCost)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {report.totalRefunds > 0 ? (
-                          <span className="text-danger-400">
-                            {report.totalRefunds} ({formatCurrency(report.refundAmount)})
-                          </span>
-                        ) : (
-                          <span className="text-fg-subtle">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right text-brand font-medium">
-                        {formatCurrency(report.netAmount)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {pmEntries.length === 0 ? (
-                            <span className="text-fg-subtle text-xs">—</span>
-                          ) : (
-                            pmEntries.slice(0, 2).map(([name, data]) => (
-                              <Badge key={name} variant="outline" className="text-xs border-line-strong text-fg-muted">
-                                {name}: {formatCurrency(data.total)}
-                              </Badge>
-                            ))
-                          )}
-                          {pmEntries.length > 2 && (
-                            <Badge variant="outline" className="text-xs border-line-strong text-fg-muted">
-                              +{pmEntries.length - 2}
-                            </Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-fg-muted hover:text-white"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedReport(report);
-                          }}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+            <div className="overflow-x-auto -mx-1 px-1">
+             <Table>
+                           <TableHeader>
+                             <TableRow>
+                               {isAdmin && <TableHead>Cajero</TableHead>}
+                               <TableHead>Fecha Inicio</TableHead>
+                               <TableHead>Fecha Fin</TableHead>
+                               <TableHead className="text-right">Ventas</TableHead>
+                               <TableHead className="text-right">Monto</TableHead>
+                               <TableHead className="text-right">Costo</TableHead>
+                               <TableHead className="text-right">Devoluciones</TableHead>
+                               <TableHead className="text-right">Neto</TableHead>
+                               <TableHead>Formas de Pago</TableHead>
+                               <TableHead className="text-right">Detalle</TableHead>
+                             </TableRow>
+                           </TableHeader>
+                           <TableBody>
+                             {reports.map((report) => {
+                               const pms = parsePaymentMethods(report.byPaymentMethod);
+                               const pmEntries = Object.entries(pms);
+                               return (
+                                 <TableRow
+                                   key={report.id}
+                                   className="cursor-pointer hover:bg-line/50"
+                                   onClick={() => setSelectedReport(report)}
+                                 >
+                                   {isAdmin && (
+                                     <TableCell>
+                                       <div className="flex items-center gap-2">
+                                         <User className="h-4 w-4 text-fg-muted" />
+                                         <span className="text-fg font-medium">
+                                           {report.user?.name || report.user?.username || 'N/A'}
+                                         </span>
+                                       </div>
+                                     </TableCell>
+                                   )}
+                                   <TableCell className="text-fg-muted">
+                                     {formatShortDate(report.startDate)}
+                                   </TableCell>
+                                   <TableCell className="text-fg-muted">
+                                     {formatShortDate(report.endDate)}
+                                   </TableCell>
+                                   <TableCell className="text-right text-fg font-medium">
+                                     {report.totalSales}
+                                   </TableCell>
+                                   <TableCell className="text-right text-fg">
+                                     {formatCurrency(report.totalAmount)}
+                                   </TableCell>
+                                   <TableCell className="text-right text-danger-400/80">
+                                     {formatCurrency(report.totalCost)}
+                                   </TableCell>
+                                   <TableCell className="text-right">
+                                     {report.totalRefunds > 0 ? (
+                                       <span className="text-danger-400">
+                                         {report.totalRefunds} ({formatCurrency(report.refundAmount)})
+                                       </span>
+                                     ) : (
+                                       <span className="text-fg-subtle">—</span>
+                                     )}
+                                   </TableCell>
+                                   <TableCell className="text-right text-brand font-medium">
+                                     {formatCurrency(report.netAmount)}
+                                   </TableCell>
+                                   <TableCell>
+                                     <div className="flex flex-wrap gap-1">
+                                       {pmEntries.length === 0 ? (
+                                         <span className="text-fg-subtle text-xs">—</span>
+                                       ) : (
+                                         pmEntries.slice(0, 2).map(([name, data]) => (
+                                           <Badge key={name} variant="outline" className="text-xs border-line-strong text-fg-muted">
+                                             {name}: {formatCurrency(data.total)}
+                                           </Badge>
+                                         ))
+                                       )}
+                                       {pmEntries.length > 2 && (
+                                         <Badge variant="outline" className="text-xs border-line-strong text-fg-muted">
+                                           +{pmEntries.length - 2}
+                                         </Badge>
+                                       )}
+                                     </div>
+                                   </TableCell>
+                                   <TableCell className="text-right">
+                                     <Button
+                                       variant="ghost"
+                                       size="sm"
+                                       className="text-fg-muted hover:text-white"
+                                       onClick={(e) => {
+                                         e.stopPropagation();
+                                         setSelectedReport(report);
+                                       }}
+                                     >
+                                       <Eye className="h-4 w-4" />
+                                     </Button>
+                                   </TableCell>
+                                 </TableRow>
+                               );
+                             })}
+                           </TableBody>
+                         </Table>
+            </div>
           )}
         </CardContent>
       </Card>
@@ -581,28 +583,30 @@ export default function ReportsPage() {
                       Desglose de Productos Vendidos ({details.products.length})
                     </p>
                     <div className="max-h-64 overflow-y-auto">
-                      <Table>
-                        <TableHeader>
-                          <TableRow className="bg-surface-2/80">
-                            <TableHead>Código</TableHead>
-                            <TableHead>Producto</TableHead>
-                            <TableHead className="text-center">Cant.</TableHead>
-                            <TableHead className="text-right">Precio</TableHead>
-                            <TableHead className="text-right">Subtotal</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {details.products.map(p => (
-                            <TableRow key={p.productId}>
-                              <TableCell className="font-mono text-xs text-fg-muted">{p.barcode || '—'}</TableCell>
-                              <TableCell className="text-sm text-fg">{p.name}</TableCell>
-                              <TableCell className="text-center text-fg-muted">{p.quantity}</TableCell>
-                              <TableCell className="text-right text-fg-muted">{formatCurrency(p.price)}</TableCell>
-                              <TableCell className="text-right text-brand">{formatCurrency(p.price * p.quantity)}</TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
+                      <div className="overflow-x-auto -mx-1 px-1">
+                       <Table>
+                                               <TableHeader>
+                                                 <TableRow className="bg-surface-2/80">
+                                                   <TableHead>Código</TableHead>
+                                                   <TableHead>Producto</TableHead>
+                                                   <TableHead className="text-center">Cant.</TableHead>
+                                                   <TableHead className="text-right">Precio</TableHead>
+                                                   <TableHead className="text-right">Subtotal</TableHead>
+                                                 </TableRow>
+                                               </TableHeader>
+                                               <TableBody>
+                                                 {details.products.map(p => (
+                                                   <TableRow key={p.productId}>
+                                                     <TableCell className="font-mono text-xs text-fg-muted">{p.barcode || '—'}</TableCell>
+                                                     <TableCell className="text-sm text-fg">{p.name}</TableCell>
+                                                     <TableCell className="text-center text-fg-muted">{p.quantity}</TableCell>
+                                                     <TableCell className="text-right text-fg-muted">{formatCurrency(p.price)}</TableCell>
+                                                     <TableCell className="text-right text-brand">{formatCurrency(p.price * p.quantity)}</TableCell>
+                                                   </TableRow>
+                                                 ))}
+                                               </TableBody>
+                                             </Table>
+                      </div>
                     </div>
                   </div>
                 )}

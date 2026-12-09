@@ -92,40 +92,42 @@ export default function VencimientosPage() {
       return <p className="text-sm text-fg-muted py-4 text-center">No hay productos en esta categoría</p>;
     }
     return (
-      <Table>
-        <TableHeader>
-          <TableRow className="border-line">
-            <TableHead className="text-fg-muted">Producto</TableHead>
-            <TableHead className="text-fg-muted">Código</TableHead>
-            <TableHead className="text-fg-muted">Stock Total</TableHead>
-            <TableHead className="text-fg-muted">Cantidad próx. vencer</TableHead>
-            <TableHead className="text-fg-muted">Vence</TableHead>
-            <TableHead className="text-fg-muted">Días restantes</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((item, i) => (
-            <TableRow key={i} className="border-line">
-              <TableCell className="font-medium text-fg">{item.product.name}</TableCell>
-              <TableCell className="text-fg-muted">{item.product.barcode || '—'}</TableCell>
-              <TableCell className="text-fg-muted">{item.product.stock}</TableCell>
-              <TableCell className={danger ? 'text-danger-400 font-bold' : 'text-warn-y-400'}>
-                {item.totalQty}
-              </TableCell>
-              <TableCell className="text-fg-muted">
-                {item.nearestExpiry ? formatDate(item.nearestExpiry) : '—'}
-              </TableCell>
-              <TableCell>
-                {item.nearestExpiry ? (
-                  <Badge variant={danger ? 'destructive' : getDaysLeft(item.nearestExpiry) <= 3 ? 'destructive' : 'secondary'}>
-                    {getDaysLeft(item.nearestExpiry)} días
-                  </Badge>
-                ) : '—'}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <div className="overflow-x-auto -mx-1 px-1">
+       <Table>
+               <TableHeader>
+                 <TableRow className="border-line">
+                   <TableHead className="text-fg-muted">Producto</TableHead>
+                   <TableHead className="text-fg-muted">Código</TableHead>
+                   <TableHead className="text-fg-muted">Stock Total</TableHead>
+                   <TableHead className="text-fg-muted">Cantidad próx. vencer</TableHead>
+                   <TableHead className="text-fg-muted">Vence</TableHead>
+                   <TableHead className="text-fg-muted">Días restantes</TableHead>
+                 </TableRow>
+               </TableHeader>
+               <TableBody>
+                 {items.map((item, i) => (
+                   <TableRow key={i} className="border-line">
+                     <TableCell className="font-medium text-fg">{item.product.name}</TableCell>
+                     <TableCell className="text-fg-muted">{item.product.barcode || '—'}</TableCell>
+                     <TableCell className="text-fg-muted">{item.product.stock}</TableCell>
+                     <TableCell className={danger ? 'text-danger-400 font-bold' : 'text-warn-y-400'}>
+                       {item.totalQty}
+                     </TableCell>
+                     <TableCell className="text-fg-muted">
+                       {item.nearestExpiry ? formatDate(item.nearestExpiry) : '—'}
+                     </TableCell>
+                     <TableCell>
+                       {item.nearestExpiry ? (
+                         <Badge variant={danger ? 'destructive' : getDaysLeft(item.nearestExpiry) <= 3 ? 'destructive' : 'secondary'}>
+                           {getDaysLeft(item.nearestExpiry)} días
+                         </Badge>
+                       ) : '—'}
+                     </TableCell>
+                   </TableRow>
+                 ))}
+               </TableBody>
+             </Table>
+      </div>
     );
   }
 
@@ -133,7 +135,7 @@ export default function VencimientosPage() {
     return (
       <div className="space-y-4 p-4">
         <Skeleton className="h-8 w-64 bg-surface-2" />
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {[1, 2, 3].map(i => <Skeleton key={i} className="h-32 bg-surface-2" />)}
         </div>
         <Skeleton className="h-64 bg-surface-2" />

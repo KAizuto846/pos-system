@@ -2,17 +2,20 @@
 
 // Administración — panel central de configuración (solo ADMIN).
 // Reúne ajustes que viven en AppSetting y no tienen hogar en otras ventanas.
-// Hoy: horas entre aperturas de caja (puerta obligatoria v0.8.5).
-// Futuro: más ajustes del sistema pueden agregarse aquí como tarjetas.
+// Tarjetas: 1) horas entre aperturas de caja, 2) escape por palabra clave,
+// 3) Importar datos (desplegable), 4) Sincronización (desplegable).
 
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Hourglass, Save, Info } from 'lucide-react';
+import { Hourglass, Save, Info, KeyRound, Power, Upload, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
+import { ImportSection } from '../importar/page';
+import { SyncSection } from '../sync/page';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import {
  Card,
  CardHeader,
@@ -21,10 +24,58 @@ import {
  CardContent,
 } from '@/components/ui/card';
 
+// Sección desplegable reutilizable dentro de Administración
+function CollapsibleSection({
+ title,
+ icon: Icon,
+ description,
+ children,
+ defaultOpen = false,
+}: {
+ title: string;
+ icon: React.ComponentType<{ className?: string }>;
+ description: string;
+ children: React.ReactNode;
+ defaultOpen?: boolean;
+}) {
+ const [open, setOpen] = useState(defaultOpen);
+ return (
+ <Card>
+ <button
+ type="button"
+ onClick={() => setOpen(!open)}
+ className="flex w-full items-center justify-between gap-3 px-6 py-4 text-left"
+ aria-expanded={open}
+ >
+ <div className="flex min-w-0 items-center gap-3">
+ <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-strong/10">
+ <Icon className="h-4.5 w-4.5 text-brand-strong" />
+ </div>
+ <div className="min-w-0">
+ <CardTitle className="text-[15px] font-semibold text-fg">{title}</CardTitle>
+ <p className="truncate text-[13px] text-fg-muted">{description}</p>
+ </div>
+ </div>
+ {open ? (
+ <ChevronUp className="h-5 w-5 shrink-0 text-fg-muted" />
+ ) : (
+ <ChevronDown className="h-5 w-5 shrink-0 text-fg-muted" />
+ )}
+ </button>
+ {open && <div className="border-t border-line p-6 pt-4">{children}</div>}
+ </Card>
+ );
+}
+
 interface CashOpeningState {
  required: boolean;
  hours: number;
  lastCashOpening: string | null;
+}
+
+interface CashEscapeState {
+ enabled: boolean;
+ keyword: string;
 }
 
 function formatLastOpening(iso: string | null): string {
@@ -51,11 +102,17 @@ export default function AdminPage() {
  const [lastOpening, setLastOpening] = useState<string | null>(null);
  const [required, setRequired] = useState(false);
 
+ // Escape de caja
+ const [escapeLoading, setEscapeLoading] = useState(true);
+ const [escapeSaving, setEscapeSaving] = useState(false);
+ const [escapeEnabled, setEscapeEnabled] = useState(false);
+ const [escapeKeyword, setEscapeKeyword] = useState('');
+ const [savedEscape, setSavedEscape] = useState<{ enabled: boolean; keyword: string } | null>(null);
+
  const load = useCallback(async () => {
  setLoading(true);
+ setEscapeLoading(true);
  try {
- // GET /api/cash-opening responde { required, hours, lastCashOpening }
- // para el usuario en sesión (aquí: el propio admin).
  const res = await fetch('/api/cash-opening');
  if (!res.ok) throw new Error();
  const data: CashOpeningState = await res.json();
@@ -67,6 +124,18 @@ export default function AdminPage() {
  toast.error('Error al cargar la configuración');
  } finally {
  setLoading(false);
+ }
+ try {
+ const res = await fetch('/api/cash-escape');
+ if (!res.ok) throw new Error();
+ const data: CashEscapeState = await res.json();
+ setEscapeEnabled(data.enabled);
+ setEscapeKeyword(data.keyword);
+ setSavedEscape({ enabled: data.enabled, keyword: data.keyword });
+ } catch {
+ toast.error('Error al cargar el escape de caja');
+ } finally {
+ setEscapeLoading(false);
  }
  }, []);
 
@@ -102,18 +171,48 @@ export default function AdminPage() {
  }
  };
 
+ const handleSaveEscape = async (nextEnabled: boolean, nextKeyword: string) => {
+ setEscapeSaving(true);
+ try {
+ const res = await fetch('/api/cash-escape', {
+ method: 'PUT',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({ enabled: nextEnabled, keyword: nextKeyword }),
+ });
+ const data = await res.json().catch(() => ({}));
+ if (!res.ok) {
+ toast.error(data.error || 'Error al guardar');
+ return;
+ }
+ setEscapeEnabled(nextEnabled);
+ setEscapeKeyword(nextKeyword);
+ setSavedEscape({ enabled: nextEnabled, keyword: nextKeyword });
+ toast.success(
+ nextEnabled ? 'Escape activado con la palabra clave' : 'Escape desactivado'
+ );
+ } catch {
+ toast.error('Error al guardar');
+ } finally {
+ setEscapeSaving(false);
+ }
+ };
+
  const dirty = savedHours !== null && Number(hours) !== savedHours;
+ const escapeDirty =
+ savedEscape !== null &&
+ (escapeEnabled !== savedEscape.enabled ||
+ (escapeEnabled && escapeKeyword.trim() !== savedEscape.keyword));
 
  return (
  <div className="mx-auto max-w-3xl space-y-6">
  <div>
  <h1 className="text-2xl font-bold text-fg">Administración</h1>
- <p className="mt-1 text-sm text-fg-muted">
+ <p className="mt-1 text-[15px] text-fg-muted">
  Configuración del sistema. Los cambios se aplican de inmediato a todos los usuarios.
  </p>
  </div>
 
- {/* ── Apertura de caja ── */}
+ {/* ── Apertura de caja: frecuencia ── */}
  <Card>
  <CardHeader>
  <CardTitle className="flex items-center gap-2 text-lg text-fg">
@@ -152,14 +251,14 @@ export default function AdminPage() {
  {saving ? 'Guardando…' : 'Guardar'}
  </Button>
  {dirty && (
- <Badge variant="outline" className="text-warn-300 ring-warn-500/25">
+ <Badge variant="outline" className="text-warn-700 ring-warn-300">
  Sin guardar
  </Badge>
  )}
  </div>
 
- <div className="flex items-start gap-2 rounded-lg border border-line bg-surface-2/60 p-3 text-xs text-fg-muted">
- <Info className="mt-0.5 h-4 w-4 shrink-0 text-info-400" />
+ <div className="flex items-start gap-2 rounded-lg border border-line bg-canvas p-3 text-[13px] text-fg-muted">
+ <Info className="mt-0.5 h-4 w-4 shrink-0 text-info-600" />
  <div className="space-y-1">
  <p>
  Valor actual: <span className="font-semibold text-fg">cada {savedHours} h</span>{' '}
@@ -169,7 +268,7 @@ export default function AdminPage() {
  Tu última apertura:{' '}
  <span className="font-medium text-fg">{formatLastOpening(lastOpening)}</span>
  {required && (
- <span className="ml-2 text-danger-400">
+ <span className="ml-2 text-danger-600">
  (te toca registrar apertura)
  </span>
  )}
@@ -184,6 +283,109 @@ export default function AdminPage() {
  )}
  </CardContent>
  </Card>
+
+ {/* ── Apertura de caja: escape por palabra clave ── */}
+ <Card>
+ <CardHeader>
+ <CardTitle className="flex items-center gap-2 text-lg text-fg">
+ <KeyRound className="h-5 w-5 text-primary" />
+ Palabra clave de escape
+ </CardTitle>
+ <CardDescription>
+ Permite desbloquear el modal de apertura de caja con una palabra secreta,
+ sin registrar dinero.
+ </CardDescription>
+ </CardHeader>
+ <CardContent>
+ {escapeLoading ? (
+ <div className="space-y-3">
+ <Skeleton className="h-10 w-full" />
+ <Skeleton className="h-4 w-2/3" />
+ </div>
+ ) : (
+ <div className="space-y-4">
+ <div className="flex items-center justify-between gap-4">
+ <div className="space-y-0.5">
+ <p className="text-[15px] font-medium text-fg">
+ {escapeEnabled ? 'Activado' : 'Desactivado'}
+ </p>
+ <p className="text-[13px] text-fg-muted">
+ {escapeEnabled
+ ? 'El modal muestra "Tengo una palabra clave".'
+ : 'El modal queda totalmente bloqueado hasta abrir caja.'}
+ </p>
+ </div>
+ <Switch
+ checked={escapeEnabled}
+ onCheckedChange={(checked) => {
+ setEscapeEnabled(checked);
+ if (!checked) setEscapeKeyword(savedEscape?.keyword ?? escapeKeyword);
+ }}
+ disabled={escapeSaving}
+ aria-label="Activar o desactivar palabra clave de escape"
+ />
+ </div>
+
+ {escapeEnabled && (
+ <div className="space-y-2">
+ <Label htmlFor="cash-escape-keyword">Palabra clave</Label>
+ <Input
+ id="cash-escape-keyword"
+ type="text"
+ value={escapeKeyword}
+ onChange={(e) => setEscapeKeyword(e.target.value)}
+ placeholder="Ej. albahaca"
+ maxLength={40}
+ autoComplete="off"
+ className="max-w-sm"
+ />
+ <p className="text-[12px] text-fg-subtle">
+ Sin espacios · 3–40 caracteres. No distingue mayúsculas. Se comparte
+ solo con quien deba tenerla.
+ </p>
+ </div>
+ )}
+
+ <Button
+ onClick={() => handleSaveEscape(escapeEnabled, escapeKeyword.trim())}
+ disabled={escapeSaving || !escapeDirty || (escapeEnabled && escapeKeyword.trim().length < 3)}
+ className="gap-2"
+ >
+ <Power className="h-4 w-4" />
+ {escapeSaving ? 'Guardando…' : 'Guardar escape'}
+ </Button>
+
+ <div className="flex items-start gap-2 rounded-lg border border-line bg-canvas p-3 text-[13px] text-fg-muted">
+ <Info className="mt-0.5 h-4 w-4 shrink-0 text-info-600" />
+ <p>
+ Cada uso de la palabra clave queda{' '}
+ <span className="font-medium text-fg">registrado en la auditoría</span> con el
+ usuario y la hora. Desactivar la función la oculta del modal de todos los
+ usuarios al instante.
+ </p>
+ </div>
+ </div>
+ )}
+ </CardContent>
+ </Card>
+
+ {/* ── Importar datos (desplegable) ── */}
+ <CollapsibleSection
+ title="Importar datos"
+ icon={Upload}
+ description="Cargar productos, proveedores y departamentos desde DBF, CSV, Excel o JSON"
+ >
+ <ImportSection />
+ </CollapsibleSection>
+
+ {/* ── Sincronización (desplegable) ── */}
+ <CollapsibleSection
+ title="Sincronización"
+ icon={RefreshCw}
+ description="Estado de sincronización entre dispositivos, relay y acceso desde el teléfono"
+ >
+ <SyncSection />
+ </CollapsibleSection>
  </div>
  );
 }

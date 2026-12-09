@@ -76,8 +76,36 @@ export async function PUT(request: Request) {
 
     // Hora de fin opcional: vacío significa "sin hora de fin"
     const endTimeRaw = String(body.endTime || "").trim();
+    // Puede ser "HH:MM" (horario clásico) o un número en texto (horas de duración
+    // enviado por la UI antigua); aquí solo aceptamos HH:MM.
     const endTime =
-      endTimeRaw && /^([01]\d|2[0-3]):[0-5]\d$/.test(endTimeRaw) ? endTimeRaw : "";
+    endTimeRaw && /^([01]\d|2[0-3]):[0-5]\d$/.test(endTimeRaw) ? endTimeRaw : "";
+
+    // Duración "aplicar durante N horas": número positivo (0.5–720). Null = sin duración.
+    let durationHours: number | null = null;
+    if (body.durationHours != null && body.durationHours !== "") {
+    const d = Number(body.durationHours);
+    if (Number.isFinite(d) && d > 0 && d <= 720) durationHours = d;
+    }
+
+    // Condiciones adicionales (JSON string). Estructura validada en el cliente
+    // y re-validada al leer: [{ type, value }]. Máx 10 condiciones.
+    let taxConditions = "[]";
+    if (body.taxConditions != null) {
+    try {
+    const parsed = typeof body.taxConditions === "string"
+    ? JSON.parse(body.taxConditions)
+    : body.taxConditions;
+    if (Array.isArray(parsed) && parsed.length <= 10) {
+    const clean = parsed
+    .filter((c: unknown) => c && typeof c === "object" && typeof (c as { type?: unknown }).type === "string")
+    .slice(0, 10);
+    taxConditions = JSON.stringify(clean);
+    }
+    } catch {
+    taxConditions = "[]";
+    }
+    }
 
     const scope = ["ALL", "SUPPLIER", "DEPARTMENT", "MIN_PRICE"].includes(String(body.scope))
       ? String(body.scope)
@@ -92,14 +120,16 @@ export async function PUT(request: Request) {
 
     const existing = await getTaxRule();
     const data = {
-      name: String(body.name || ""),
-      percentage,
-      applyTime,
-      endTime,
-      scope,
-      scopeValue,
-      active: Boolean(body.active),
-      status: existing?.status ?? "schedule",
+    name: String(body.name || ""),
+    percentage,
+    applyTime,
+    endTime,
+    scope,
+    scopeValue,
+    durationHours,
+    taxConditions,
+    active: Boolean(body.active),
+    status: existing?.status ?? "schedule",
     };
 
     const saved = existing

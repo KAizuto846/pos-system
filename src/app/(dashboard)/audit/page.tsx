@@ -341,114 +341,116 @@ export default function AuditPage() {
 
       {/* Tabla */}
       <div className="overflow-hidden rounded-lg border border-line">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-line bg-surface-2/80 hover:bg-surface-2/80">
-              <TableHead className="w-24 text-xs uppercase text-fg-muted">Fecha</TableHead>
-              <TableHead className="w-32 text-xs uppercase text-fg-muted">Usuario</TableHead>
-              <TableHead className="w-24 text-xs uppercase text-fg-muted">Acción</TableHead>
-              <TableHead className="w-32 text-xs uppercase text-fg-muted">Entidad</TableHead>
-              <TableHead className="text-xs uppercase text-fg-muted">Descripción</TableHead>
-              <TableHead className="w-32 text-xs uppercase text-fg-muted">IP</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              Array.from({ length: 8 }).map((_, i) => (
-                <TableRow key={i} className="border-line/60">
-                  <TableCell colSpan={6}>
-                    <Skeleton className="h-6 w-full bg-line/50" />
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : logs.length === 0 ? (
-              <TableRow className="border-line/60">
-                <TableCell colSpan={6} className="py-12 text-center text-fg-subtle">
-                  No hay registros de auditoría
-                </TableCell>
-              </TableRow>
-            ) : (
-              logs.map((log) => {
-                const style = actionStyle(log.action);
-                const entLabel = ENTITY_LABELS[log.entity] || log.entity;
-                const changes = extractChanges(log);
-                const hasDetails = changes.length > 0 || parseDetails(log.details);
-                return (
-                  <TableRow
-                    key={log.id}
-                    className={cn(
-                      'border-line/60 align-top',
-                      hasDetails && 'cursor-pointer hover:bg-surface-2/40'
-                    )}
-                    onClick={() => hasDetails && setExpanded(expanded === log.id ? null : log.id)}
-                  >
-                    <TableCell className="whitespace-nowrap text-xs text-fg-muted">
-                      {new Date(log.createdAt).toLocaleString('es-MX', {
-                        day: '2-digit', month: '2-digit', year: '2-digit',
-                        hour: '2-digit', minute: '2-digit', second: '2-digit',
-                      })}
-                    </TableCell>
-                    <TableCell>
-                      <p className="text-sm font-medium text-fg">{log.userName || `#${log.userId}`}</p>
-                      <p className="text-[11px] text-fg-subtle">{log.userRole}</p>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className={cn('text-xs', style.className)}>
-                        {style.label}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-sm text-fg-muted">
-                      {entLabel}
-                      {log.entityId != null && (
-                        <span className="ml-1 text-xs text-fg-subtle">#{log.entityId}</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="max-w-md text-sm text-fg-muted">
-                      <p className="truncate">{log.description}</p>
-                      {expanded === log.id && (
-                        <div className="mt-2 space-y-2 border-t border-line pt-2">
-                          {changes.length > 0 && (
-                            <div className="rounded-md border border-line bg-surface-2/60 p-2">
-                              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">
-                                Cambios (antes → después)
-                              </p>
-                              <div className="space-y-1">
-                                {changes.map((c) => (
-                                  <div key={c.campo} className="flex flex-wrap items-center gap-1.5 text-xs">
-                                    <span className="font-medium text-fg">{fieldLabel(c.campo)}:</span>
-                                    <span className="rounded bg-danger-950/40 px-1.5 py-0.5 font-mono text-danger-300 line-through decoration-danger-400/50">
-                                      {c.antes}
-                                    </span>
-                                    <ArrowRight className="h-3 w-3 text-fg-subtle" />
-                                    <span className="rounded bg-brand/20 px-1.5 py-0.5 font-mono text-brand">
-                                      {c.despues}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                          {parseDetails(log.details) && (
-                            <p className="break-words text-xs text-fg-muted">
-                              <span className="font-semibold uppercase tracking-wide text-fg-subtle text-[10px]">Detalle: </span>
-                              {parseDetails(log.details)}
-                            </p>
-                          )}
-                          {!changes.length && !parseDetails(log.details) && (
-                            <p className="text-xs text-fg-subtle italic">Sin detalle adicional</p>
-                          )}
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap font-mono text-xs text-fg-subtle">
-                      {log.ip || '—'}
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
+        <div className="overflow-x-auto -mx-1 px-1">
+         <Table>
+                   <TableHeader>
+                     <TableRow className="border-line bg-surface-2/80 hover:bg-surface-2/80">
+                       <TableHead className="w-24 text-xs uppercase text-fg-muted">Fecha</TableHead>
+                       <TableHead className="w-32 text-xs uppercase text-fg-muted">Usuario</TableHead>
+                       <TableHead className="w-24 text-xs uppercase text-fg-muted">Acción</TableHead>
+                       <TableHead className="w-32 text-xs uppercase text-fg-muted">Entidad</TableHead>
+                       <TableHead className="text-xs uppercase text-fg-muted">Descripción</TableHead>
+                       <TableHead className="w-32 text-xs uppercase text-fg-muted">IP</TableHead>
+                     </TableRow>
+                   </TableHeader>
+                   <TableBody>
+                     {loading ? (
+                       Array.from({ length: 8 }).map((_, i) => (
+                         <TableRow key={i} className="border-line/60">
+                           <TableCell colSpan={6}>
+                             <Skeleton className="h-6 w-full bg-line/50" />
+                           </TableCell>
+                         </TableRow>
+                       ))
+                     ) : logs.length === 0 ? (
+                       <TableRow className="border-line/60">
+                         <TableCell colSpan={6} className="py-12 text-center text-fg-subtle">
+                           No hay registros de auditoría
+                         </TableCell>
+                       </TableRow>
+                     ) : (
+                       logs.map((log) => {
+                         const style = actionStyle(log.action);
+                         const entLabel = ENTITY_LABELS[log.entity] || log.entity;
+                         const changes = extractChanges(log);
+                         const hasDetails = changes.length > 0 || parseDetails(log.details);
+                         return (
+                           <TableRow
+                             key={log.id}
+                             className={cn(
+                               'border-line/60 align-top',
+                               hasDetails && 'cursor-pointer hover:bg-surface-2/40'
+                             )}
+                             onClick={() => hasDetails && setExpanded(expanded === log.id ? null : log.id)}
+                           >
+                             <TableCell className="whitespace-nowrap text-xs text-fg-muted">
+                               {new Date(log.createdAt).toLocaleString('es-MX', {
+                                 day: '2-digit', month: '2-digit', year: '2-digit',
+                                 hour: '2-digit', minute: '2-digit', second: '2-digit',
+                               })}
+                             </TableCell>
+                             <TableCell>
+                               <p className="text-sm font-medium text-fg">{log.userName || `#${log.userId}`}</p>
+                               <p className="text-[11px] text-fg-subtle">{log.userRole}</p>
+                             </TableCell>
+                             <TableCell>
+                               <Badge variant="outline" className={cn('text-xs', style.className)}>
+                                 {style.label}
+                               </Badge>
+                             </TableCell>
+                             <TableCell className="text-sm text-fg-muted">
+                               {entLabel}
+                               {log.entityId != null && (
+                                 <span className="ml-1 text-xs text-fg-subtle">#{log.entityId}</span>
+                               )}
+                             </TableCell>
+                             <TableCell className="max-w-md text-sm text-fg-muted">
+                               <p className="truncate">{log.description}</p>
+                               {expanded === log.id && (
+                                 <div className="mt-2 space-y-2 border-t border-line pt-2">
+                                   {changes.length > 0 && (
+                                     <div className="rounded-md border border-line bg-surface-2/60 p-2">
+                                       <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">
+                                         Cambios (antes → después)
+                                       </p>
+                                       <div className="space-y-1">
+                                         {changes.map((c) => (
+                                           <div key={c.campo} className="flex flex-wrap items-center gap-1.5 text-xs">
+                                             <span className="font-medium text-fg">{fieldLabel(c.campo)}:</span>
+                                             <span className="rounded bg-danger-950/40 px-1.5 py-0.5 font-mono text-danger-300 line-through decoration-danger-400/50">
+                                               {c.antes}
+                                             </span>
+                                             <ArrowRight className="h-3 w-3 text-fg-subtle" />
+                                             <span className="rounded bg-brand/20 px-1.5 py-0.5 font-mono text-brand">
+                                               {c.despues}
+                                             </span>
+                                           </div>
+                                         ))}
+                                       </div>
+                                     </div>
+                                   )}
+                                   {parseDetails(log.details) && (
+                                     <p className="break-words text-xs text-fg-muted">
+                                       <span className="font-semibold uppercase tracking-wide text-fg-subtle text-[10px]">Detalle: </span>
+                                       {parseDetails(log.details)}
+                                     </p>
+                                   )}
+                                   {!changes.length && !parseDetails(log.details) && (
+                                     <p className="text-xs text-fg-subtle italic">Sin detalle adicional</p>
+                                   )}
+                                 </div>
+                               )}
+                             </TableCell>
+                             <TableCell className="whitespace-nowrap font-mono text-xs text-fg-subtle">
+                               {log.ip || '—'}
+                             </TableCell>
+                           </TableRow>
+                         );
+                       })
+                     )}
+                   </TableBody>
+                 </Table>
+        </div>
       </div>
 
       {/* Paginación */}

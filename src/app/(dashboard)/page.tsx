@@ -1,392 +1,470 @@
 'use client';
 
+// Dashboard — rediseño MD3 light: saludo contextual en español, ingreso del
+// día como métrica protagonista, alertas de inventario en pestañas.
+// Datos: /api/stats (+ proveedores/departamentos para filtros persistidos).
+
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import toast from 'react-hot-toast';
-import { Users, Package, DollarSign, ShoppingCart, CalendarClock, FileText, Download, Filter } from 'lucide-react';
 import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
+ Users,
+ Package,
+ DollarSign,
+ CalendarClock,
+ Download,
+ Filter,
+ TrendingUp,
+ AlertTriangle,
+} from 'lucide-react';
+import {
+ Card,
+ CardHeader,
+ CardTitle,
+ CardContent,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
 import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
+ Select,
+ SelectTrigger,
+ SelectValue,
+ SelectContent,
+ SelectItem,
 } from '@/components/ui/select';
 
-// Descarga el contenido como archivo de texto plano
-function downloadTextFile(filename: string, content: string) {
-  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
-
 interface LowStockProduct {
-  id: number;
-  name: string;
-  stock: number;
-  minStock: number;
-  supplierId: number | null;
-  supplierName: string | null;
-  departmentId: number | null;
-  departmentName: string | null;
+ id: number;
+ name: string;
+ stock: number;
+ minStock: number;
+ supplierId: number | null;
+ supplierName: string | null;
+ departmentId: number | null;
+ departmentName: string | null;
 }
 
 interface ExpiringProduct {
-  productId: number;
-  name: string;
-  stock: number;
-  quantity: number;
-  expiresAt: string;
-  supplierId: number | null;
-  supplierName: string | null;
-  departmentId: number | null;
-  departmentName: string | null;
+ productId: number;
+ name: string;
+ stock: number;
+ quantity: number;
+ expiresAt: string;
+ supplierId: number | null;
+ supplierName: string | null;
+ departmentId: number | null;
+ departmentName: string | null;
 }
 
 interface Stats {
-  totalUsers: number;
-  totalProducts: number;
-  todaySales: number;
-  todayRevenue: number;
-  lowStockProducts: LowStockProduct[];
-  expiringProducts: ExpiringProduct[];
+ totalUsers: number;
+ totalProducts: number;
+ todaySales: number;
+ todayRevenue: number;
+ lowStockProducts: LowStockProduct[];
+ expiringProducts: ExpiringProduct[];
 }
 
 interface FilterOption {
-  id: number;
-  name: string;
+ id: number;
+ name: string;
 }
 
 const FILTER_KEYS = {
-  supplier: 'dashboard.supplierFilter',
-  department: 'dashboard.departmentFilter',
+ supplier: 'dashboard.supplierFilter',
+ department: 'dashboard.departmentFilter',
 } as const;
 
+// Descarga el contenido como archivo de texto plano
+function downloadTextFile(filename: string, content: string) {
+ const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+ const url = URL.createObjectURL(blob);
+ const a = document.createElement('a');
+ a.href = url;
+ a.download = filename;
+ document.body.appendChild(a);
+ a.click();
+ document.body.removeChild(a);
+ URL.revokeObjectURL(url);
+}
+
+function greeting(): string {
+ const h = new Date().getHours();
+ if (h < 12) return 'Buenos días';
+ if (h < 19) return 'Buenas tardes';
+ return 'Buenas noches';
+}
+
 export default function DashboardPage() {
-  const { data: session } = useSession();
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  const [loading, setLoading] = useState(true);
-  const [suppliers, setSuppliers] = useState<FilterOption[]>([]);
-  const [departments, setDepartments] = useState<FilterOption[]>([]);
-  const [filterSupplier, setFilterSupplier] = useState<string>('all');
-  const [filterDepartment, setFilterDepartment] = useState<string>('all');
+ const { data: session } = useSession();
+ const [stats, setStats] = useState<Stats | null>(null);
+ const [now, setNow] = useState(() => Date.now());
+ const [loading, setLoading] = useState(true);
+ const [suppliers, setSuppliers] = useState<FilterOption[]>([]);
+ const [departments, setDepartments] = useState<FilterOption[]>([]);
+ const [filterSupplier, setFilterSupplier] = useState<string>('all');
+ const [filterDepartment, setFilterDepartment] = useState<string>('all');
+ const [alertTab, setAlertTab] = useState<'stock' | 'expiring'>('stock');
 
-  useEffect(() => {
-    queueMicrotask(() => {
-      setFilterSupplier(localStorage.getItem(FILTER_KEYS.supplier) || 'all');
-      setFilterDepartment(localStorage.getItem(FILTER_KEYS.department) || 'all');
-    });
-  }, []);
+ useEffect(() => {
+ queueMicrotask(() => {
+ setFilterSupplier(localStorage.getItem(FILTER_KEYS.supplier) || 'all');
+ setFilterDepartment(localStorage.getItem(FILTER_KEYS.department) || 'all');
+ });
+ }, []);
 
-  useEffect(() => {
-    fetch('/api/stats')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data && typeof data.totalUsers === 'number') {
-          setStats(data);
-          setNow(Date.now());
-        }
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, []);
+ useEffect(() => {
+ fetch('/api/stats')
+ .then((res) => res.json())
+ .then((data) => {
+ if (data && typeof data.totalUsers === 'number') {
+ setStats(data);
+ setNow(Date.now());
+ }
+ setLoading(false);
+ })
+ .catch(() => setLoading(false));
+ }, []);
 
-  useEffect(() => {
-    fetch('/api/suppliers')
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) setSuppliers(data);
-      })
-      .catch(() => {});
-    fetch('/api/departments')
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) setDepartments(data);
-      })
-      .catch(() => {});
-  }, []);
+ useEffect(() => {
+ fetch('/api/suppliers')
+ .then((res) => res.json())
+ .then((data) => {
+ if (Array.isArray(data)) setSuppliers(data);
+ })
+ .catch(() => {});
+ fetch('/api/departments')
+ .then((res) => res.json())
+ .then((data) => {
+ if (Array.isArray(data)) setDepartments(data);
+ })
+ .catch(() => {});
+ }, []);
 
-  const changeSupplierFilter = (value: string) => {
-    setFilterSupplier(value);
-    localStorage.setItem(FILTER_KEYS.supplier, value);
-  };
+ const changeSupplierFilter = (value: string) => {
+ setFilterSupplier(value);
+ localStorage.setItem(FILTER_KEYS.supplier, value);
+ };
 
-  const changeDepartmentFilter = (value: string) => {
-    setFilterDepartment(value);
-    localStorage.setItem(FILTER_KEYS.department, value);
-  };
+ const changeDepartmentFilter = (value: string) => {
+ setFilterDepartment(value);
+ localStorage.setItem(FILTER_KEYS.department, value);
+ };
 
-  const clearFilters = () => {
-    changeSupplierFilter('all');
-    changeDepartmentFilter('all');
-  };
+ const clearFilters = () => {
+ changeSupplierFilter('all');
+ changeDepartmentFilter('all');
+ };
 
-  const filteredLowStock = stats?.lowStockProducts.filter((p) =>
-    (filterSupplier === 'all' || p.supplierId === Number(filterSupplier)) &&
-    (filterDepartment === 'all' || p.departmentId === Number(filterDepartment))
-  ) ?? [];
+ const filteredLowStock = stats?.lowStockProducts.filter((p) =>
+ (filterSupplier === 'all' || p.supplierId === Number(filterSupplier)) &&
+ (filterDepartment === 'all' || p.departmentId === Number(filterDepartment))
+ ) ?? [];
 
-  const filteredExpiring = stats?.expiringProducts.filter((p) =>
-    (filterSupplier === 'all' || p.supplierId === Number(filterSupplier)) &&
-    (filterDepartment === 'all' || p.departmentId === Number(filterDepartment))
-  ) ?? [];
+ const filteredExpiring = stats?.expiringProducts.filter((p) =>
+ (filterSupplier === 'all' || p.supplierId === Number(filterSupplier)) &&
+ (filterDepartment === 'all' || p.departmentId === Number(filterDepartment))
+ ) ?? [];
 
-  const statCards = [
-    {
-      title: 'Total Users',
-      value: stats?.totalUsers ?? 0,
-      icon: Users,
-      color: 'text-info-b-400',
-      bg: 'bg-info-b-600/10',
-    },
-    {
-      title: 'Total Products',
-      value: stats?.totalProducts ?? 0,
-      icon: Package,
-      color: 'text-brand',
-      bg: 'bg-brand-strong/10',
-    },
-    {
-      title: "Today's Sales",
-      value: stats?.todaySales ?? 0,
-      icon: ShoppingCart,
-      color: 'text-warn-400',
-      bg: 'bg-warn-600/10',
-    },
-    {
-      title: "Today's Revenue",
-      value: stats ? `$${(stats.todayRevenue || 0).toFixed(2)}` : '$0.00',
-      icon: DollarSign,
-      color: 'text-accent2-400',
-      bg: 'bg-accent2-600/10',
-    },
-  ];
+ const exportLowStock = () => {
+ const lines: string[] = [
+ `LISTA DE PRODUCTOS BAJOS / SIN STOCK`,
+ `Generado: ${new Date().toLocaleString('es-MX')}`,
+ `Proveedor: ${filterSupplier === 'all' ? 'Todos' : (suppliers.find(s => s.id === Number(filterSupplier))?.name || 'Todos')}`,
+ `Departamento: ${filterDepartment === 'all' ? 'Todos' : (departments.find(d => d.id === Number(filterDepartment))?.name || 'Todos')}`,
+ '=======================================',
+ '',
+ `${'Producto'.padEnd(38)}Stock`,
+ '---------------------------------------',
+ ...(filteredLowStock.length > 0
+ ? filteredLowStock.map((p) => `${p.name.slice(0, 38).padEnd(38)}${p.stock}`)
+ : ['No hay productos bajos de stock.']),
+ '',
+ `Total de productos: ${filteredLowStock.length}`,
+ ];
+ downloadTextFile(`stock-bajo-${new Date().toISOString().slice(0, 10)}.txt`, lines.join('\n'));
+ toast('Archivo de stock bajo exportado');
+ };
 
-  const exportLowStock = () => {
-    const lines: string[] = [
-      `LISTA DE PRODUCTOS BAJOS / SIN STOCK`,
-      `Generado: ${new Date().toLocaleString('es-MX')}`,
-      `Proveedor: ${filterSupplier === 'all' ? 'Todos' : (suppliers.find(s => s.id === Number(filterSupplier))?.name || 'Todos')}`,
-      `Departamento: ${filterDepartment === 'all' ? 'Todos' : (departments.find(d => d.id === Number(filterDepartment))?.name || 'Todos')}`,
-      '=======================================',
-      '',
-      `${'Producto'.padEnd(38)}Stock`,
-      '---------------------------------------',
-      ...(filteredLowStock.length > 0
-        ? filteredLowStock.map((p) => `${p.name.slice(0, 38).padEnd(38)}${p.stock}`)
-        : ['No hay productos bajos de stock.']),
-      '',
-      `Total de productos: ${filteredLowStock.length}`,
-    ];
-    downloadTextFile(`stock-bajo-${new Date().toISOString().slice(0, 10)}.txt`, lines.join('\n'));
-    toast('Archivo de stock bajo exportado');
-  };
+ const exportExpiring = () => {
+ const lines: string[] = [
+ `LISTA DE PRODUCTOS POR CADUCAR (60 dias)`,
+ `Generado: ${new Date().toLocaleString('es-MX')}`,
+ `Proveedor: ${filterSupplier === 'all' ? 'Todos' : (suppliers.find(s => s.id === Number(filterSupplier))?.name || 'Todos')}`,
+ `Departamento: ${filterDepartment === 'all' ? 'Todos' : (departments.find(d => d.id === Number(filterDepartment))?.name || 'Todos')}`,
+ '=======================================',
+ '',
+ `${'Producto'.padEnd(28)}${'Piezas'.padEnd(8)}Vence`,
+ '---------------------------------------',
+ ...(filteredExpiring.length > 0
+ ? filteredExpiring.map((b) => {
+ const d = new Date(b.expiresAt).toLocaleDateString('es-MX', { month: '2-digit', year: 'numeric' });
+ return `${b.name.slice(0, 28).padEnd(28)}${String(b.quantity).padEnd(8)}${d}`;
+ })
+ : ['No hay productos próximos a caducar.']),
+ '',
+ `Total de lotes: ${filteredExpiring.length}`,
+ ];
+ downloadTextFile(`por-caducar-${new Date().toISOString().slice(0, 10)}.txt`, lines.join('\n'));
+ toast('Archivo de productos por caducar exportado');
+ };
 
-  const exportExpiring = () => {
-    const lines: string[] = [
-      `LISTA DE PRODUCTOS POR CADUCAR (60 dias)`,
-      `Generado: ${new Date().toLocaleString('es-MX')}`,
-      `Proveedor: ${filterSupplier === 'all' ? 'Todos' : (suppliers.find(s => s.id === Number(filterSupplier))?.name || 'Todos')}`,
-      `Departamento: ${filterDepartment === 'all' ? 'Todos' : (departments.find(d => d.id === Number(filterDepartment))?.name || 'Todos')}`,
-      '=======================================',
-      '',
-      `${'Producto'.padEnd(28)}${'Piezas'.padEnd(8)}Vence`,
-      '---------------------------------------',
-      ...(filteredExpiring.length > 0
-        ? filteredExpiring.map((b) => {
-            const d = new Date(b.expiresAt).toLocaleDateString('es-MX', { month: '2-digit', year: 'numeric' });
-            return `${b.name.slice(0, 28).padEnd(28)}${String(b.quantity).padEnd(8)}${d}`;
-          })
-        : ['No hay productos próximos a caducar.']),
-      '',
-      `Total de lotes: ${filteredExpiring.length}`,
-    ];
-    downloadTextFile(`por-caducar-${new Date().toISOString().slice(0, 10)}.txt`, lines.join('\n'));
-    toast('Archivo de productos por caducar exportado');
-  };
+ const today = new Date().toLocaleDateString('es-MX', {
+ weekday: 'long',
+ day: 'numeric',
+ month: 'long',
+ year: 'numeric',
+ });
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-fg">
-          Welcome{session?.user?.name ? `, ${session.user.name}` : ''}!
-        </h2>
-        <p className="text-sm text-fg-muted mt-1">
-          Here is an overview of your POS system
-        </p>
-      </div>
+ return (
+ <div className="space-y-6">
+ {/* ── Hero: saludo + venta de hoy ── */}
+ <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+ <div>
+ <h1 className="text-2xl font-bold text-fg">
+ {greeting()}{session?.user?.name ? `, ${session.user.name}` : ''}
+ </h1>
+ <p className="mt-1 text-[15px] text-fg-muted capitalize">{today}</p>
+ </div>
+ <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[0_1px_3px_rgba(22,24,26,0.06)]">
+ <TrendingUp className="h-4 w-4 text-brand-strong" />
+ <span className="text-sm text-fg-muted">Venta de hoy</span>
+ <span className="text-lg font-bold text-brand-strong">
+ {loading ? '…' : `$${(stats?.todayRevenue || 0).toFixed(2)}`}
+ </span>
+ </div>
+ </div>
 
-      {/* Stats Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {loading
-          ? Array.from({ length: 4 }).map((_, i) => (
-              <Card key={i} className="border-line bg-surface-2">
-                <CardHeader className="pb-2">
-                  <Skeleton className="h-4 w-24 bg-line" />
-                </CardHeader>
-                <CardContent>
-                  <Skeleton className="h-8 w-16 bg-line" />
-                </CardContent>
-              </Card>
-            ))
-          : statCards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <Card key={card.title} className="border-line bg-surface-2">
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium text-fg-muted">
-                      {card.title}
-                    </CardTitle>
-                    <div className={`rounded-lg p-2 ${card.bg}`}>
-                      <Icon className={`h-4 w-4 ${card.color}`} />
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold text-fg">
-                      {card.value}
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-      </div>
+ {/* ── Métricas: ingreso protagonista + secundarias ── */}
+ <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+ {loading ? (
+ Array.from({ length: 4 }).map((_, i) => (
+ <Card key={i} className="border-line bg-surface lg:col-span-2">
+ <CardContent className="pt-6">
+ <Skeleton className="h-4 w-24 bg-ink-100" />
+ <Skeleton className="mt-3 h-9 w-16 bg-ink-100" />
+ </CardContent>
+ </Card>
+ ))
+ ) : (
+ <>
+ <Card className="border border-brand-strong/30 bg-gradient-to-br from-brand-strong to-ok-600 text-white shadow-[0_8px_24px_-8px_rgba(5,150,105,0.4)] lg:col-span-2">
+ <CardContent className="flex h-full flex-col justify-between gap-6 pt-6">
+ <div className="flex items-center justify-between">
+ <span className="text-sm font-medium text-white/85">Ingresos de hoy</span>
+ <DollarSign className="h-5 w-5 text-white/80" />
+ </div>
+ <div className="flex flex-wrap items-end justify-between gap-3">
+ <span className="text-4xl font-bold tracking-tight">
+ ${(stats?.todayRevenue || 0).toFixed(2)}
+ </span>
+ <span className="rounded-full bg-white/15 px-3 py-1 text-sm font-medium">
+ {stats?.todaySales ?? 0} {stats?.todaySales === 1 ? 'venta' : 'ventas'}
+ </span>
+ </div>
+ </CardContent>
+ </Card>
 
-      {/* Inventory Filters */}
-      <Card className="border-line bg-surface-2">
-        <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2 text-sm font-medium text-fg-muted">
-            <Filter className="h-4 w-4 text-brand" />
-            Filtros de inventario (caducan y stock bajo)
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-end gap-4">
-          <div className="space-y-1.5">
-            <Label className="text-xs text-fg-subtle">Proveedor</Label>
-            <Select value={filterSupplier} onValueChange={changeSupplierFilter}>
-              <SelectTrigger className="w-56 border-line-strong bg-surface-2 text-fg">
-                <SelectValue placeholder="Todos los proveedores" />
-              </SelectTrigger>
-              <SelectContent className="border-line-strong bg-surface-2 text-fg">
-                <SelectItem value="all">Todos los proveedores</SelectItem>
-                {suppliers.map((s) => (
-                  <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-fg-subtle">Departamento</Label>
-            <Select value={filterDepartment} onValueChange={changeDepartmentFilter}>
-              <SelectTrigger className="w-56 border-line-strong bg-surface-2 text-fg">
-                <SelectValue placeholder="Todos los departamentos" />
-              </SelectTrigger>
-              <SelectContent className="border-line-strong bg-surface-2 text-fg">
-                <SelectItem value="all">Todos los departamentos</SelectItem>
-                {departments.map((d) => (
-                  <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {(filterSupplier !== 'all' || filterDepartment !== 'all') && (
-            <Button variant="outline" size="sm" onClick={clearFilters} className="border-line-strong text-fg-muted">
-              Limpiar filtros
-            </Button>
-          )}
-        </CardContent>
-      </Card>
+ <Card className="border-line bg-surface">
+ <CardContent className="pt-6">
+ <div className="flex items-center justify-between">
+ <span className="text-sm font-medium text-fg-muted">Productos</span>
+ <div className="rounded-lg bg-brand-strong/10 p-2">
+ <Package className="h-4 w-4 text-brand-strong" />
+ </div>
+ </div>
+ <div className="mt-3 text-3xl font-bold tracking-tight text-fg">
+ {stats?.totalProducts ?? 0}
+ </div>
+ <p className="mt-1 text-[13px] text-fg-subtle">en catálogo</p>
+ </CardContent>
+ </Card>
 
-      {/* Expiring Products Alerts */}
-      {stats && stats.expiringProducts && filteredExpiring.length > 0 && (
-        <Card className="border-danger-900/60 bg-surface-2">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="flex items-center gap-2 text-fg">
-              <CalendarClock className="h-4 w-4 text-warn-400" />
-              Próximos a Caducar (60 días)
-              <span className="text-xs font-normal text-fg-muted">({filteredExpiring.length})</span>
-            </CardTitle>
-            <Button variant="outline" size="sm" onClick={exportExpiring} className="border-warn-700/50 text-warn-300 hover:bg-warn-900/20">
-              <FileText className="mr-2 h-3.5 w-3.5" />
-              Exportar .txt
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {filteredExpiring.slice(0, 15).map((b) => {
-                const daysLeft = Math.ceil((new Date(b.expiresAt).getTime() - now) / (24 * 60 * 60 * 1000));
-                const critical = daysLeft <= 30;
-                return (
-                  <div
-                    key={`${b.productId}-${b.expiresAt}`}
-                    className={`flex items-center justify-between rounded-lg border px-4 py-2 ${
-                      critical
-                        ? 'border-danger-800 bg-danger-950/40'
-                        : 'border-warn-800/60 bg-warn-950/20'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm text-fg">{b.name}</span>
-                      <span className="text-xs text-fg-muted">Vence: {new Date(b.expiresAt).toLocaleDateString('es-MX', { month: '2-digit', year: 'numeric' })}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="text-sm text-fg-muted">{b.quantity} piezas</span>
-                      <span className={`text-sm font-medium ${critical ? 'text-danger-400' : 'text-warn-400'}`}>
-                        {daysLeft <= 0 ? 'VENCIDO' : `${daysLeft} días`}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+ <Card className="border-line bg-surface">
+ <CardContent className="pt-6">
+ <div className="flex items-center justify-between">
+ <span className="text-sm font-medium text-fg-muted">Usuarios</span>
+ <div className="rounded-lg bg-info-b-500/10 p-2">
+ <Users className="h-4 w-4 text-info-b-600" />
+ </div>
+ </div>
+ <div className="mt-3 text-3xl font-bold tracking-tight text-fg">
+ {stats?.totalUsers ?? 0}
+ </div>
+ <p className="mt-1 text-[13px] text-fg-subtle">registrados</p>
+ </CardContent>
+ </Card>
+ </>
+ )}
+ </div>
 
-      {/* Low Stock Alerts */}
-      {stats && stats.lowStockProducts && filteredLowStock.length > 0 && (
-        <Card className="border-line bg-surface-2">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="flex items-center gap-2 text-fg">
-              Low Stock Alerts
-              <span className="text-xs font-normal text-fg-muted">({filteredLowStock.length})</span>
-            </CardTitle>
-            <Button variant="outline" size="sm" onClick={exportLowStock} className="border-line-strong text-fg-muted hover:bg-line">
-              <Download className="mr-2 h-3.5 w-3.5" />
-              Exportar .txt
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {filteredLowStock.slice(0, 10).map((product) => (
-                <div
-                  key={product.id}
-                  className="flex items-center justify-between rounded-lg bg-surface-2/50 px-4 py-2"
-                >
-                  <span className="text-sm text-fg">{product.name}</span>
-                  <span className="text-sm text-danger-400 font-medium">
-                    {product.stock} / {product.minStock} min
-                  </span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-    </div>
-  );
+ {/* ── Filtros de inventario ── */}
+ <Card className="border-line bg-surface">
+ <CardHeader className="flex flex-row items-center justify-between pb-3">
+ <CardTitle className="flex items-center gap-2 text-[15px] font-medium text-fg">
+ <Filter className="h-4 w-4 text-brand-strong" />
+ Filtros de inventario
+ </CardTitle>
+ {(filterSupplier !== 'all' || filterDepartment !== 'all') && (
+ <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8 text-fg-muted">
+ Limpiar filtros
+ </Button>
+ )}
+ </CardHeader>
+ <CardContent className="flex flex-wrap items-end gap-4">
+ <div className="min-w-44 flex-1 space-y-1.5 sm:flex-none">
+ <Label className="text-[13px] text-fg-muted">Proveedor</Label>
+ <Select value={filterSupplier} onValueChange={changeSupplierFilter}>
+ <SelectTrigger className="w-full border-line bg-canvas text-fg sm:w-56">
+ <SelectValue placeholder="Todos los proveedores" />
+ </SelectTrigger>
+ <SelectContent className="border-line bg-surface text-fg">
+ <SelectItem value="all">Todos los proveedores</SelectItem>
+ {suppliers.map((s) => (
+ <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
+ ))}
+ </SelectContent>
+ </Select>
+ </div>
+ <div className="min-w-44 flex-1 space-y-1.5 sm:flex-none">
+ <Label className="text-[13px] text-fg-muted">Departamento</Label>
+ <Select value={filterDepartment} onValueChange={changeDepartmentFilter}>
+ <SelectTrigger className="w-full border-line bg-canvas text-fg sm:w-56">
+ <SelectValue placeholder="Todos los departamentos" />
+ </SelectTrigger>
+ <SelectContent className="border-line bg-surface text-fg">
+ <SelectItem value="all">Todos los departamentos</SelectItem>
+ {departments.map((d) => (
+ <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>
+ ))}
+ </SelectContent>
+ </Select>
+ </div>
+ </CardContent>
+ </Card>
+
+ {/* ── Alertas de inventario (pestañas) ── */}
+ <Card className="border-line bg-surface">
+ <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 pt-4">
+ <div className="flex gap-1">
+ <button
+ type="button"
+ onClick={() => setAlertTab('stock')}
+ className={`flex items-center gap-2 rounded-t-lg border-b-2 px-3 pb-2.5 pt-1 text-sm font-medium transition-colors ${
+ alertTab === 'stock'
+ ? 'border-brand-strong text-brand-strong'
+ : 'border-transparent text-fg-muted hover:text-fg'
+ }`}
+ >
+ <AlertTriangle className="h-4 w-4" />
+ Stock bajo
+ <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+ alertTab === 'stock' ? 'bg-brand-strong/10 text-brand-strong' : 'bg-ink-100 text-fg-muted'
+ }`}>
+ {filteredLowStock.length}
+ </span>
+ </button>
+ <button
+ type="button"
+ onClick={() => setAlertTab('expiring')}
+ className={`flex items-center gap-2 rounded-t-lg border-b-2 px-3 pb-2.5 pt-1 text-sm font-medium transition-colors ${
+ alertTab === 'expiring'
+ ? 'border-brand-strong text-brand-strong'
+ : 'border-transparent text-fg-muted hover:text-fg'
+ }`}
+ >
+ <CalendarClock className="h-4 w-4" />
+ Por caducar
+ <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+ alertTab === 'expiring' ? 'bg-brand-strong/10 text-brand-strong' : 'bg-ink-100 text-fg-muted'
+ }`}>
+ {filteredExpiring.length}
+ </span>
+ </button>
+ </div>
+ {((alertTab === 'stock' && filteredLowStock.length > 0) ||
+ (alertTab === 'expiring' && filteredExpiring.length > 0)) && (
+ <Button variant="outline" size="sm" onClick={alertTab === 'stock' ? exportLowStock : exportExpiring} className="h-8">
+ <Download className="mr-2 h-3.5 w-3.5" />
+ Exportar .txt
+ </Button>
+ )}
+ </div>
+
+ <CardContent className="pt-4">
+ {alertTab === 'stock' ? (
+ filteredLowStock.length === 0 ? (
+ <div className="py-10 text-center">
+ <Package className="mx-auto h-10 w-10 text-ok-600" />
+ <p className="mt-3 text-[15px] font-medium text-fg">Inventario saludable</p>
+ <p className="mt-1 text-sm text-fg-muted">No hay productos bajos de stock con los filtros actuales.</p>
+ </div>
+ ) : (
+ <div className="space-y-2">
+ {filteredLowStock.slice(0, 12).map((product) => (
+ <div
+ key={product.id}
+ className="flex items-center justify-between gap-3 rounded-lg bg-canvas px-4 py-2.5 ring-1 ring-line/70"
+ >
+ <span className="min-w-0 truncate text-[15px] text-fg" title={product.name}>{product.name}</span>
+ <span className={`shrink-0 text-sm font-semibold ${
+ product.stock === 0 ? 'text-danger-600' : 'text-warn-600'
+ }`}>
+ {product.stock} / {product.minStock} mín
+ </span>
+ </div>
+ ))}
+ {filteredLowStock.length > 12 && (
+ <p className="pt-1 text-center text-[13px] text-fg-subtle">
+ y {filteredLowStock.length - 12} más…
+ </p>
+ )}
+ </div>
+ )
+ ) : filteredExpiring.length === 0 ? (
+ <div className="py-10 text-center">
+ <CalendarClock className="mx-auto h-10 w-10 text-ok-600" />
+ <p className="mt-3 text-[15px] font-medium text-fg">Sin caducidades próximas</p>
+ <p className="mt-1 text-sm text-fg-muted">Nada por caducar en los próximos 60 días.</p>
+ </div>
+ ) : (
+ <div className="space-y-2">
+ {filteredExpiring.slice(0, 12).map((b) => {
+ const daysLeft = Math.ceil((new Date(b.expiresAt).getTime() - now) / (24 * 60 * 60 * 1000));
+ const critical = daysLeft <= 30;
+ return (
+ <div
+ key={`${b.productId}-${b.expiresAt}`}
+ className={`flex flex-wrap items-center justify-between gap-2 rounded-lg px-4 py-2.5 ring-1 ${
+ critical
+ ? 'bg-danger-50 ring-danger-200'
+ : 'bg-warn-100/60 ring-warn-200'
+ }`}
+ >
+ <div className="flex min-w-0 items-center gap-3">
+ <span className="min-w-0 truncate text-[15px] text-fg" title={b.name}>{b.name}</span>
+ <span className="shrink-0 text-xs text-fg-muted">
+ {b.quantity} pzs · vence {new Date(b.expiresAt).toLocaleDateString('es-MX', { month: '2-digit', year: 'numeric' })}
+ </span>
+ </div>
+ <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${
+ critical ? 'bg-danger-100 text-danger-700' : 'bg-warn-200/70 text-warn-700'
+ }`}>
+ {daysLeft <= 0 ? 'VENCIDO' : `${daysLeft} días`}
+ </span>
+ </div>
+ );
+ })}
+ {filteredExpiring.length > 12 && (
+ <p className="pt-1 text-center text-[13px] text-fg-subtle">
+ y {filteredExpiring.length - 12} más…
+ </p>
+ )}
+ </div>
+ )}
+ </CardContent>
+ </Card>
+ </div>
+ );
 }

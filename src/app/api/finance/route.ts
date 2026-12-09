@@ -18,7 +18,8 @@ export async function GET(request: Request) {
 
     const dateFilter: { gte?: Date; lte?: Date } = {};
     if (from) dateFilter.gte = new Date(from);
-    if (to) dateFilter.lte = new Date(to + "T23:59:59.999Z");
+    // `to` puede llegar solo con fecha ("2026-12-08") o ya con hora; no duplicar la hora
+    if (to) dateFilter.lte = new Date(to.includes("T") ? to : to + "T23:59:59.999Z");
 
     const whereDate = Object.keys(dateFilter).length > 0 ? { createdAt: dateFilter } : {};
     // Entradas de caja filtran por recordedAt (no createdAt)

@@ -65,7 +65,7 @@ interface RelaySyncResult {
   at?: string;
 }
 
-export default function SyncPage() {
+export function SyncSection() {
   const [stats, setStats] = useState<SyncStats | null>(null);
   const [peers, setPeers] = useState<DiscoveredServer[]>([]);
   const [lastResult, setLastResult] = useState<SyncResult | null>(null);
@@ -1028,4 +1028,9 @@ function GuideSection({ title, children }: { title: string; children: React.Reac
       {open && <div className="px-4 pb-4">{children}</div>}
     </div>
   );
+}
+
+// Ruta original: renderiza la misma sección
+export default function SyncPage() {
+	return <SyncSection />;
 }

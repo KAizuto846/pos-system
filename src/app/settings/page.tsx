@@ -781,7 +781,7 @@ export default function SettingsPage() {
               </Button>
             </div>
             {diagnostic && (
-              <pre className="max-h-64 overflow-auto rounded-md border border-ink-700 bg-ink-950/80 px-3 py-2 font-mono text-[11px] text-ink-300 whitespace-pre-wrap break-all">
+              <pre className="max-h-64 overflow-auto rounded-md border border-ink-700 bg-ink-100 px-3 py-2 font-mono text-[12px] text-ink-300 whitespace-pre-wrap break-all">
                 {diagnostic}
               </pre>
             )}

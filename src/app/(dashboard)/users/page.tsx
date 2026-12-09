@@ -272,67 +272,69 @@ export default function UsersPage() {
 
       <Card className="border-line bg-surface-2">
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Username</TableHead>
-                <TableHead>Recuperación</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {Array.from({ length: 6 }).map((_, j) => (
-                      <TableCell key={j}>
-                        <Skeleton className="h-4 w-full bg-line" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : users.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-fg-muted py-8">
-                    No users found
-                  </TableCell>
-                </TableRow>
-              ) : (
-                users.map((user) => (
-                  <TableRow key={user.id}>
-                    <TableCell className="font-medium text-fg">{user.name}</TableCell>
-                    <TableCell className="text-fg-muted">{user.username}</TableCell>
-                    <TableCell>
-                      <Badge variant={user.role === 'ADMIN' ? 'default' : 'secondary'} className="uppercase">
-                        {user.role === 'ADMIN' ? 'Admin' : user.role === 'HELPER' ? 'Ayudante' : 'Cajero'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={user.active ? 'default' : 'secondary'}>
-                        {user.active ? 'Active' : 'Inactive'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => toggleActive(user)} title="Toggle active">
-                          {user.active ? <PowerOff className="h-4 w-4 text-danger-400" /> : <Power className="h-4 w-4 text-brand" />}
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => openEdit(user)}>
-                          <Pencil className="h-4 w-4 text-fg-muted" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => openDelete(user)}>
-                          <Trash2 className="h-4 w-4 text-danger-400" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+          <div className="overflow-x-auto -mx-1 px-1">
+           <Table>
+                       <TableHeader>
+                         <TableRow>
+                           <TableHead>Name</TableHead>
+                           <TableHead>Username</TableHead>
+                           <TableHead>Recuperación</TableHead>
+                           <TableHead>Role</TableHead>
+                           <TableHead>Status</TableHead>
+                           <TableHead className="text-right">Actions</TableHead>
+                         </TableRow>
+                       </TableHeader>
+                       <TableBody>
+                         {loading ? (
+                           Array.from({ length: 5 }).map((_, i) => (
+                             <TableRow key={i}>
+                               {Array.from({ length: 6 }).map((_, j) => (
+                                 <TableCell key={j}>
+                                   <Skeleton className="h-4 w-full bg-line" />
+                                 </TableCell>
+                               ))}
+                             </TableRow>
+                           ))
+                         ) : users.length === 0 ? (
+                           <TableRow>
+                             <TableCell colSpan={5} className="text-center text-fg-muted py-8">
+                               No users found
+                             </TableCell>
+                           </TableRow>
+                         ) : (
+                           users.map((user) => (
+                             <TableRow key={user.id}>
+                               <TableCell className="font-medium text-fg">{user.name}</TableCell>
+                               <TableCell className="text-fg-muted">{user.username}</TableCell>
+                               <TableCell>
+                                 <Badge variant={user.role === 'ADMIN' ? 'default' : 'secondary'} className="uppercase">
+                                   {user.role === 'ADMIN' ? 'Admin' : user.role === 'HELPER' ? 'Ayudante' : 'Cajero'}
+                                 </Badge>
+                               </TableCell>
+                               <TableCell>
+                                 <Badge variant={user.active ? 'default' : 'secondary'}>
+                                   {user.active ? 'Active' : 'Inactive'}
+                                 </Badge>
+                               </TableCell>
+                               <TableCell className="text-right">
+                                 <div className="flex justify-end gap-1">
+                                   <Button variant="ghost" size="icon" onClick={() => toggleActive(user)} title="Toggle active">
+                                     {user.active ? <PowerOff className="h-4 w-4 text-danger-400" /> : <Power className="h-4 w-4 text-brand" />}
+                                   </Button>
+                                   <Button variant="ghost" size="icon" onClick={() => openEdit(user)}>
+                                     <Pencil className="h-4 w-4 text-fg-muted" />
+                                   </Button>
+                                   <Button variant="ghost" size="icon" onClick={() => openDelete(user)}>
+                                     <Trash2 className="h-4 w-4 text-danger-400" />
+                                   </Button>
+                                 </div>
+                               </TableCell>
+                             </TableRow>
+                           ))
+                         )}
+                       </TableBody>
+                     </Table>
+          </div>
         </CardContent>
       </Card>
 

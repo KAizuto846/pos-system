@@ -95,7 +95,8 @@ const ASPEL_AUTO_MAP: Record<string, Record<string, string>> = {
   dir: { name: 'address', note: '' },
 };
 
-export default function ImportPage() {
+// Alias para la ruta original
+export function ImportSection() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -498,7 +499,7 @@ export default function ImportPage() {
               <Settings2 className="mr-2 h-4 w-4" />
               {backupSaving ? 'Guardando...' : 'Guardar configuración'}
             </Button>
-            <Badge variant={backupConfig.enabled ? 'default' : 'outline'} className={backupConfig.enabled ? 'bg-brand/40 text-brand border-brand-strong' : 'border-line-strong text-fg-subtle'}>
+            <Badge variant={backupConfig.enabled ? 'default' : 'outline'} className={backupConfig.enabled ? 'bg-brand/15 text-brand-strong border-brand-strong' : 'border-line-strong text-fg-subtle'}>
               {backupConfig.enabled ? 'Automático activado' : 'Automático desactivado'}
             </Badge>
           </div>
@@ -778,7 +779,7 @@ export default function ImportPage() {
                           </SelectContent>
                         </Select>
                         {mapping && (
-                          <Badge className="bg-brand/40 text-brand border-brand-strong">
+                          <Badge className="bg-brand/15 text-brand-strong border-brand-strong">
                             <Check className="mr-1 h-3 w-3" />
                             {fieldOpts.find(f => f.value === currentTarget)?.label || currentTarget}
                           </Badge>
@@ -946,4 +947,9 @@ export default function ImportPage() {
       </Dialog>
     </div>
   );
+}
+
+// Ruta original: renderiza la misma sección
+export default function ImportPage() {
+	return <ImportSection />;
 }

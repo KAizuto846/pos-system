@@ -26,11 +26,18 @@ export async function POST(request: Request) {
     }
 
     const nextStatus =
-      action === "apply" ? "forced_on" : action === "revert" ? "forced_off" : "schedule";
+    action === "apply" ? "forced_on" : action === "revert" ? "forced_off" : "schedule";
+
+    // Duración: al aplicar con "aplicar durante N horas", fija la expiración.
+    // Al revertir o volver a horario, limpia la expiración.
+    let forcedUntil: Date | null = null;
+    if (nextStatus === "forced_on" && rule.durationHours && rule.durationHours > 0) {
+    forcedUntil = new Date(Date.now() + rule.durationHours * 60 * 60 * 1000);
+    }
 
     const saved = await prisma.taxRule.update({
-      where: { id: rule.id },
-      data: { status: nextStatus },
+    where: { id: rule.id },
+    data: { status: nextStatus, forcedUntil },
     });
 
     invalidateTaxRuleCache();

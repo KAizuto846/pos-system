@@ -171,6 +171,13 @@ export default function FinancePage() {
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [lastVerified, setLastVerified] = useState<{ at: string; userName: string } | null>(null);
 
+  // Comparativo hoy vs ayer (hero del día)
+  const [compare, setCompare] = useState<{
+  revenue: { today: number; yesterday: number };
+  profit: { today: number; yesterday: number };
+  } | null>(null);
+  const [compareLoading, setCompareLoading] = useState(false);
+
   const buildDateFilter = useCallback(() => {
     let from = dateFrom;
     let to = dateTo;
@@ -180,17 +187,42 @@ export default function FinancePage() {
   }, [dateFrom, dateTo, timeFrom, timeTo]);
 
   const fetchSummary = useCallback(async () => {
-    const { from, to } = buildDateFilter();
-    const params = new URLSearchParams({ action: 'summary' });
-    if (from) params.set('from', from);
-    if (to) params.set('to', to);
+  const { from, to } = buildDateFilter();
+  const params = new URLSearchParams({ action: 'summary' });
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
 
-    const res = await fetch(`/api/finance?${params}`);
-    if (res.ok) {
-      const data = await res.json();
-      setSummary(data);
-    }
+  const res = await fetch(`/api/finance?${params}`);
+  if (res.ok) {
+  const data = await res.json();
+  setSummary(data);
+  }
   }, [buildDateFilter]);
+
+  // Comparativo "hoy vs ayer" para el hero del día (independiente del filtro)
+  const fetchTodayVsYesterday = useCallback(async () => {
+  setCompareLoading(true);
+  try {
+  const fmt = (d: Date) => d.toISOString().slice(0, 10);
+  const now = new Date();
+  const yer = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const q = (from: string) => `action=summary&from=${from}T00:00:00&to=${from}T23:59:59`;
+  const [t, y] = await Promise.all([
+  fetch(`/api/finance?${q(fmt(now))}`).then((r) => (r.ok ? r.json() : null)),
+  fetch(`/api/finance?${q(fmt(yer))}`).then((r) => (r.ok ? r.json() : null)),
+  ]);
+  if (t && y) {
+  setCompare({
+  revenue: { today: t.sales?.revenue ?? 0, yesterday: y.sales?.revenue ?? 0 },
+  profit: { today: t.sales?.grossProfit ?? 0, yesterday: y.sales?.grossProfit ?? 0 },
+  });
+  }
+  } catch {
+  // comparativo es best-effort
+  } finally {
+  setCompareLoading(false);
+  }
+  }, []);
 
   const fetchEntries = useCallback(async (page = 1, append = false) => {
     await Promise.resolve();
@@ -264,7 +296,8 @@ export default function FinancePage() {
         if (data?.verified && typeof data.verified.at === 'string') setLastVerified(data.verified);
       }).catch(() => {}),
     ]);
-  }, []);
+    fetchTodayVsYesterday();
+    }, []);
 
   useEffect(() => {
     let active = true;
@@ -467,7 +500,7 @@ export default function FinancePage() {
   if (!isAdmin) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-fg-subtle">
-        <Landmark className="h-16 w-16 mb-4 text-line-strong" />
+        <Landmark className="h-16 w-16 mb-4 text-ink-200" />
         <h2 className="text-xl font-semibold text-fg-muted mb-2">Acceso Restringido</h2>
         <p className="text-sm">Solo los administradores pueden acceder a Finanzas.</p>
       </div>
@@ -492,8 +525,55 @@ export default function FinancePage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
+  <div className="space-y-6">
+  {/* ── Hero: ¿cómo va el día? ── */}
+  {compare && (
+  <div className="rounded-2xl border border-brand-strong/25 bg-gradient-to-br from-brand-strong to-ok-600 p-5 text-white shadow-[0_8px_24px_-8px_rgba(5,150,105,0.4)]">
+  <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+  <div>
+  <p className="text-sm font-medium text-white/80">Hoy · ganancia bruta</p>
+  <p className="text-4xl font-bold tracking-tight">
+  {formatCurrency(compare.profit.today)}
+  
+  </p>
+  </div>
+  <div className="grid grid-cols-2 gap-4 sm:gap-6">
+  <div className="rounded-xl bg-white/10 px-4 py-3">
+  <p className="text-xs font-medium text-white/75">Venta de hoy</p>
+  <p className="text-xl font-bold">{formatCurrency(compare.revenue.today)}</p>
+  <p className="mt-0.5 text-[12px] text-white/70">
+  {compare.revenue.yesterday > 0 ? (
+  <>
+  ayer {formatCurrency(compare.revenue.yesterday)}{' '}
+  <span className={compare.revenue.today >= compare.revenue.yesterday ? 'text-ok-200 font-semibold' : 'text-danger-200 font-semibold'}>
+  {compare.revenue.today >= compare.revenue.yesterday ? '▲' : '▼'}{' '}
+  {Math.abs(Math.round((compare.revenue.today / Math.max(1, compare.revenue.yesterday) - 1) * 100))}%
+  </span>
+  </>
+  ) : 'sin ventas ayer'}
+  </p>
+  </div>
+  <div className="rounded-xl bg-white/10 px-4 py-3">
+  <p className="text-xs font-medium text-white/75">Ganancia de hoy</p>
+  <p className="text-xl font-bold">{formatCurrency(compare.profit.today)}</p>
+  <p className="mt-0.5 text-[12px] text-white/70">
+  {compare.profit.yesterday > 0 ? (
+  <>
+  ayer {formatCurrency(compare.profit.yesterday)}{' '}
+  <span className={compare.profit.today >= compare.profit.yesterday ? 'text-ok-200 font-semibold' : 'text-danger-200 font-semibold'}>
+  {compare.profit.today >= compare.profit.yesterday ? '▲' : '▼'}{' '}
+  {Math.abs(Math.round((compare.profit.today / Math.max(1, compare.profit.yesterday) - 1) * 100))}%
+  </span>
+  </>
+  ) : 'sin ganancia ayer'}
+  </p>
+  </div>
+  </div>
+  </div>
+  </div>
+  )}
+
+  {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold text-fg">💰 Finanzas</h2>
@@ -520,15 +600,15 @@ export default function FinancePage() {
               <Upload className="mr-2 h-4 w-4" />
               Importar
             </Button>
-            <Button variant="outline" className="border-danger-700/50 text-danger-400 hover:bg-danger-500/10" onClick={() => setResetOpen(true)} title="Reiniciar finanzas (requiere contraseña admin)">
+            <Button variant="outline" className="border-danger-300 text-danger-700 hover:bg-danger-50" onClick={() => setResetOpen(true)} title="Reiniciar finanzas (requiere contraseña admin)">
               <RotateCcw className="mr-2 h-4 w-4" />
               Reiniciar
             </Button>
-            <Button onClick={() => openCashDialog('INCOME')} className="bg-brand-strong hover:bg-brand">
+            <Button onClick={() => openCashDialog('INCOME')} className="bg-brand-strong hover:bg-brand-strong/90">
               <ArrowUpFromLine className="mr-2 h-4 w-4" />
               Ingreso
             </Button>
-            <Button onClick={() => openCashDialog('EXPENSE')} className="bg-danger-600 hover:bg-danger-500">
+            <Button onClick={() => openCashDialog('EXPENSE')} className="bg-danger-600 hover:bg-danger-600/90">
               <ArrowDownToLine className="mr-2 h-4 w-4" />
               Egreso
             </Button>
@@ -550,18 +630,18 @@ export default function FinancePage() {
           <Label className="text-xs text-fg-muted">Desde</Label>
           <div className="flex gap-1">
             <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
-              className="w-36 border-line-strong bg-surface-2 text-fg" />
+              className="w-36 border-line bg-canvas text-fg" />
             <Input type="time" value={timeFrom} onChange={e => setTimeFrom(e.target.value)}
-              className="w-28 border-line-strong bg-surface-2 text-fg" />
+              className="w-28 border-line bg-canvas text-fg" />
           </div>
         </div>
         <div className="space-y-1">
           <Label className="text-xs text-fg-muted">Hasta</Label>
           <div className="flex gap-1">
             <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
-              className="w-36 border-line-strong bg-surface-2 text-fg" />
+              className="w-36 border-line bg-canvas text-fg" />
             <Input type="time" value={timeTo} onChange={e => setTimeTo(e.target.value)}
-              className="w-28 border-line-strong bg-surface-2 text-fg" />
+              className="w-28 border-line bg-canvas text-fg" />
           </div>
         </div>
         <Clock className="h-4 w-4 text-fg-subtle mb-2" />
@@ -569,7 +649,7 @@ export default function FinancePage() {
 
       {/* Summary Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-line bg-surface-2/50">
+        <Card className="border-line bg-surface">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-fg-muted">Ventas</CardTitle>
             <TrendingUp className="h-4 w-4 text-brand" />
@@ -581,7 +661,7 @@ export default function FinancePage() {
             <p className="text-xs text-fg-subtle mt-1">
               {summary ? `${summary.sales.count} transacciones` : ''}
               {summary && summary.sales.refunded?.amount > 0 && (
-                <span className="ml-2 text-danger-400">
+                <span className="ml-2 text-danger-600">
                   (Reembolsado: {formatCurrency(summary.sales.refunded.amount)})
                 </span>
               )}
@@ -589,7 +669,7 @@ export default function FinancePage() {
           </CardContent>
         </Card>
 
-        <Card className="border-line bg-surface-2/50">
+        <Card className="border-line bg-surface">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-fg-muted">Ganancia Neta</CardTitle>
             <DollarSign className="h-4 w-4 text-brand" />
@@ -601,12 +681,12 @@ export default function FinancePage() {
             <p className="text-xs text-fg-subtle mt-1">
               Margen: {summary ? `${summary.sales.profitMargin}%` : '—'}
               {summary && summary.sales.purchases?.excess > 0 && (
-                <span className="ml-2 text-danger-400">
+                <span className="ml-2 text-danger-600">
                   (Nota excedió el costo: -{formatCurrency(summary.sales.purchases.excess)})
                 </span>
               )}
               {summary && summary.sales.withdrawn?.total > 0 && (
-                <span className="ml-2 text-warn-400">
+                <span className="ml-2 text-warn-700">
                   (Retirado: {formatCurrency(summary.sales.withdrawn.total)})
                 </span>
               )}
@@ -614,24 +694,24 @@ export default function FinancePage() {
           </CardContent>
         </Card>
 
-        <Card className="border-line bg-surface-2/50">
+        <Card className="border-line bg-surface">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-fg-muted">Costo Total</CardTitle>
-            <TrendingDown className="h-4 w-4 text-danger-400" />
+            <TrendingDown className="h-4 w-4 text-danger-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-danger-400">
+            <div className="text-2xl font-bold text-danger-600">
               {summary ? formatCurrency(summary.sales.totalCost - (summary.sales.purchases?.fromCost || 0)) : '—'}
             </div>
             <p className="text-xs text-fg-subtle mt-1">
               Costo de productos vendidos
               {summary && summary.sales.purchases?.fromCost > 0 && (
-                <span className="text-danger-400">
+                <span className="text-danger-600">
                   {' '}− nota pagada ({formatCurrency(summary.sales.purchases.fromCost)})
                 </span>
               )}
               {summary && summary.sales.purchases?.excess > 0 && (
-                <span className="text-danger-400">
+                <span className="text-danger-600">
                   {' '}(excedente de la nota: -{formatCurrency(summary.sales.purchases.excess)} en ganancias)
                 </span>
               )}
@@ -639,18 +719,18 @@ export default function FinancePage() {
           </CardContent>
         </Card>
 
-        <Card className="border-line bg-surface-2/50">
+        <Card className="border-line bg-surface">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-fg-muted">Caja Fuerte</CardTitle>
-            <Wallet className="h-4 w-4 text-warn-400" />
+            <Wallet className="h-4 w-4 text-warn-700" />
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${(summary?.cash.balance ?? 0) >= 0 ? 'text-warn-400' : 'text-danger-400'}`}>
+            <div className={`text-2xl font-bold ${(summary?.cash.balance ?? 0) >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
               {summary ? formatCurrency(summary.cash.balance) : '—'}
             </div>
             <div className="flex gap-3 text-xs text-fg-subtle mt-1">
               <span className="text-brand">+{formatCurrency(summary?.cash.incomeTotal || 0)}</span>
-              <span className="text-danger-400">-{formatCurrency(summary?.cash.expenseTotal || 0)}</span>
+              <span className="text-danger-600">-{formatCurrency(summary?.cash.expenseTotal || 0)}</span>
             </div>
           </CardContent>
         </Card>
@@ -660,7 +740,7 @@ export default function FinancePage() {
       {summary && summary.byPaymentMethod && summary.byPaymentMethod.length > 0 && (
         <div>
           <h3 className="mb-3 text-sm font-semibold text-fg-muted flex items-center gap-2">
-            <Wallet className="h-4 w-4 text-warn-400" />
+            <Wallet className="h-4 w-4 text-warn-700" />
             Apartados por método de pago
             <span className="text-xs font-normal text-fg-subtle">
               (cada método con sus ventas, costo, ganancia y disponible)
@@ -668,12 +748,12 @@ export default function FinancePage() {
           </h3>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {summary.byPaymentMethod.map((pm) => (
-              <Card key={pm.id} className="border-line bg-surface-2/50">
+              <Card key={pm.id} className="border-line bg-surface">
                 <CardHeader className="pb-2">
                   <CardTitle className="flex items-center justify-between text-sm font-semibold text-fg">
                     <span>{pm.name}</span>
                     {pm.affectsCash ? (
-                      <Badge variant="outline" className="text-[10px] border-warn-600 text-warn-400">Afecta caja</Badge>
+                      <Badge variant="outline" className="text-[10px] border-warn-300 text-warn-700">Afecta caja</Badge>
                     ) : (
                       <Badge variant="outline" className="text-[10px] border-line-strong text-fg-muted">No afecta caja</Badge>
                     )}
@@ -686,16 +766,16 @@ export default function FinancePage() {
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-fg-muted">Costo total</span>
-                    <span className="font-semibold text-danger-400">{formatCurrency(pm.sales.totalCost)}</span>
+                    <span className="font-semibold text-danger-600">{formatCurrency(pm.sales.totalCost)}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-fg-muted">Ganancia neta</span>
                     <span className="font-semibold text-brand">{formatCurrency(pm.sales.profit)}</span>
                   </div>
-                  <Separator className="bg-line" />
+                  <Separator className="bg-ink-100" />
                   <div className="flex justify-between items-center">
                     <span className="text-fg-muted">Disponible</span>
-                    <span className={`font-bold ${pm.available >= 0 ? 'text-warn-400' : 'text-danger-400'}`}>
+                    <span className={`font-bold ${pm.available >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
                       {formatCurrency(pm.available)}
                     </span>
                   </div>
@@ -711,17 +791,17 @@ export default function FinancePage() {
 
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-        <TabsList className="bg-surface-2 border border-line">
-          <TabsTrigger value="resumen" className="data-[state=active]:bg-line">📊 Resumen</TabsTrigger>
-          <TabsTrigger value="historial" className="data-[state=active]:bg-line">📜 Historial</TabsTrigger>
-          <TabsTrigger value="productos" className="data-[state=active]:bg-line">📦 Desgloce Productos</TabsTrigger>
+        <TabsList className="bg-ink-100 border border-line">
+          <TabsTrigger value="resumen" className="data-[state=active]:bg-surface data-[state=active]:shadow-sm">📊 Resumen</TabsTrigger>
+          <TabsTrigger value="historial" className="data-[state=active]:bg-surface data-[state=active]:shadow-sm">📜 Historial</TabsTrigger>
+          <TabsTrigger value="productos" className="data-[state=active]:bg-surface data-[state=active]:shadow-sm">📦 Desgloce Productos</TabsTrigger>
         </TabsList>
 
         <TabsContent value="resumen" className="space-y-4">
           {summary && (
             <div className="grid gap-4 md:grid-cols-2">
               {/* Cash Flow */}
-              <Card className="border-line bg-surface-2/50">
+              <Card className="border-line bg-surface">
                 <CardHeader>
                   <CardTitle className="text-sm font-semibold text-fg">Flujo de Caja</CardTitle>
                 </CardHeader>
@@ -736,7 +816,7 @@ export default function FinancePage() {
                       <span className="font-semibold text-brand">+{formatCurrency(amt)}</span>
                     </div>
                   ))}
-                  <Separator className="bg-line" />
+                  <Separator className="bg-ink-100" />
                   <p className="text-xs font-medium text-fg-subtle uppercase tracking-wide">Egresos</p>
                   {Object.entries(summary.cash.expenseByCategory).map(([cat, amt]) => (
                     <div key={cat} className="flex justify-between items-center">
@@ -744,15 +824,15 @@ export default function FinancePage() {
                         <span>{CATEGORY_ICONS[cat] || '💸'}</span>
                         <span className="text-fg-muted">{CATEGORY_LABELS[cat] || cat}</span>
                       </span>
-                      <span className="font-semibold text-danger-400">-{formatCurrency(amt)}</span>
+                      <span className="font-semibold text-danger-600">-{formatCurrency(amt)}</span>
                     </div>
                   ))}
-                  <Separator className="bg-line" />
+                  <Separator className="bg-ink-100" />
                   <div className="flex justify-between items-center pt-1">
-                    <span className="flex items-center gap-2 text-sm text-warn-400">
+                    <span className="flex items-center gap-2 text-sm text-warn-700">
                       <Wallet className="h-4 w-4" /> Balance
                     </span>
-                    <span className={`font-bold text-lg ${summary.cash.balance >= 0 ? 'text-warn-400' : 'text-danger-400'}`}>
+                    <span className={`font-bold text-lg ${summary.cash.balance >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
                       {formatCurrency(summary.cash.balance)}
                     </span>
                   </div>
@@ -760,7 +840,7 @@ export default function FinancePage() {
               </Card>
 
               {/* Profitability */}
-              <Card className="border-line bg-surface-2/50">
+              <Card className="border-line bg-surface">
                 <CardHeader>
                   <CardTitle className="text-sm font-semibold text-fg">Rentabilidad</CardTitle>
                 </CardHeader>
@@ -771,9 +851,9 @@ export default function FinancePage() {
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-fg-muted">Costo de productos</span>
-                    <span className="font-semibold text-danger-400">{formatCurrency(summary.sales.totalCost)}</span>
+                    <span className="font-semibold text-danger-600">{formatCurrency(summary.sales.totalCost)}</span>
                   </div>
-                  <Separator className="bg-line" />
+                  <Separator className="bg-ink-100" />
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-fg font-medium">Ganancia bruta</span>
                     <span className="font-semibold text-brand">{formatCurrency(summary.sales.grossProfit)}</span>
@@ -782,14 +862,14 @@ export default function FinancePage() {
                   {/* Withdrawals breakdown */}
                   {summary.sales.withdrawn?.total > 0 && (
                     <>
-                      <Separator className="bg-line" />
-                      <p className="text-xs font-medium text-warn-400 uppercase tracking-wide">Retirado de caja</p>
+                      <Separator className="bg-ink-100" />
+                      <p className="text-xs font-medium text-warn-700 uppercase tracking-wide">Retirado de caja</p>
                       {summary.sales.withdrawn.profitOnly > 0 && (
                         <div className="flex justify-between items-center">
                           <span className="flex items-center gap-1 text-sm text-fg-muted">
                             💵 Solo ganancias
                           </span>
-                          <span className="font-semibold text-warn-400">-{formatCurrency(summary.sales.withdrawn.profitOnly)}</span>
+                          <span className="font-semibold text-warn-700">-{formatCurrency(summary.sales.withdrawn.profitOnly)}</span>
                         </div>
                       )}
                       {summary.sales.withdrawn.profitFromCombined > 0 && (
@@ -797,7 +877,7 @@ export default function FinancePage() {
                           <span className="flex items-center gap-1 text-sm text-fg-muted">
                             💳 De ganancias (retiro mixto)
                           </span>
-                          <span className="font-semibold text-warn-400">-{formatCurrency(summary.sales.withdrawn.profitFromCombined)}</span>
+                          <span className="font-semibold text-warn-700">-{formatCurrency(summary.sales.withdrawn.profitFromCombined)}</span>
                         </div>
                       )}
                       {summary.sales.withdrawn.costFromCombined > 0 && (
@@ -805,29 +885,29 @@ export default function FinancePage() {
                           <span className="flex items-center gap-1 text-sm text-fg-muted">
                             📦 De costos (retiro mixto)
                           </span>
-                          <span className="font-semibold text-warn-o-400">-{formatCurrency(summary.sales.withdrawn.costFromCombined)}</span>
+                          <span className="font-semibold text-warn-700">-{formatCurrency(summary.sales.withdrawn.costFromCombined)}</span>
                         </div>
                       )}
                     </>
                   )}
                   
-                  <Separator className="bg-line" />
+                  <Separator className="bg-ink-100" />
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-fg font-medium">Ganancia neta (disponible)</span>
                     <span className="font-bold text-lg text-brand">{formatCurrency(summary.sales.profit)}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-fg-muted">Margen sobre efectivo</span>
-                    <Badge variant="default" className="bg-brand/40 text-brand">{summary.sales.profitMargin}%</Badge>
+                    <Badge variant="default" className="bg-brand/15 text-brand-strong">{summary.sales.profitMargin}%</Badge>
                   </div>
-                  <Separator className="bg-line" />
+                  <Separator className="bg-ink-100" />
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-fg-muted">💰 Ganancias disponibles para retiro</span>
                     <span className="font-semibold text-brand">{formatCurrency(summary.sales.availableProfit)}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-fg-muted">💳 Ganancias + Costos disponibles</span>
-                    <span className="font-semibold text-warn-400">{formatCurrency(summary.sales.combinedAvailable)}</span>
+                    <span className="font-semibold text-warn-700">{formatCurrency(summary.sales.combinedAvailable)}</span>
                   </div>
                   <p className="text-xs text-fg-subtle mt-2">
                     Al retirar dinero, elige si lo sacas de <strong>ganancias</strong> o de <strong>ganancias + costos</strong>.
@@ -840,13 +920,13 @@ export default function FinancePage() {
         </TabsContent>
 
         <TabsContent value="historial">
-          <Card className="border-line bg-surface-2/50">
+          <Card className="border-line bg-surface">
             <CardHeader className="pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="text-sm font-semibold text-fg">Movimientos de Caja</CardTitle>
                 <div className="flex items-center gap-2">
                   <Select value={entryFilter} onValueChange={setEntryFilter}>
-                    <SelectTrigger className="w-36 border-line-strong bg-surface-2 text-fg h-8 text-xs">
+                    <SelectTrigger className="w-36 border-line bg-canvas text-fg h-8 text-xs">
                       <SelectValue placeholder="Todos" />
                     </SelectTrigger>
                     <SelectContent>
@@ -870,7 +950,7 @@ export default function FinancePage() {
                     <div key={entry.id} className="flex items-center justify-between px-4 py-3 hover:bg-line/30">
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-                          entry.type === 'INCOME' ? 'bg-brand/40 text-brand' : 'bg-danger-900/40 text-danger-400'
+                          entry.type === 'INCOME' ? 'bg-brand/15 text-brand-strong' : 'bg-danger-100 text-danger-700'
                         }`}>
                           {entry.type === 'INCOME' ? <ArrowUpFromLine className="h-4 w-4" /> : <ArrowDownToLine className="h-4 w-4" />}
                         </div>
@@ -891,7 +971,7 @@ export default function FinancePage() {
                         </div>
                       </div>
                       <span className={`shrink-0 text-sm font-bold ${
-                        entry.type === 'INCOME' ? 'text-brand' : 'text-danger-400'
+                        entry.type === 'INCOME' ? 'text-brand' : 'text-danger-600'
                       }`}>
                         {entry.type === 'INCOME' ? '+' : '-'}{formatCurrency(entry.amount)}
                       </span>
@@ -912,7 +992,7 @@ export default function FinancePage() {
         </TabsContent>
 
         <TabsContent value="productos">
-          <Card className="border-line bg-surface-2/50">
+          <Card className="border-line bg-surface">
             <CardHeader className="pb-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="text-sm font-semibold text-fg">
@@ -923,13 +1003,13 @@ export default function FinancePage() {
                   <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-subtle" />
                   <Input placeholder="Buscar..." value={productSearch}
                     onChange={e => setProductSearch(e.target.value)}
-                    className="w-44 pl-8 h-8 text-xs border-line-strong bg-surface-2 text-fg" />
+                    className="w-44 pl-8 h-8 text-xs border-line bg-canvas text-fg" />
                 </div>
               </div>
               {/* Filters: depto, proveedor, estado, precio, costo, stock, stock minimo */}
               <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8">
                 <Select value={productDeptFilter} onValueChange={setProductDeptFilter}>
-                  <SelectTrigger className="h-8 text-xs border-line-strong bg-surface-2 text-fg">
+                  <SelectTrigger className="h-8 text-xs border-line bg-canvas text-fg">
                     <SelectValue placeholder="Depto" />
                   </SelectTrigger>
                   <SelectContent>
@@ -940,7 +1020,7 @@ export default function FinancePage() {
                   </SelectContent>
                 </Select>
                 <Select value={productSupplierFilter} onValueChange={setProductSupplierFilter}>
-                  <SelectTrigger className="h-8 text-xs border-line-strong bg-surface-2 text-fg">
+                  <SelectTrigger className="h-8 text-xs border-line bg-canvas text-fg">
                     <SelectValue placeholder="Proveedor" />
                   </SelectTrigger>
                   <SelectContent>
@@ -951,7 +1031,7 @@ export default function FinancePage() {
                   </SelectContent>
                 </Select>
                 <Select value={productActiveFilter} onValueChange={setProductActiveFilter}>
-                  <SelectTrigger className="h-8 text-xs border-line-strong bg-surface-2 text-fg">
+                  <SelectTrigger className="h-8 text-xs border-line bg-canvas text-fg">
                     <SelectValue placeholder="Estado" />
                   </SelectTrigger>
                   <SelectContent>
@@ -962,27 +1042,27 @@ export default function FinancePage() {
                 </Select>
                 <div className="flex items-center gap-1">
                   <Input type="number" placeholder="Precio mín" value={productPriceMin}
-                    onChange={e => setProductPriceMin(e.target.value)} className="h-8 text-xs border-line-strong bg-surface-2 text-fg" />
+                    onChange={e => setProductPriceMin(e.target.value)} className="h-8 text-xs border-line bg-canvas text-fg" />
                   <Input type="number" placeholder="máx" value={productPriceMax}
-                    onChange={e => setProductPriceMax(e.target.value)} className="h-8 text-xs border-line-strong bg-surface-2 text-fg" />
+                    onChange={e => setProductPriceMax(e.target.value)} className="h-8 text-xs border-line bg-canvas text-fg" />
                 </div>
                 <div className="flex items-center gap-1">
                   <Input type="number" placeholder="Costo mín" value={productCostMin}
-                    onChange={e => setProductCostMin(e.target.value)} className="h-8 text-xs border-line-strong bg-surface-2 text-fg" />
+                    onChange={e => setProductCostMin(e.target.value)} className="h-8 text-xs border-line bg-canvas text-fg" />
                   <Input type="number" placeholder="máx" value={productCostMax}
-                    onChange={e => setProductCostMax(e.target.value)} className="h-8 text-xs border-line-strong bg-surface-2 text-fg" />
+                    onChange={e => setProductCostMax(e.target.value)} className="h-8 text-xs border-line bg-canvas text-fg" />
                 </div>
                 <div className="flex items-center gap-1">
                   <Input type="number" placeholder="Stock mín" value={productStockMin}
-                    onChange={e => setProductStockMin(e.target.value)} className="h-8 text-xs border-line-strong bg-surface-2 text-fg" />
+                    onChange={e => setProductStockMin(e.target.value)} className="h-8 text-xs border-line bg-canvas text-fg" />
                   <Input type="number" placeholder="máx" value={productStockMax}
-                    onChange={e => setProductStockMax(e.target.value)} className="h-8 text-xs border-line-strong bg-surface-2 text-fg" />
+                    onChange={e => setProductStockMax(e.target.value)} className="h-8 text-xs border-line bg-canvas text-fg" />
                 </div>
                 <div className="flex items-center gap-1">
                   <Input type="number" placeholder="MinStock mín" value={productMinStockMin}
-                    onChange={e => setProductMinStockMin(e.target.value)} className="h-8 text-xs border-line-strong bg-surface-2 text-fg" />
+                    onChange={e => setProductMinStockMin(e.target.value)} className="h-8 text-xs border-line bg-canvas text-fg" />
                   <Input type="number" placeholder="máx" value={productMinStockMax}
-                    onChange={e => setProductMinStockMax(e.target.value)} className="h-8 text-xs border-line-strong bg-surface-2 text-fg" />
+                    onChange={e => setProductMinStockMax(e.target.value)} className="h-8 text-xs border-line bg-canvas text-fg" />
                 </div>
                 <Button variant="outline" size="sm"
                   onClick={() => {
@@ -1010,7 +1090,7 @@ export default function FinancePage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-line bg-surface-2/80">
+                      <tr className="border-b border-line bg-surface/80">
                         <th className="px-4 py-2.5 text-xs font-medium text-fg-muted">Producto</th>
                         <th className="px-3 py-2.5 text-xs font-medium text-fg-muted">Precio Público</th>
                         <th className="px-3 py-2.5 text-xs font-medium text-fg-muted">Costo Prov.</th>
@@ -1029,13 +1109,13 @@ export default function FinancePage() {
                             {p.barcode && <p className="text-[10px] text-fg-subtle font-mono">{p.barcode}</p>}
                           </td>
                           <td className="px-3 py-2.5 text-fg font-mono">{formatCurrency(p.publicPrice)}</td>
-                          <td className="px-3 py-2.5 text-danger-400 font-mono">{formatCurrency(p.costPrice)}</td>
-                          <td className={`px-3 py-2.5 font-mono font-semibold ${p.profit >= 0 ? 'text-brand' : 'text-danger-400'}`}>
+                          <td className="px-3 py-2.5 text-danger-600 font-mono">{formatCurrency(p.costPrice)}</td>
+                          <td className={`px-3 py-2.5 font-mono font-semibold ${p.profit >= 0 ? 'text-brand' : 'text-danger-600'}`}>
                             {formatCurrency(p.profit)}
                           </td>
                           <td className="px-3 py-2.5">
                             <Badge variant={parseFloat(p.margin) >= 20 ? 'default' : 'secondary'}
-                              className={parseFloat(p.margin) >= 20 ? 'bg-brand/40 text-brand' : 'bg-warn-900/40 text-warn-400'}>
+                              className={parseFloat(p.margin) >= 20 ? 'bg-brand/15 text-brand-strong' : 'bg-warn-100 text-warn-700'}>
                               {p.margin}%
                             </Badge>
                           </td>
@@ -1109,7 +1189,7 @@ export default function FinancePage() {
                 <div className="space-y-2">
                   <Label>Categoría / Fuente</Label>
                   <Select value={cashCategory} onValueChange={setCashCategory}>
-                    <SelectTrigger className="border-line-strong bg-surface-2 text-fg">
+                    <SelectTrigger className="border-line bg-canvas text-fg">
                       <SelectValue placeholder="Selecciona categoría" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1125,7 +1205,7 @@ export default function FinancePage() {
                     </p>
                   )}
                   {cashType === 'EXPENSE' && cashCategory === 'profit_cost_withdrawal' && (
-                    <p className="text-xs text-warn-400">
+                    <p className="text-xs text-warn-700">
                       💡 Retirarás de ganancias + costos (el total de ventas).
                       Disponible: {summary ? formatCurrency(summary.sales.combinedAvailable) : '—'}
                     </p>
@@ -1139,7 +1219,7 @@ export default function FinancePage() {
                 <Input id="cash-amount" type="number" step="0.01" min="0.01"
                   value={cashAmount} onChange={e => setCashAmount(e.target.value)}
                   placeholder="0.00" required
-                  className="border-line-strong bg-surface-2 text-fg text-lg font-bold" />
+                  className="border-line bg-canvas text-fg text-lg font-bold" />
               </div>
 
               {/* Description */}
@@ -1147,14 +1227,14 @@ export default function FinancePage() {
                 <Label htmlFor="cash-desc">Descripción</Label>
                 <Input id="cash-desc" value={cashDesc} onChange={e => setCashDesc(e.target.value)}
                   placeholder={cashType === 'INCOME' ? 'Ej: Depósito semanal' : 'Ej: Retiro para proveedor'}
-                  className="border-line-strong bg-surface-2 text-fg" />
+                  className="border-line bg-canvas text-fg" />
               </div>
 
               {/* Payment Method */}
               <div className="space-y-2">
                 <Label className="flex items-center gap-1">
                   Método de pago
-                  {cashType === 'EXPENSE' && <span className="text-danger-400">*</span>}
+                  {cashType === 'EXPENSE' && <span className="text-danger-600">*</span>}
                 </Label>
                 <Select
                   value={cashPaymentMethod}
@@ -1170,7 +1250,7 @@ export default function FinancePage() {
                     }
                   }}
                 >
-                  <SelectTrigger className="border-line-strong bg-surface-2 text-fg">
+                  <SelectTrigger className="border-line bg-canvas text-fg">
                     <SelectValue placeholder={cashType === 'EXPENSE' ? 'Selecciona de dónde sale el dinero' : 'Seleccionar (opcional)'} />
                   </SelectTrigger>
                   <SelectContent>
@@ -1183,7 +1263,7 @@ export default function FinancePage() {
                   </SelectContent>
                 </Select>
                 {cashType === 'EXPENSE' && !cashPaymentMethod && (
-                  <p className="text-xs text-warn-400">Selecciona de qué método de pago sale el egreso.</p>
+                  <p className="text-xs text-warn-700">Selecciona de qué método de pago sale el egreso.</p>
                 )}
               </div>
 
@@ -1194,9 +1274,9 @@ export default function FinancePage() {
                 </Label>
                 <div className="flex gap-2">
                   <Input type="date" value={cashRecordedAt} onChange={e => setCashRecordedAt(e.target.value)}
-                    className="flex-1 border-line-strong bg-surface-2 text-fg" />
+                    className="flex-1 border-line bg-canvas text-fg" />
                   <Input type="time" value={cashRecordedTime} onChange={e => setCashRecordedTime(e.target.value)}
-                    className="w-28 border-line-strong bg-surface-2 text-fg" />
+                    className="w-28 border-line bg-canvas text-fg" />
                 </div>
                 <p className="text-xs text-fg-subtle">Si no seleccionas, se usará la fecha/hora actual</p>
               </div>
@@ -1242,7 +1322,7 @@ export default function FinancePage() {
                 setImportCsv(await file.text());
                 e.target.value = '';
               }}
-              className="border-line-strong bg-surface-2 text-fg"
+              className="border-line bg-canvas text-fg"
             />
             <Label className="text-xs text-fg-subtle">O pega el contenido del CSV:</Label>
             <textarea
@@ -1250,7 +1330,7 @@ export default function FinancePage() {
               onChange={e => setImportCsv(e.target.value)}
               placeholder={'tipo,categoria,monto,descripcion,metodo_pago,usuario,fecha\nEXPENSE,purchase,150,Compra mercancía,Caja,,\nINCOME,manual_deposit,50,Depósito,,\n'}
               rows={8}
-              className="w-full rounded-md bg-surface-2/50 p-3 text-xs text-fg font-mono outline-none focus:border-fg-muted"
+              className="w-full rounded-md bg-surface p-3 text-xs text-fg font-mono outline-none focus:border-fg-muted"
             />
           </div>
           <DialogFooter>
@@ -1282,14 +1362,14 @@ export default function FinancePage() {
               value={resetPassword}
               onChange={e => setResetPassword(e.target.value)}
               placeholder="••••••••"
-              className="border-line-strong bg-surface-2 text-fg"
+              className="border-line bg-canvas text-fg"
             />
           </div>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="secondary" disabled={resetLoading}>Cancelar</Button>
             </DialogClose>
-            <Button className="bg-danger-600 hover:bg-danger-500" onClick={handleResetFinance} disabled={resetLoading || !resetPassword}>
+            <Button className="bg-danger-600 hover:bg-danger-600/90" onClick={handleResetFinance} disabled={resetLoading || !resetPassword}>
               {resetLoading ? 'Reiniciando...' : 'Reiniciar finanzas'}
             </Button>
           </DialogFooter>
