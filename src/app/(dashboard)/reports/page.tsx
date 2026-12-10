@@ -37,6 +37,9 @@ interface ShiftReport {
   totalRefunds: number;
   refundAmount: number;
   netAmount: number;
+  openingAmount?: number;
+  cashDelivered?: number | null;
+  cashLeft?: number | null;
   byPaymentMethod: string;
   details: string;
   notes: string;
@@ -397,6 +400,7 @@ export default function ReportsPage() {
                                <TableHead className="text-right">Costo</TableHead>
                                <TableHead className="text-right">Devoluciones</TableHead>
                                <TableHead className="text-right">Neto</TableHead>
+                               <TableHead className="text-right">Arqueo (empezó→entregó→dejó)</TableHead>
                                <TableHead>Formas de Pago</TableHead>
                                <TableHead className="text-right">Detalle</TableHead>
                              </TableRow>
@@ -446,7 +450,20 @@ export default function ReportsPage() {
                                      )}
                                    </TableCell>
                                    <TableCell className="text-right text-brand font-medium">
-                                     {formatCurrency(report.netAmount)}
+                                   {formatCurrency(report.netAmount)}
+                                   </TableCell>
+                                   <TableCell className="text-right text-xs whitespace-nowrap">
+                                   {(report.cashDelivered != null || report.cashLeft != null) ? (
+                                   <span className="text-fg-muted">
+                                   <span className="text-fg-subtle">{formatCurrency(report.openingAmount || 0)}</span>
+                                   {' → '}
+                                   <span className="text-warn-700 font-semibold">{formatCurrency(report.cashDelivered || 0)}</span>
+                                   {' → '}
+                                   <span className="text-brand font-semibold">{formatCurrency(report.cashLeft || 0)}</span>
+                                   </span>
+                                   ) : (
+                                   <span className="text-fg-subtle">—</span>
+                                   )}
                                    </TableCell>
                                    <TableCell>
                                      <div className="flex flex-wrap gap-1">
@@ -556,7 +573,40 @@ export default function ReportsPage() {
 
                 {/* Payment breakdown */}
                 <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                  <p className="text-xs text-fg-muted uppercase tracking-wide mb-3">Desglose por Forma de Pago</p>
+                <p className="text-xs text-fg-muted uppercase tracking-wide mb-3">Arqueo de Caja (efectivo)</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                <p className="text-[10px] text-fg-subtle uppercase">Empezó con</p>
+                <p className="text-lg font-bold text-fg">{formatCurrency(selectedReport.openingAmount || 0)}</p>
+                </div>
+                <div>
+                <p className="text-[10px] text-fg-subtle uppercase">Entregó</p>
+                <p className="text-lg font-bold text-warn-700">
+                {selectedReport.cashDelivered != null ? formatCurrency(selectedReport.cashDelivered) : '—'}
+                </p>
+                </div>
+                <div>
+                <p className="text-[10px] text-fg-subtle uppercase">Dejó en caja</p>
+                <p className="text-lg font-bold text-brand">
+                {selectedReport.cashLeft != null ? formatCurrency(selectedReport.cashLeft) : '—'}
+                </p>
+                </div>
+                <div>
+                <p className="text-[10px] text-fg-subtle uppercase">Entregado + Dejado</p>
+                <p className="text-lg font-bold text-fg">
+                {selectedReport.cashDelivered != null ? formatCurrency((selectedReport.cashDelivered || 0) + (selectedReport.cashLeft || 0)) : '—'}
+                </p>
+                </div>
+                </div>
+                {selectedReport.cashDelivered != null && (
+                <p className="text-xs text-fg-subtle mt-2">
+                Esperado en efectivo según ventas: ver desglose por forma de pago abajo (Efectivo total = apertura + ventas − retiros).
+                </p>
+                )}
+                </div>
+
+                <div className="rounded-lg bg-surface/50 p-3 border border-line">
+                <p className="text-xs text-fg-muted uppercase tracking-wide mb-3">Desglose por Forma de Pago</p>
                   {Object.entries(parsePaymentMethods(selectedReport.byPaymentMethod)).length === 0 ? (
                     <p className="text-sm text-fg-subtle">Sin datos de pago</p>
                   ) : (

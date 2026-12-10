@@ -12,6 +12,9 @@ export async function register() {
   const { startBackupLoop } = await import('@/lib/backup-loop');
   startBackupLoop();
 
+  const { startEmailReportLoop } = await import('@/lib/email-report-loop');
+  startEmailReportLoop();
+
   if (!process.env.ELECTRON_RUN_AS_NODE) {
     const { startLanDiscovery, announceLanServer } = await import('@/lib/lan-discovery');
     const { startLanSyncLoop } = await import('@/lib/lan-sync');

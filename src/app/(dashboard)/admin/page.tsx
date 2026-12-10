@@ -7,9 +7,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Hourglass, Save, Info, KeyRound, Power, Upload, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
+import { Hourglass, Save, Info, KeyRound, Power, Upload, RefreshCw, Mail, ChevronDown, ChevronUp } from 'lucide-react';
 import { ImportSection } from '../importar/page';
 import { SyncSection } from '../sync/page';
+import { EmailReportSection } from './email-report-section';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -376,6 +377,15 @@ export default function AdminPage() {
  description="Cargar productos, proveedores y departamentos desde DBF, CSV, Excel o JSON"
  >
  <ImportSection />
+ </CollapsibleSection>
+
+ {/* ── Reportes por correo (desplegable) ── */}
+ <CollapsibleSection
+ title="Reportes por correo"
+ icon={Mail}
+ description="Envío automático de cortes de turno (CSV + imagen) a tu correo, con la frecuencia y periodo que elijas"
+ >
+ <EmailReportSection />
  </CollapsibleSection>
 
  {/* ── Sincronización (desplegable) ── */}

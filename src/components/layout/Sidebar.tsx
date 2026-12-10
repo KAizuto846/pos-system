@@ -29,9 +29,12 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
+import toast from 'react-hot-toast';
 import { cn, formatCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import VersionBadge from '@/components/VersionBadge';
 import { useBusiness } from '@/hooks/useBusiness';
@@ -125,6 +128,8 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
   const canCloseShift = isCashier;
   const [closingShift, setClosingShift] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [cashDeliveredInput, setCashDeliveredInput] = useState('');
+  const [cashLeftInput, setCashLeftInput] = useState('');
   const [shiftResult, setShiftResult] = useState<ShiftResult | null>(null);
   const [shiftPreview, setShiftPreview] = useState<ShiftResult | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
@@ -264,15 +269,17 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
             <Dialog
               open={dialogOpen}
               onOpenChange={(o) => {
-                setDialogOpen(o);
-                if (o) {
-                  setShiftResult(null);
-                  setShiftPreview(null);
-                  loadShiftPreview();
-                } else {
-                  setShiftResult(null);
-                  setShiftPreview(null);
-                }
+              setDialogOpen(o);
+              if (o) {
+              setShiftResult(null);
+              setShiftPreview(null);
+              loadShiftPreview();
+              } else {
+              setShiftResult(null);
+              setShiftPreview(null);
+              setCashDeliveredInput('');
+              setCashLeftInput('');
+              }
               }}
             >
               <DialogTrigger asChild>
@@ -376,12 +383,50 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                     <Separator className="my-1" />
 
                     <div className="flex items-center justify-between rounded-lg bg-surface-3 px-4 py-3">
-                      <span className="text-sm font-semibold text-fg">Neto del turno</span>
-                      <span className="text-xl font-extrabold text-ok-400">
-                        {formatCurrency((shiftResult ?? shiftPreview)!.netAmount)}
-                      </span>
+                    <span className="text-sm font-semibold text-fg">Neto del turno</span>
+                    <span className="text-xl font-extrabold text-ok-400">
+                    {formatCurrency((shiftResult ?? shiftPreview)!.netAmount)}
+                    </span>
                     </div>
-                  </div>
+
+                    {!shiftResult && (
+                    <>
+                    <Separator className="my-1" />
+                    <p className="text-xs font-semibold uppercase tracking-wider text-fg-subtle">
+                    Arqueo de caja (efectivo)
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                    <Label htmlFor="cash-delivered" className="text-xs">Entregas</Label>
+                    <Input
+                    id="cash-delivered"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={cashDeliveredInput}
+                    onChange={(e) => setCashDeliveredInput(e.target.value)}
+                    />
+                    </div>
+                    <div className="space-y-1">
+                    <Label htmlFor="cash-left" className="text-xs">Dejas en caja</Label>
+                    <Input
+                    id="cash-left"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={cashLeftInput}
+                    onChange={(e) => setCashLeftInput(e.target.value)}
+                    />
+                    </div>
+                    </div>
+                    <p className="text-[10px] text-fg-subtle">
+                    El dinero que entregas + el que dejas en caja se comparan con lo que debería haber según tus ventas en efectivo.
+                    </p>
+                    </>
+                    )}
+                    </div>
                 ) : loadingPreview ? (
                   <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-3/60 px-4 py-3 text-sm text-fg-muted">
                     <Loader2 className="h-4 w-4 shrink-0 animate-spin text-fg-subtle" />
@@ -409,37 +454,44 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                       )}
                     </>
                   ) : (
-                    <>
-                      <DialogClose asChild>
-                        <Button variant="outline">Cancelar</Button>
-                      </DialogClose>
-                      <Button
-                        onClick={async () => {
-                          setClosingShift(true);
-                          try {
-                            const res = await fetch('/api/shift-reports', {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify(buildShiftPayload()),
-                            });
+                  <>
+                  <DialogClose asChild>
+                  <Button variant="outline">Cancelar</Button>
+                  </DialogClose>
+                  <Button
+                  onClick={async () => {
+                  // Validar arqueo: entrega y deja en caja son obligatorios
+                  const d = parseFloat(cashDeliveredInput);
+                  const l = parseFloat(cashLeftInput);
+                  if (!Number.isFinite(d) || d < 0 || !Number.isFinite(l) || l < 0) {
+                  toast.error('Escribe cuánto entregas y cuánto dejas en caja (números ≥ 0)');
+                  return;
+                  }
+                  setClosingShift(true);
+                  try {
+                  const res = await fetch('/api/shift-reports', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ ...buildShiftPayload(), cashDelivered: d, cashLeft: l }),
+                  });
 
-                            if (!res.ok) {
-                              const err = await res.json();
-                              alert('Error al cerrar turno: ' + (err.error || 'Error desconocido'));
-                              return;
-                            }
+                  if (!res.ok) {
+                  const err = await res.json();
+                  alert('Error al cerrar turno: ' + (err.error || 'Error desconocido'));
+                  return;
+                  }
 
-                            const report: ShiftResult = await res.json();
-                            setShiftResult(report);
-                          } catch (error) {
-                            alert('Error de conexión al cerrar turno');
-                            console.error('Error closing shift:', error);
-                          } finally {
-                            setClosingShift(false);
-                          }
-                        }}
-                        disabled={closingShift}
-                      >
+                  const report: ShiftResult = await res.json();
+                  setShiftResult(report);
+                  } catch (error) {
+                  alert('Error de conexión al cerrar turno');
+                  console.error('Error closing shift:', error);
+                  } finally {
+                  setClosingShift(false);
+                  }
+                  }}
+                  disabled={closingShift}
+                  >
                         {closingShift ? (
                           <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />

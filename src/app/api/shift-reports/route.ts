@@ -97,7 +97,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { startDate, endDate, preview } = body;
+    const { startDate, endDate, preview, cashDelivered, cashLeft } = body;
 
     // Fechas tipo "YYYY-MM-DD" se interpretan como día local completo;
     // si vienen con hora (ISO), se usan tal cual
@@ -240,18 +240,41 @@ export async function POST(request: Request) {
       })),
     });
 
+    // Arqueo: con cuánto empezó el turno = aperturas de caja del usuario
+    // dentro del rango (CashEntry INCOME/cash_opening).
+    const openingEntries = await prisma.cashEntry.aggregate({
+    where: {
+    userId,
+    type: "INCOME",
+    category: "cash_opening",
+    recordedAt: { gte: start, lte: end },
+    },
+    _sum: { amount: true },
+    });
+    const openingAmount = openingEntries._sum.amount || 0;
+
+    // Cuánto entrega y cuánto deja en caja: los captura el usuario al cerrar.
+    // Se ignoran en preview y se validan al guardar (pueden ser 0 pero no negativos).
+    const del = typeof cashDelivered === "number" ? cashDelivered : parseFloat(cashDelivered);
+    const left = typeof cashLeft === "number" ? cashLeft : parseFloat(cashLeft);
+    const cashDeliveredNum = Number.isFinite(del) && del >= 0 ? del : null;
+    const cashLeftNum = Number.isFinite(left) && left >= 0 ? left : null;
+
     const data = {
-      userId,
-      startDate: start,
-      endDate: end,
-      totalSales,
-      totalAmount,
-      totalCost,
-      totalRefunds,
-      refundAmount,
-      netAmount,
-      byPaymentMethod,
-      details,
+    userId,
+    startDate: start,
+    endDate: end,
+    totalSales,
+    totalAmount,
+    totalCost,
+    totalRefunds,
+    refundAmount,
+    netAmount,
+    openingAmount,
+    cashDelivered: cashDeliveredNum,
+    cashLeft: cashLeftNum,
+    byPaymentMethod,
+    details,
     };
 
     // Vista previa: calcula el resumen SIN guardar/actualizar el reporte.
