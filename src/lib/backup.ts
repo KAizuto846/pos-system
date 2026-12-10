@@ -136,38 +136,57 @@ function cleanOldBackups(folder: string, retentionDays: number): number {
 
 // Ejecuta un respaldo completo. Devuelve un resumen.
 export async function runBackup(cfg?: BackupConfig): Promise<{ ok: boolean; file?: string; error?: string }> {
-  const config = cfg || (await getBackupConfig());
-  const folder = config.folder || defaultFolder();
+ const config = cfg || (await getBackupConfig());
 
-  try {
-    fs.mkdirSync(folder, { recursive: true });
+ // Intenta escribir en la carpeta configurada; si no se puede (unidad
+ // desconectada, permisos, ruta inválida — típico en Windows con Program
+ // Files o una USB desconectada), cae a la carpeta por defecto en vez de
+ // perder el respaldo.
+ const tryFolders = [config.folder || defaultFolder(), defaultFolder()]
+ .filter((f, i, arr) => f && arr.indexOf(f) === i);
 
-    const data = await dumpAllData();
-    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-    const filename = `backup-${stamp}.json`;
-    const fullPath = path.join(folder, filename);
+ for (const folder of tryFolders) {
+ try {
+ fs.mkdirSync(folder, { recursive: true });
+ // Prueba de escritura real: mkdir puede pasar con una carpeta que no
+ // acepta archivos (permisos NTFS raros).
+ const probe = path.join(folder, `.probe-${process.pid}`);
+ fs.writeFileSync(probe, "ok");
+ fs.unlinkSync(probe);
 
-    const payload = {
-      app: "pos-system",
-      backupVersion: "1.0",
-      createdAt: new Date().toISOString(),
-      data,
-    };
+ const data = await dumpAllData();
+ const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+ const filename = `backup-${stamp}.json`;
+ const fullPath = path.join(folder, filename);
 
-    fs.writeFileSync(fullPath, JSON.stringify(payload, null, 2), "utf8");
-    const removed = cleanOldBackups(folder, config.retentionDays);
+ const payload = {
+ app: "pos-system",
+ backupVersion: "1.0",
+ createdAt: new Date().toISOString(),
+ data,
+ };
 
-    const sizeKb = Math.round(fs.statSync(fullPath).size / 1024);
-    const counts = Object.entries(data).map(([k, v]) => `${k}:${v.length}`).join(", ");
-    const result = `Respaldo OK (${sizeKb} KB) · ${counts} · Limpieza: ${removed} archivo(s) eliminado(s)`;
+ fs.writeFileSync(fullPath, JSON.stringify(payload, null, 2), "utf8");
+ const removed = cleanOldBackups(folder, config.retentionDays);
 
-    await saveBackupConfig({ ...config, lastRunAt: new Date().toISOString(), lastResult: result });
-    return { ok: true, file: fullPath };
-  } catch (e) {
-    const error = e instanceof Error ? e.message : "Error desconocido";
-    await saveBackupConfig({ ...config, lastRunAt: new Date().toISOString(), lastResult: `Error: ${error}` });
-    return { ok: false, error };
-  }
+ const sizeKb = Math.round(fs.statSync(fullPath).size / 1024);
+ const counts = Object.entries(data).map(([k, v]) => `${k}:${v.length}`).join(", ");
+ const fallbackNote = folder !== tryFolders[0]
+ ? " (carpeta configurada sin acceso — se usó la carpeta por defecto)"
+ : "";
+ const result = `Respaldo OK (${sizeKb} KB) · ${counts} · Limpieza: ${removed} archivo(s) eliminado(s)${fallbackNote}`;
+
+ await saveBackupConfig({ ...config, lastRunAt: new Date().toISOString(), lastResult: result });
+ return { ok: true, file: fullPath };
+ } catch (e) {
+ const isLast = folder === tryFolders[tryFolders.length - 1];
+ if (!isLast) continue; // intenta con la siguiente carpeta
+ const error = e instanceof Error ? `${e.message} (ruta: ${folder})` : `Error desconocido (ruta: ${folder})`;
+ await saveBackupConfig({ ...config, lastRunAt: new Date().toISOString(), lastResult: `Error: ${error}` });
+ return { ok: false, error };
+ }
+ }
+ return { ok: false, error: "Sin carpeta de destino válida" };
 }
 
 // Verifica si toca ejecutar el respaldo según la configuración.

@@ -351,15 +351,19 @@ function ensureEnv() {
 function getServerEnv() {
   const port = config.serverPort || 3000;
   const env = {
-    ...process.env,
-    NODE_ENV: 'production',
-    PORT: String(port),
-    HOSTNAME: '0.0.0.0',
-    DATABASE_URL: `file:${DB_PATH}`,
-    AUTH_SECRET: 'pos-system-secret',
-    NEXT_PUBLIC_APP_URL: `http://localhost:${port}`,
-    ELECTRON_RUN_AS_NODE: '1',
-    DEVICE_ID: config.deviceName || os.hostname(),
+  ...process.env,
+  NODE_ENV: 'production',
+  PORT: String(port),
+  HOSTNAME: '0.0.0.0',
+  DATABASE_URL: `file:${DB_PATH}`,
+  AUTH_SECRET: 'pos-system-secret',
+  NEXT_PUBLIC_APP_URL: `http://localhost:${port}`,
+  ELECTRON_RUN_AS_NODE: '1',
+  DEVICE_ID: config.deviceName || os.hostname(),
+  // Carpeta de datos del usuario (AppData en Windows): la usa el sistema de
+  // respaldos como destino por defecto — escribir junto al exe falla con
+  // EPERM en Program Files.
+  POS_USER_DATA: USER_DATA,
   };
 
   try {
