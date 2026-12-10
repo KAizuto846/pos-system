@@ -1,27 +1,26 @@
 'use client';
 
 import { useLayoutEffect } from 'react';
+import { applySavedTheme } from '@/lib/themes';
 
-// Aplica el tema guardado (paleta + fuente) antes del primer paint.
-// useLayoutEffect evita el error de hidratación (a diferencia de aplicar
-// estilos al <html> con un script inline antes de que React hidrate).
+// Aplica el tema guardado (paleta + fuente) antes del primer paint y lo
+// re-aplica cuando cambia el modo claro/oscuro. useLayoutEffect evita el
+// error de hidratación. El re-aplicar usa el set de variables claro/oscuro
+// de la paleta — antes solo restauraba las vars guardadas y no existían
+// sets por modo, así que bg-brand/text-brand volvían al verde por defecto.
 export function ThemeApplier() {
-  useLayoutEffect(() => {
-    try {
-      const raw = localStorage.getItem('pos-theme');
-      if (!raw) return;
-      const saved = JSON.parse(raw) as {
-        vars?: Record<string, string>;
-      };
-      if (!saved.vars) return;
-      const root = document.documentElement;
-      for (const [key, value] of Object.entries(saved.vars)) {
-        root.style.setProperty(key, value);
-      }
-    } catch {
-      // Sin tema guardado: se usa el tema por defecto
-    }
-  }, []);
+ useLayoutEffect(() => {
+ applySavedTheme();
 
-  return null;
+ // UserThemeToggle toglea la clase .dark en <html>: re-aplicar para que
+ // la paleta use los tonos del modo nuevo.
+ const root = document.documentElement;
+ const observer = new MutationObserver(() => {
+ applySavedTheme();
+ });
+ observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+ return () => observer.disconnect();
+ }, []);
+
+ return null;
 }
