@@ -48,42 +48,57 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
 
         return {
-          id: String(user.id),
-          name: user.name,
-          email: user.username,
-          role: user.role,
+        id: String(user.id),
+        name: user.name,
+        email: user.username,
+        role: user.role,
+        avatar: user.avatar ?? null,
         };
-      },
-    }),
-  ],
-  callbacks: {
-    jwt({ token, user }) {
-      if (user) {
+        },
+        }),
+        ],
+        callbacks: {
+        jwt({ token, user, trigger }) {
+        if (user) {
         token.id = user.id;
         token.role = (user as { role: string }).role;
-      }
-      return token;
-    },
-    session({ session, token }) {
-      if (session.user) {
+        token.avatar = (user as { avatar?: string | null }).avatar ?? null;
+        }
+        return token;
+        },
+        async session({ session, token }) {
+        if (session.user) {
         session.user.id = token.id as string;
         session.user.role = token.role as string;
-      }
-      return session;
-    },
-  },
+        // Avatar fresco del DB (1 query liviana; permite ver la foto nueva
+        // sin re-login tras cambiarla)
+        try {
+        const u = await prisma.user.findUnique({
+        where: { id: Number(token.id) },
+        select: { avatar: true },
+        });
+        session.user.avatar = u?.avatar ?? null;
+        } catch {
+        session.user.avatar = null;
+        }
+        }
+        return session;
+        },
+        },
 });
 
 declare module "next-auth" {
-  interface User {
-    role?: string;
-  }
-  interface Session {
-    user: {
-      id: string;
-      name?: string | null;
-      email?: string | null;
-      role?: string;
-    };
-  }
+ interface User {
+ role?: string;
+ avatar?: string | null;
+ }
+ interface Session {
+ user: {
+ id: string;
+ name?: string | null;
+ email?: string | null;
+ role?: string;
+ avatar?: string | null;
+ };
+ }
 }

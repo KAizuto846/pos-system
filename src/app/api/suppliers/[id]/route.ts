@@ -42,6 +42,11 @@ export async function PUT(
     if (data.email !== undefined) updateData.email = data.email;
     if (data.address !== undefined) updateData.address = data.address;
     if (data.active !== undefined) updateData.active = data.active;
+    // Frecuencia de visita/pedido (para el calendario)
+    if (data.frequencyType !== undefined) updateData.frequencyType = data.frequencyType;
+    if (data.frequencyDays !== undefined) updateData.frequencyDays = data.frequencyDays;
+    if (data.frequencyDates !== undefined) updateData.frequencyDates = data.frequencyDates;
+    if (data.frequencyNote !== undefined) updateData.frequencyNote = data.frequencyNote;
 
     const beforeSupplier = await prisma.supplier.findUnique({ where: { id: supplierId } });
 

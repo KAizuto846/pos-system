@@ -4,29 +4,30 @@ import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import {
-  LayoutDashboard,
-  Percent,
-  Settings2,
-  ShoppingCart,
-  Package,
-  Users,
-  Truck,
-  Building2,
-  Wallet,
-  Receipt,
-  DollarSign,
-  ClipboardList,
-  BarChart3,
-  Upload,
-  LogOut,
-  X,
-  ClipboardCheck,
-  UserRound,
-  Settings,
-  RefreshCw,
-  CheckCircle2,
-  Loader2,
-  ShieldCheck,
+ LayoutDashboard,
+ Percent,
+ Settings2,
+ ShoppingCart,
+ Package,
+ Users,
+ Truck,
+ Building2,
+ Wallet,
+ Receipt,
+ DollarSign,
+ ClipboardList,
+ BarChart3,
+ Upload,
+ LogOut,
+ X,
+ ClipboardCheck,
+ UserRound,
+ Settings,
+ RefreshCw,
+ CheckCircle2,
+ Loader2,
+ ShieldCheck,
+ CalendarDays,
 } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
 import toast from 'react-hot-toast';
@@ -92,15 +93,20 @@ function formatShiftDate(dateStr: string) {
 }
 
 const navLinks = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/pos', label: 'POS (Punto de Venta)', icon: ShoppingCart },
-  { href: '/products', label: 'Productos', icon: Package },
-  { href: '/customers', label: 'Clientes', icon: UserRound },
-  { href: '/suppliers', label: 'Proveedores', icon: Truck },
-  { href: '/departments', label: 'Departamentos', icon: Building2 },
-  { href: '/payment-methods', label: 'Métodos de Pago', icon: Wallet },
-  { href: '/sales', label: 'Ventas', icon: Receipt },
+ { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+ { href: '/pos', label: 'POS (Punto de Venta)', icon: ShoppingCart },
+ { href: '/products', label: 'Productos', icon: Package },
+ { href: '/customers', label: 'Clientes', icon: UserRound },
+ { href: '/calendar', label: 'Calendario', icon: CalendarDays },
+ { href: '/suppliers', label: 'Proveedores', icon: Truck },
+ { href: '/departments', label: 'Departamentos', icon: Building2 },
+ { href: '/payment-methods', label: 'Métodos de Pago', icon: Wallet },
+ { href: '/sales', label: 'Ventas', icon: Receipt },
 ];
+
+// Secciones de administración del catálogo: solo para ADMIN. El cajero
+// no las usa y solo generan ruido en su menú.
+const adminCatalogHrefs = new Set(['/suppliers', '/departments', '/payment-methods']);
 
 const adminLinks = [
  { href: '/finance', label: 'Finanzas', icon: DollarSign },
@@ -229,9 +235,15 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-          {navLinks
-            .filter((link) => link.href !== '/products' || !isHelper)
-            .map(renderLink)}
+        {navLinks
+        .filter((link) => {
+        // Catálogo admin solo visible para ADMIN (cajero/HELPER no lo ven)
+        if (adminCatalogHrefs.has(link.href) && !isAdmin) return false;
+        // El ayudante no accede al inventario
+        if (link.href === '/products' && isHelper) return false;
+        return true;
+        })
+        .map(renderLink)}
           {isAdmin && (
             <>
               <div className="my-2 border-t border-line pt-2">
@@ -252,9 +264,36 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
         {/* Bottom Actions */}
         <div className="border-t border-line p-3 space-y-2">
-          <Link
-            href="/settings"
-            onClick={onClose}
+        {/* Mi cuenta: foto de perfil + nombre; abre /account */}
+        <Link
+        href="/account"
+        onClick={onClose}
+        className={cn(
+        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+        isActive('/account')
+        ? 'bg-primary/20 text-primary'
+        : 'text-fg-muted hover:bg-surface-3 hover:text-fg'
+        )}
+        title="Mi cuenta"
+        >
+        {session?.user?.avatar ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+        src={session.user.avatar}
+        alt="Mi foto de perfil"
+        className="h-8 w-8 flex-shrink-0 rounded-full object-cover ring-1 ring-line"
+        />
+        ) : (
+        <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
+        {(session?.user?.name || 'U').trim().charAt(0).toUpperCase()}
+        </span>
+        )}
+        <span className="min-w-0 truncate">{session?.user?.name || 'Mi cuenta'}</span>
+        <UserRound className="ml-auto h-4 w-4 flex-shrink-0 text-fg-subtle" />
+        </Link>
+        <Link
+        href="/settings"
+        onClick={onClose}
             className={cn(
               'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
               isActive('/settings')

@@ -37,15 +37,27 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
 
     {user && (
     <div className="flex items-center gap-3">
+    {user.avatar ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+    src={user.avatar}
+    alt="Foto de perfil"
+    className="h-8 w-8 rounded-full object-cover ring-1 ring-line"
+    />
+    ) : (
+    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
+    {(user.name || 'U').trim().charAt(0).toUpperCase()}
+    </span>
+    )}
     <span className="text-sm text-fg-muted">{user.name}</span>
-          <Badge
-            variant={user.role === 'ADMIN' ? 'default' : 'secondary'}
-            className="uppercase"
-          >
-            {user.role === 'ADMIN' ? 'Admin' : user.role === 'HELPER' ? 'Ayudante' : 'Cajero'}
-          </Badge>
-        </div>
-      )}
+    <Badge
+    variant={user.role === 'ADMIN' ? 'default' : 'secondary'}
+    className="uppercase"
+    >
+    {user.role === 'ADMIN' ? 'Admin' : user.role === 'HELPER' ? 'Ayudante' : 'Cajero'}
+    </Badge>
+    </div>
+    )}
     </header>
   );
 }

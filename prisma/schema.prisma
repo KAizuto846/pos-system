@@ -26,9 +26,14 @@ model User {
   // Preferencia de tema del usuario: "light" | "dark". Se aplica al iniciar
   // sesión (SSR en el layout) y se cambia desde el dashboard.
   theme String @default("light")
+ // Foto de perfil (base64, máx ~600KB tras redimensionar). La sube
+ // el propio usuario desde "Mi cuenta".
+ avatar String?
 
   accounts Account[]
   sessions Session[]
+  calendarEventsCreated CalendarEvent[] @relation("calendarEventsCreated")
+  calendarEventsAssigned CalendarEvent[] @relation("calendarEventsAssigned")
   sales Sale[]
   cashEntries CashEntry[]
   fixedExpenses FixedExpense[]
@@ -93,22 +98,29 @@ model Department {
 }
 
 model Supplier {
-  id                   Int       @id @default(autoincrement())
-  name                 String
-  contact              String    @default("")
-  phone                String    @default("")
-  email                String    @default("")
-  address              String    @default("")
-  active               Boolean   @default(true)
-  recoveryEmail        String?   @map("recovery_email")
+ id Int @id @default(autoincrement())
+ name String
+ contact String @default("")
+ phone String @default("")
+ email String @default("")
+ address String @default("")
+ active Boolean @default(true)
+ // Frecuencia de visita/pedido para el calendario:
+ // "none" | "days" (cada N días) | "dates" (fechas del mes, ej "1,15") | "unsure" (no definitivo)
+ frequencyType String @default("none") @map("frequency_type")
+ frequencyDays Int? @map("frequency_days")
+ frequencyDates String? @map("frequency_dates")
+ frequencyNote String? @map("frequency_note")
+ recoveryEmail String? @map("recovery_email")
   passwordResetToken   String?   @unique @map("password_reset_token")
   passwordResetExpires DateTime? @map("password_reset_expires")
   createdAt            DateTime  @default(now()) @map("created_at")
   updatedAt            DateTime  @updatedAt @map("updated_at")
 
-  products       Product[]
-  productLines   ProductLine[]
+  products Product[]
+  productLines ProductLine[]
   supplierOrders SupplierOrder[]
+  calendarEvents CalendarEvent[]
 
   @@index([name])
   @@map("suppliers")
@@ -616,4 +628,31 @@ model Notification {
   @@index([productId])
   @@index([createdAt])
   @@map("notifications")
-}
+  }
+
+  // Eventos del calendario compartido: tareas y recordatorios de un usuario
+  // hacia otro. Visibles para todos los usuarios del negocio.
+  model CalendarEvent {
+  id Int @id @default(autoincrement())
+  title String
+  description String @default("")
+  // Fecha/hora del evento (día clave en el calendario)
+  date DateTime
+  // "task" (tarea con responsable) | "reminder" (recordatorio)
+  type String @default("reminder")
+  createdById Int @map("created_by_id")
+  assignedToId Int? @map("assigned_to_id")
+  done Boolean @default(false)
+  // Vinculación opcional con proveedor (eventos generados por su frecuencia)
+  supplierId Int? @map("supplier_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  createdBy User @relation("calendarEventsCreated", fields: [createdById], references: [id], onDelete: Cascade)
+  assignedTo User? @relation("calendarEventsAssigned", fields: [assignedToId], references: [id], onDelete: SetNull)
+  supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+
+  @@index([date])
+  @@index([assignedToId])
+  @@map("calendar_events")
+  }

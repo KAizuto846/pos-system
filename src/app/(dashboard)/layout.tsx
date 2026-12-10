@@ -37,11 +37,16 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       isCashier &&
       (pathname.startsWith('/users') || pathname.startsWith('/importar') || pathname.startsWith('/taxes') || pathname.startsWith('/sync') || pathname.startsWith('/reports') || pathname.startsWith('/admin'))
       ) {
-        router.push('/');
-        return;
+      router.push('/');
+      return;
+      }
+      // Catálogo (proveedores, departamentos, métodos de pago): solo ADMIN
+      if (isCashier && (pathname.startsWith('/suppliers') || pathname.startsWith('/departments') || pathname.startsWith('/payment-methods'))) {
+      router.push('/');
+      return;
       }
       if (isHelper && (pathname.startsWith('/products') || pathname.startsWith('/orders'))) {
-        router.push('/');
+      router.push('/');
       }
     }
   }, [status, router, session, pathname]);

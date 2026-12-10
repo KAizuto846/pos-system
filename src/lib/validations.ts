@@ -58,12 +58,18 @@ export const productSchema = z.object({
 });
 
 export const supplierSchema = z.object({
-  name: z.string().min(1, "Nombre requerido"),
-  contact: z.string().default(""),
-  phone: z.string().default(""),
-  email: z.string().email("Email inválido").optional().or(z.literal("")),
-  address: z.string().default(""),
-  active: z.boolean().default(true),
+ name: z.string().min(1, "Nombre requerido"),
+ contact: z.string().default(""),
+ phone: z.string().default(""),
+ email: z.string().email("Email inválido").optional().or(z.literal("")),
+ address: z.string().default(""),
+ active: z.boolean().default(true),
+ // Frecuencia de visita/pedido (para el calendario):
+ // "none" | "days" (cada N días) | "dates" (fechas del mes) | "unsure" (no definitivo)
+ frequencyType: z.enum(["none", "days", "dates", "unsure"]).default("none"),
+ frequencyDays: z.number().int().min(1).max(365).nullable().optional(),
+ frequencyDates: z.string().nullable().optional(), // ej "1,15" (días del mes)
+ frequencyNote: z.string().nullable().optional(),
 });
 
 export const departmentSchema = z.object({

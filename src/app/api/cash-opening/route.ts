@@ -33,17 +33,19 @@ export async function GET() {
       return Response.json({ error: "No autorizado" }, { status: 401 });
     }
 
-    const [user, hours, [enabledRow, wordRow]] = await Promise.all([
+    const [user, hours, escapeRows] = await Promise.all([
     prisma.user.findUnique({
     where: { id: userId },
     select: { lastCashOpening: true },
     }),
     getRequiredHours(),
-    prisma.$transaction([
-    prisma.appSetting.findUnique({ where: { key: "cashEscapeEnabled" } }),
-    prisma.appSetting.findUnique({ where: { key: "cashEscapeKeyword" } }),
-    ]),
+    prisma.appSetting.findMany({
+    where: { key: { in: ["cashEscapeEnabled", "cashEscapeKeyword"] } },
+    select: { key: true, value: true },
+    }),
     ]);
+    const enabledRow = escapeRows.find((r) => r.key === "cashEscapeEnabled");
+    const wordRow = escapeRows.find((r) => r.key === "cashEscapeKeyword");
 
     if (!user) {
     return Response.json({ error: "Usuario no encontrado" }, { status: 401 });

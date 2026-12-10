@@ -44,14 +44,18 @@ export async function POST(request: Request) {
     const data = parsed.data;
 
     const supplier = await prisma.supplier.create({
-      data: {
-        name: data.name,
-        contact: data.contact,
-        phone: data.phone,
-        email: data.email ?? "",
-        address: data.address,
-        active: data.active,
-      },
+    data: {
+    name: data.name,
+    contact: data.contact,
+    phone: data.phone,
+    email: data.email ?? "",
+    address: data.address,
+    active: data.active,
+    frequencyType: data.frequencyType ?? "none",
+    frequencyDays: data.frequencyDays ?? null,
+    frequencyDates: data.frequencyDates ?? null,
+    frequencyNote: data.frequencyNote ?? null,
+    },
     });
 
     broadcast("supplier:change", { id: supplier.id });
