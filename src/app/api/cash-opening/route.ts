@@ -33,27 +33,38 @@ export async function GET() {
       return Response.json({ error: "No autorizado" }, { status: 401 });
     }
 
-    const [user, hours] = await Promise.all([
-      prisma.user.findUnique({
-        where: { id: userId },
-        select: { lastCashOpening: true },
-      }),
-      getRequiredHours(),
+    const [user, hours, [enabledRow, wordRow]] = await Promise.all([
+    prisma.user.findUnique({
+    where: { id: userId },
+    select: { lastCashOpening: true },
+    }),
+    getRequiredHours(),
+    prisma.$transaction([
+    prisma.appSetting.findUnique({ where: { key: "cashEscapeEnabled" } }),
+    prisma.appSetting.findUnique({ where: { key: "cashEscapeKeyword" } }),
+    ]),
     ]);
 
     if (!user) {
-      return Response.json({ error: "Usuario no encontrado" }, { status: 401 });
+    return Response.json({ error: "Usuario no encontrado" }, { status: 401 });
     }
 
     const elapsedMs = user.lastCashOpening
-      ? Date.now() - user.lastCashOpening.getTime()
-      : Number.POSITIVE_INFINITY;
+    ? Date.now() - user.lastCashOpening.getTime()
+    : Number.POSITIVE_INFINITY;
     const required = !user.lastCashOpening || elapsedMs >= hours * 3600 * 1000;
+    const escapeEnabled = enabledRow?.value === "true";
 
     return Response.json({
-      required,
-      hours,
-      lastCashOpening: user.lastCashOpening ? user.lastCashOpening.toISOString() : null,
+    required,
+    hours,
+    lastCashOpening: user.lastCashOpening ? user.lastCashOpening.toISOString() : null,
+    // Escape en la MISMA respuesta: sin segunda consulta ni carrera, el botón
+    // "Tengo una palabra clave" está disponible desde el primer render.
+    escape: {
+    enabled: escapeEnabled,
+    keyword: escapeEnabled ? wordRow?.value ?? "" : "",
+    },
     });
   } catch (e) {
     console.error("Error GET /api/cash-opening:", e);

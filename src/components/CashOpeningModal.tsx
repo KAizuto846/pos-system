@@ -31,7 +31,8 @@ export default function CashOpeningModal({
  const [error, setError] = useState("");
  const [saving, setSaving] = useState(false);
 
- // Escape por palabra clave
+ // Escape por palabra clave (viene en la MISMA respuesta de /api/cash-opening:
+ // sin segunda consulta, el botón está disponible desde el primer render)
  const [escapeEnabled, setEscapeEnabled] = useState(false);
  const [escapeKeyword, setEscapeKeyword] = useState("");
  const [showEscape, setShowEscape] = useState(false);
@@ -59,8 +60,14 @@ export default function CashOpeningModal({
  required?: boolean;
  hours?: number;
  lastCashOpening?: string | null;
+ escape?: { enabled?: boolean; keyword?: string };
  };
  setHours(typeof data.hours === "number" ? data.hours : null);
+ // El escape viene en la misma respuesta: disponible desde el primer render
+ if (typeof data.escape?.enabled === "boolean") {
+ setEscapeEnabled(data.escape.enabled);
+ setEscapeKeyword(typeof data.escape.keyword === "string" ? data.escape.keyword : "");
+ }
  applyRequired(Boolean(data.required));
  } catch (e) {
  console.error("No se pudo consultar la apertura de caja:", e);
@@ -68,20 +75,6 @@ export default function CashOpeningModal({
  setChecking(false);
  }
  }, [applyRequired]);
-
- // Consultar si el escape está disponible (solo si el modal va a bloquear)
- useEffect(() => {
- if (!open) return;
- fetch("/api/cash-escape", { cache: "no-store" })
- .then((res) => (res.ok ? res.json() : null))
- .then((data) => {
- if (data && typeof data.enabled === "boolean") {
- setEscapeEnabled(data.enabled);
- setEscapeKeyword(typeof data.keyword === "string" ? data.keyword : "");
- }
- })
- .catch(() => {});
- }, [open]);
 
  useEffect(() => {
  void check();
