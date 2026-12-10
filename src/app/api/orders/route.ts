@@ -5,6 +5,7 @@ import { orderSchema } from "@/lib/validations";
 import { logChange } from "@/lib/sync-engine";
 import { getDeviceId } from "@/lib/sync-utils";
 import { logAudit, getClientIp } from "@/lib/audit";
+import { sendOrderEmail } from "@/lib/order-email";
 import type { Prisma } from "@prisma/client";
 
 function positiveInt(value: string | null, fallback: number) {
@@ -191,10 +192,45 @@ export async function POST(request: Request) {
     });
 
     for (const r of order.remainderUpdates) {
-      void logChange(getDeviceId(), "UPDATE", "product", r.productId, {
-        boxRemainder: r.boxRemainder,
-      });
+    void logChange(getDeviceId(), "UPDATE", "product", r.productId, {
+    boxRemainder: r.boxRemainder,
+    });
     }
+
+    // Registro automático por correo: nota de pedido con imagen (PNG) y CSV.
+    // No bloquea la respuesta del pedido — si falla el correo, el pedido ya
+    // está creado y el error queda en el log/auditoría.
+    const orderEmailData = {
+    orderId: order.newOrder.id,
+    supplierName: order.newOrder.supplier?.name || `Proveedor #${data.supplierId}`,
+    createdAt: order.newOrder.createdAt,
+    createdBy: session.user.name,
+    notes: data.notes,
+    items: order.newOrder.items.map((i) => ({
+    productName: i.product?.name || i.productName,
+    productBarcode: i.product?.barcode || i.productBarcode || null,
+    quantity: i.quantity,
+    isBox: i.isBox,
+    unitsPerBox: i.unitsPerBox,
+    costPrice: i.costPrice,
+    })),
+    };
+    void (async () => {
+    const emailResult = await sendOrderEmail(orderEmailData);
+    await logAudit({
+    userId: parseInt(session.user.id, 10),
+    userName: session.user.name,
+    userRole: session.user.role,
+    action: emailResult.ok ? "create" : "update",
+    entity: "order",
+    entityId: order.newOrder.id,
+    description: emailResult.ok
+    ? `Correo de registro del pedido #${order.newOrder.id} enviado`
+    : `No se pudo enviar el correo del pedido #${order.newOrder.id}: ${emailResult.error}`,
+    details: emailResult,
+    ip: getClientIp(request),
+    });
+    })();
 
     void logChange(getDeviceId(), "CREATE", "order", order.newOrder.id, {
       id: order.newOrder.id,
@@ -241,15 +277,28 @@ export async function POST(request: Request) {
     });
 
     // Guardar el rango de fechas/horas usado para que el siguiente pedido a este
-    // proveedor continúe donde terminó el anterior (el "hasta" de este pedido
-    // pasa a ser el "desde" del próximo).
-    if (data.range && (data.range.dateFrom || data.range.dateTo || data.range.timeFrom || data.range.timeTo)) {
-      const key = `lastOrderRange_${data.supplierId}`;
-      await prisma.appSetting.upsert({
-        where: { key },
-        create: { key, value: JSON.stringify(data.range) },
-        update: { value: JSON.stringify(data.range) },
-      });
+    // proveedor continúe donde terminó el anterior.
+    // El "hasta" es el INSTANTE EXACTO de este POST según el servidor (no el
+    // del formulario, que puede llevar minutos abierto: usarlo dejaría fuera
+    // las ventas de esa ventana). El siguiente pedido prellena su "desde" con
+    // este instante +1s → continuidad exacta, sin huecos ni dobles conteos.
+    if (data.range && (data.range.dateFrom || data.range.timeFrom)) {
+    const nowIso = new Date();
+    const rangeToSave = {
+    fromISO: new Date(`${data.range.dateFrom}T${(data.range.timeFrom || "00:00")}:00`).toISOString(),
+    toISO: nowIso.toISOString(),
+    // keys antiguas por compatibilidad con versiones previas
+    dateFrom: data.range.dateFrom,
+    timeFrom: data.range.timeFrom,
+    dateTo: nowIso.toISOString().slice(0, 10),
+    timeTo: nowIso.toISOString().slice(11, 19),
+    };
+    const key = `lastOrderRange_${data.supplierId}`;
+    await prisma.appSetting.upsert({
+    where: { key },
+    create: { key, value: JSON.stringify(rangeToSave) },
+    update: { value: JSON.stringify(rangeToSave) },
+    });
     }
 
     return Response.json(order.newOrder, { status: 201 });

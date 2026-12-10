@@ -224,6 +224,10 @@ function unitsOf(p: { soldByBox?: boolean; unitsPerBox?: number | null }, qty: n
 function todayStr() { return new Date().toISOString().slice(0, 10); }
 function weekAgoStr() { const d = new Date(); d.setDate(d.getDate() - 7); return d.toISOString().slice(0, 10); }
 function nowTimeStr() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+// Hora con segundos (para continuidad exacta de rangos de pedidos)
+function nowTimeStrSec() { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`; }
+// Fecha local (no UTC) en formato YYYY-MM-DD
+function localDateStr(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 
 // ─── Component ───
 export default function OrdersPage() {
@@ -276,6 +280,8 @@ export default function OrdersPage() {
   const [formNotes, setFormNotes] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+ // true cuando el usuario edita el "hasta" a mano (dejar de refrescarlo)
+ const [untilDirty, setUntilDirty] = useState(false);
   useEffect(() => {
     setDateFrom(weekAgoStr());
     setDateTo(todayStr());
@@ -363,7 +369,7 @@ export default function OrdersPage() {
 
   const resetForm = () => {
     setFormSupplierId(''); setFormNotes(''); setDateFrom(weekAgoStr());
-    setDateTo(todayStr()); setTimeFrom('06:00'); setTimeTo(nowTimeStr());
+    setDateTo(todayStr()); setTimeFrom('06:00'); setTimeTo(nowTimeStrSec()); setUntilDirty(false);
     setSoldProducts([]); setQuantities({}); setHiddenRows(new Set());
     setSalesInfo(null); setFormError(''); setExtraColumns([]); setPendingItems(null);
     setManualColumns({}); setCustomColumnName('');
@@ -384,15 +390,27 @@ export default function OrdersPage() {
       if (!res.ok) return;
       const data = await res.json();
       const r = data?.range;
-      if (r?.dateTo && r?.timeTo) {
-        setDateFrom(r.dateTo);
-        setTimeFrom(r.timeTo);
-        setDateTo(todayStr());
-        setTimeTo(nowTimeStr());
-        const f = `${r.dateTo} ${r.timeTo}`;
-        setLastRangeNote(`El último pedido a este proveedor terminó el ${f}. El nuevo pedido empieza desde ahí.`);
-      }
-    } catch { /* Sin conexión: se mantienen las fechas actuales */ }
+      if (r?.toISO) {
+ // Rango nuevo (instante exacto del POST anterior): el "desde" es ese
+ // instante +1 segundo — continuidad exacta, sin huecos ni dobles.
+ const prevEnd = new Date(r.toISO);
+ prevEnd.setSeconds(prevEnd.getSeconds() + 1);
+ setDateFrom(localDateStr(prevEnd));
+ setTimeFrom(`${String(prevEnd.getHours()).padStart(2,'0')}:${String(prevEnd.getMinutes()).padStart(2,'0')}:${String(prevEnd.getSeconds()).padStart(2,'0')}`);
+ setDateTo(localDateStr());
+ setTimeTo(nowTimeStrSec());
+ const f = prevEnd.toLocaleString('es-MX');
+ setLastRangeNote(`El último pedido a este proveedor terminó el ${f}. El nuevo pedido empieza desde ahí (+1 segundo).`);
+ } else if (r?.dateTo && r?.timeTo) {
+ // Compatibilidad: rango viejo sin instante exacto
+ setDateFrom(r.dateTo);
+ setTimeFrom(r.timeTo);
+ setDateTo(todayStr());
+ setTimeTo(nowTimeStr());
+ const f = `${r.dateTo} ${r.timeTo}`;
+ setLastRangeNote(`El último pedido a este proveedor terminó el ${f}. El nuevo pedido empieza desde ahí.`);
+ }
+   } catch { /* Sin conexión: se mantienen las fechas actuales */ }
   };
 
   // ── Calculate sales ──
@@ -400,7 +418,13 @@ export default function OrdersPage() {
     if (!formSupplierId) { setFormError('Selecciona un proveedor primero'); return; }
     setFormError(''); setCalculating(true); setSoldProducts([]); setQuantities({}); setHiddenRows(new Set()); setPendingItems(null);
     try {
-      const params = new URLSearchParams({ supplierId: formSupplierId, dateFrom, dateTo, timeFrom, timeTo });
+      // El "hasta" automático es SIEMPRE el instante del cálculo: si el
+ // formulario lleva abierto un rato, usar la hora precargada dejaría
+ // fuera las ventas más recientes. Solo se respeta si el usuario editó
+ // el campo manualmente.
+ let effDateTo = dateTo, effTimeTo = timeTo;
+ if (!untilDirty) { effDateTo = localDateStr(); effTimeTo = nowTimeStrSec(); setDateTo(effDateTo); setTimeTo(effTimeTo); }
+ const params = new URLSearchParams({ supplierId: formSupplierId, dateFrom, dateTo: effDateTo, timeFrom, timeTo: effTimeTo });
       const res = await fetch(`/api/orders/sales-summary?${params}`);
       const data = await res.json();
       if (!res.ok) { setFormError(data.error || 'Error'); return; }
@@ -1486,7 +1510,7 @@ export default function OrdersPage() {
                   </div>
                   <div className="space-y-2">
                     <Label className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5 text-fg-muted" />Hasta fecha</Label>
-                    <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} />
+                    <Input type="date" value={dateTo} onChange={e => { setDateTo(e.target.value); setUntilDirty(true); }} />
                   </div>
                   <div className="space-y-2">
                     <Label className="flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-fg-muted" />Desde hora</Label>
@@ -1494,7 +1518,7 @@ export default function OrdersPage() {
                   </div>
                   <div className="space-y-2">
                     <Label className="flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-fg-muted" />Hasta hora</Label>
-                    <Input type="time" value={timeTo} onChange={e => setTimeTo(e.target.value)} />
+                    <Input type="time" step={1} value={timeTo} onChange={e => { setTimeTo(e.target.value); setUntilDirty(true); }} />
                   </div>
                 </div>
 

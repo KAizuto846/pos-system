@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { getEmailReportConfig, saveEmailReportConfig, isDue } from "@/lib/email-reports";
 import { sendShiftReportEmail } from "@/lib/shift-report-email";
+import { getOrderEmailTo, saveOrderEmailTo } from "@/lib/order-email";
 import { logAudit, getClientIp } from "@/lib/audit";
 
 // GET: configuración actual (sin la contraseña en claro)
@@ -11,11 +12,13 @@ export async function GET() {
  return Response.json({ error: "Solo el administrador" }, { status: 403 });
  }
  const cfg = await getEmailReportConfig();
+ const orderEmailTo = await getOrderEmailTo();
  return Response.json({
  ...cfg,
  smtpPass: cfg.smtpPass ? "••••••••" : "",
  hasPassword: Boolean(cfg.smtpPass),
  dueNow: isDue(cfg),
+ orderEmailTo,
  });
  } catch (error) {
  console.error("email-reports GET error:", error);
@@ -46,6 +49,7 @@ export async function PUT(request: Request) {
  if (body.periodDays !== undefined) patch.periodDays = Math.min(90, Math.max(1, parseInt(body.periodDays) || 1));
 
  await saveEmailReportConfig(patch);
+ if (body.orderEmailTo !== undefined) await saveOrderEmailTo(String(body.orderEmailTo).trim());
 
  await logAudit({
  userId: Number(session.user.id),

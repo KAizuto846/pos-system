@@ -30,6 +30,7 @@ interface EmailCfg {
  lastSent: string | null;
  hasPassword: boolean;
  dueNow: boolean;
+ orderEmailTo: string;
 }
 
 const WEEKDAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -152,6 +153,18 @@ export function EmailReportSection() {
  onBlur={() => cfg.to !== cfg.to && save({ to: cfg.to })}
  />
  <p className="text-[11px] text-fg-subtle">Varios correos separados por coma</p>
+ </div>
+ <div className="space-y-1.5">
+ <Label htmlFor="order-email-to">Correo para pedidos (registro automático)</Label>
+ <Input
+ id="order-email-to"
+ type="email"
+ placeholder="pedidos@tunegocio.com"
+ value={cfg.orderEmailTo}
+ onChange={(e) => setCfg({ ...cfg, orderEmailTo: e.target.value })}
+ onBlur={() => save({ orderEmailTo: cfg.orderEmailTo })}
+ />
+ <p className="text-[11px] text-fg-subtle">Cada pedido se envía aquí con imagen y CSV adjuntos</p>
  </div>
  <div className="space-y-1.5">
  <Label htmlFor="email-period">Periodo que cubre el reporte</Label>
