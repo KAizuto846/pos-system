@@ -55,58 +55,54 @@ export async function saveBackupConfig(cfg: BackupConfig): Promise<BackupConfig>
   return merged;
 }
 
-// Exporta todas las tablas de la base a un objeto plano.
-async function dumpAllData(): Promise<Record<string, unknown[]>> {
-  const [users, departments, suppliers, paymentMethods, products, batches, customers,
-    productLines, sales, saleItems, supplierOrders, supplierOrderItems, cashEntries,
-    refunds, shiftReports, taxRules, taxLogs, wishlistItems, deliveryNotices,
-    piecesLog, stockAlerts] = await Promise.all([
-    prisma.user.findMany({ select: { id: true, username: true, name: true, role: true, active: true, createdAt: true } }),
-    prisma.department.findMany(),
-    prisma.supplier.findMany(),
-    prisma.paymentMethod.findMany(),
-    prisma.product.findMany(),
-    prisma.productBatch.findMany(),
-    prisma.customer.findMany(),
-    prisma.productLine.findMany(),
-    prisma.sale.findMany(),
-    prisma.saleItem.findMany(),
-    prisma.supplierOrder.findMany(),
-    prisma.supplierOrderItem.findMany(),
-    prisma.cashEntry.findMany(),
-    prisma.refund.findMany(),
-    prisma.shiftReport.findMany(),
-    prisma.taxRule.findMany(),
-    prisma.taxLog.findMany(),
-    prisma.customerWishlistItem.findMany(),
-    prisma.deliveryNotice.findMany(),
-    prisma.piecesLog.findMany(),
-    prisma.stockAlert.findMany(),
-  ]);
+// Exporta TODAS las tablas de la base a un objeto plano.
+// Genérico vía reflect sobre el cliente Prisma: cubre automáticamente los
+// modelos existentes y cualquier modelo nuevo (antes se listaban a mano y
+// el respaldo se quedaba viejo — faltaban gastos fijos, auditoría, etc.).
+// Orden determinista: primero tablas de referencia, luego las que dependen.
 
-  return {
-    users,
-    departments,
-    suppliers,
-    paymentMethods,
-    products,
-    batches,
-    customers,
-    productLines,
-    sales,
-    saleItems,
-    supplierOrders,
-    supplierOrderItems,
-    cashEntries,
-    refunds,
-    shiftReports,
-    taxRules,
-    taxLogs,
-    wishlistItems,
-    deliveryNotices,
-    piecesLog,
-    stockAlerts,
-  };
+// Orden que respeta las llaves foráneas: referencias primero (user,
+// department, supplier, paymentMethod, taxRule), luego productos, órdenes,
+// ventas y por último logs/sesiones. Obligatorio para restaurar sin
+// desactivar foreign keys (en SQLite el PRAGMA no aplica dentro de la tx).
+const DUMP_ORDER = [
+ "user", "department", "supplier", "paymentMethod", "taxRule", "customer",
+ "product", "productLine", "productBatch", "supplierOrder",
+ "supplierOrderItem", "sale", "saleItem", "fixedExpense", "cashEntry",
+ "refund", "shiftReport", "taxLog", "customerWishlistItem",
+ "deliveryNotice", "piecesLog", "stockAlert", "auditLog", "notification",
+ "account", "session", "verificationToken", "appSetting",
+];
+
+// Tablas que NO se respaldan: solo ruido transitorio de sincronización.
+const SKIP_MODELS = new Set(["syncLog"]);
+
+async function dumpAllData(): Promise<Record<string, unknown[]>> {
+ const client = prisma as unknown as Record<string, { findMany: () => Promise<unknown[]> }>;
+ const data: Record<string, unknown[]> = {};
+
+ for (const model of DUMP_ORDER) {
+ if (SKIP_MODELS.has(model)) continue;
+ const delegate = client[model];
+ if (!delegate || typeof delegate.findMany !== "function") continue;
+ data[model] = await delegate.findMany();
+ }
+
+ // Modelos nuevos no listados en DUMP_ORDER: respaldarlos también.
+ const known = new Set(Object.keys(data).concat(Array.from(SKIP_MODELS)));
+ for (const [key, delegate] of Object.entries(client)) {
+ if (known.has(key)) continue;
+ if (!delegate || typeof delegate !== "object" || typeof delegate.findMany !== "function") continue;
+ if (key.startsWith("_") || key === "$" || typeof key !== "string") continue;
+ try {
+ const rows = await delegate.findMany();
+ if (Array.isArray(rows)) data[key] = rows;
+ } catch {
+ // delegados internos que no son modelos: ignorar
+ }
+ }
+
+ return data;
 }
 
 // Borra los archivos de respaldo más antiguos que retentionDays.
@@ -201,17 +197,133 @@ export function shouldRunBackup(config: BackupConfig, now = Date.now()): boolean
 
 // Lista los archivos de respaldo existentes.
 export function listBackupFiles(folder?: string): Array<{ name: string; size: number; mtime: string }> {
-  const dir = folder || defaultFolder();
-  try {
-    return fs
-      .readdirSync(dir)
-      .filter((f) => f.startsWith("backup-") && f.endsWith(".json"))
-      .map((f) => {
-        const stat = fs.statSync(path.join(dir, f));
-        return { name: f, size: stat.size, mtime: stat.mtime.toISOString() };
-      })
-      .sort((a, b) => b.mtime.localeCompare(a.mtime));
-  } catch {
-    return [];
-  }
+ const dir = folder || defaultFolder();
+ try {
+ return fs
+ .readdirSync(dir)
+ .filter((f) => f.startsWith("backup-") && f.endsWith(".json"))
+ .map((f) => {
+ const stat = fs.statSync(path.join(dir, f));
+ return { name: f, size: stat.size, mtime: stat.mtime.toISOString() };
+ })
+ .sort((a, b) => b.mtime.localeCompare(a.mtime));
+ } catch {
+ return [];
+ }
+}
+
+// ─── Restauración ──────────────────────────────────────────────
+// Borra TODOS los datos actuales y restaura desde un archivo de respaldo.
+// Con foreign_keys desactivadas el orden de inserción no importa. Todo en
+// una transacción: si algo falla, la base queda como estaba.
+
+interface BackupPayload {
+ app?: string;
+ backupVersion?: string;
+ createdAt?: string;
+ data?: Record<string, unknown[]>;
+}
+
+export async function restoreFromBackup(
+ filePath: string
+): Promise<{ ok: boolean; restored?: Record<string, number>; error?: string }> {
+ try {
+ if (!fs.existsSync(filePath)) return { ok: false, error: "Archivo no encontrado" };
+
+ const raw = fs.readFileSync(filePath, "utf8");
+ let payload: BackupPayload;
+ try {
+ payload = JSON.parse(raw);
+ } catch {
+ return { ok: false, error: "El archivo no es un respaldo válido (JSON corrupto)" };
+ }
+ if (payload?.app !== "pos-system" || !payload.data) {
+ return { ok: false, error: "El archivo no es un respaldo de este sistema" };
+ }
+
+ const data = payload.data;
+
+ // Config que se CONSERVA (no se restaura): la de correo y la de respaldos
+ // — restaurarlas apuntaría a un SMTP/carpeta del pasado.
+ const PRESERVE_SETTINGS = /^email_report\.|^backupConfig$/;
+
+ // Fechas: Prisma acepta ISO strings en createMany, pero por seguridad se
+ // convierten los campos *_at / *At conocidos a Date.
+ const reviveDates = (rows: unknown[]): unknown[] =>
+ (rows as Record<string, unknown>[]).map((row) => {
+ const out: Record<string, unknown> = { ...row };
+ for (const [k, v] of Object.entries(out)) {
+ if (typeof v === "string" && /^20\d{2}-\d{2}-\d{2}T[\d:.]+Z?$/.test(v)) {
+ const d = new Date(v);
+ if (!isNaN(d.getTime())) out[k] = d;
+ }
+ }
+ return out;
+ });
+
+ const result: Record<string, number> = {};
+
+ await prisma.$transaction(
+ async (tx) => {
+ // El orden de borrado (reverso) e inserción (directo) respeta las
+ // llaves foráneas — el PRAGMA foreign_keys es no-op dentro de una tx.
+ // Borrar TODO en orden inverso de dependencias.
+ // appSetting: solo las claves que SÍ se restauran (se conservan las de
+ // correo/respaldos para no romper la config actual).
+ for (const model of [...DUMP_ORDER].reverse()) {
+ if (SKIP_MODELS.has(model)) continue;
+ const delegate = (tx as unknown as Record<string, { deleteMany: (a?: unknown) => Promise<unknown> }>)[model];
+ if (!delegate || typeof delegate.deleteMany !== "function") continue;
+ if (model === "appSetting") {
+ await delegate.deleteMany({ where: { key: { not: { in: ["backupConfig"] } }, NOT: [{ key: { startsWith: "email_report." } }] } });
+ } else {
+ await delegate.deleteMany({});
+ }
+ }
+
+ // Insertar en orden de dependencias
+ for (const model of DUMP_ORDER) {
+ if (SKIP_MODELS.has(model)) continue;
+ let rows = data[model];
+ if (!Array.isArray(rows) || rows.length === 0) continue;
+ if (model === "appSetting") {
+ rows = rows.filter((s) => {
+ const key = (s as { key?: string }).key || "";
+ return !PRESERVE_SETTINGS.test(key);
+ });
+ }
+ result[model] = await insertRowsInTx(tx, model, reviveDates(rows));
+ }
+
+ },
+ { timeout: 120000 }
+ );
+
+ // backupConfig y email_report.* sobrevivieron: se preservaron en el delete.
+ const counts = Object.fromEntries(Object.entries(result).filter(([, n]) => n > 0));
+ return { ok: true, restored: counts };
+ } catch (e) {
+ const error = e instanceof Error ? e.message : "Error desconocido al restaurar";
+ console.error("[backup] restore error:", error);
+ return { ok: false, error };
+ }
+}
+
+// createMany sobre un cliente de transacción.
+async function insertRowsInTx(
+ tx: unknown,
+ model: string,
+ rows: unknown[]
+): Promise<number> {
+ if (rows.length === 0) return 0;
+ const delegate = (tx as unknown as Record<string, { createMany: (a: unknown) => Promise<{ count: number }> }>)[model];
+ if (!delegate || typeof delegate.createMany !== "function") return 0;
+ let inserted = 0;
+ const BATCH = 200;
+ for (let i = 0; i < rows.length; i += BATCH) {
+ const chunk = rows.slice(i, i + BATCH);
+ const res = await delegate.createMany({ data: chunk });
+ inserted += res.count;
+ }
+ return inserted;
 }

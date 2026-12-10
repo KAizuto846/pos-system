@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Upload, FileSpreadsheet, Database, Check, AlertCircle, Loader2, ArrowLeft, Table2, Settings2, Play, Download, Trash2, Archive, Clock, FolderOpen } from 'lucide-react';
+import { Upload, FileSpreadsheet, Database, Check, AlertCircle, Loader2, ArrowLeft, Table2, Settings2, Play, Download, Trash2, Archive, ArchiveRestore, Clock, FolderOpen, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -156,8 +156,44 @@ export function ImportSection() {
   }, []);
 
   useEffect(() => {
-    queueMicrotask(() => { loadBackupState(); });
+  queueMicrotask(() => { loadBackupState(); });
   }, [loadBackupState]);
+
+  // ── Restauración de respaldos ──
+  const [restoreFile, setRestoreFile] = useState<string | null>(null);
+  const [restoreConfirmText, setRestoreConfirmText] = useState('');
+  const [restoreRunning, setRestoreRunning] = useState(false);
+
+  const openRestoreConfirm = (name: string) => {
+  setRestoreFile(name);
+  setRestoreConfirmText('');
+  };
+
+  const handleRestore = useCallback(async () => {
+  if (!restoreFile) return;
+  setRestoreRunning(true);
+  try {
+  const res = await fetch('/api/backup', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ action: 'restore', file: restoreFile, confirm: restoreConfirmText }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Error al restaurar');
+  const counts = data.restored ? Object.entries(data.restored).map(([k, v]) => `${k}: ${v}`).join(', ') : '';
+  toast.success(`Base de datos restaurada desde ${restoreFile}`);
+  if (counts) console.log('Restaurado:', counts);
+  setRestoreFile(null);
+  setRestoreConfirmText('');
+  loadBackupState();
+  // Recargar la página: la sesión/config pueden haber cambiado con los datos restaurados
+  setTimeout(() => window.location.reload(), 1200);
+  } catch (err) {
+  toast.error(err instanceof Error ? err.message : 'Error al restaurar');
+  } finally {
+  setRestoreRunning(false);
+  }
+  }, [restoreFile, restoreConfirmText, loadBackupState]);
 
   const handleRunBackup = useCallback(async () => {
     setBackupRunning(true);
@@ -521,30 +557,81 @@ export function ImportSection() {
               </p>
             ) : (
               <div className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
-                {backupFiles.map((f) => (
-                  <div key={f.name} className="flex items-center justify-between rounded-md border border-line bg-surface/40 px-3 py-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-fg">{f.name}</p>
-                      <p className="text-[11px] text-fg-subtle">
-                        {formatBytes(f.size)} · {new Date(f.mtime).toLocaleString('es-MX')}
-                      </p>
-                    </div>
-                    <a
-                      href={`/api/backup?download=${encodeURIComponent(f.name)}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-md border border-line-strong text-fg-muted transition-colors hover:bg-line hover:text-fg"
-                      title="Descargar respaldo"
-                    >
-                      <Download className="h-4 w-4" />
-                    </a>
-                  </div>
-                ))}
+              {backupFiles.map((f) => (
+              <div key={f.name} className="flex items-center justify-between rounded-md border border-line bg-surface/40 px-3 py-2">
+              <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-fg">{f.name}</p>
+              <p className="text-[11px] text-fg-subtle">
+              {formatBytes(f.size)} · {new Date(f.mtime).toLocaleString('es-MX')}
+              </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+              <button
+              onClick={() => openRestoreConfirm(f.name)}
+              className="flex h-8 items-center gap-1 rounded-md border border-danger-300 px-2 text-xs font-medium text-danger-600 transition-colors hover:bg-danger-50"
+              title="Restaurar la base de datos desde este respaldo (borra los datos actuales)"
+              >
+              <ArchiveRestore className="h-4 w-4" /> Restaurar
+              </button>
+              <a
+              href={`/api/backup?download=${encodeURIComponent(f.name)}`}
+              className="flex h-8 w-8 items-center justify-center rounded-md border border-line-strong text-fg-muted transition-colors hover:bg-line hover:text-fg"
+              title="Descargar respaldo"
+              >
+              <Download className="h-4 w-4" />
+              </a>
+              </div>
+              </div>
+              ))}
               </div>
             )}
           </div>
-        </CardContent>
-      </Card>
+          </CardContent>
 
-      {!importResult ? (
+          {/* Diálogo de restauración */}
+          <Dialog open={restoreFile !== null} onOpenChange={(o) => { if (!o) { setRestoreFile(null); setRestoreConfirmText(''); } }}>
+          <DialogContent className="border-danger-300 bg-surface-2 text-fg sm:max-w-md">
+          <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-danger-600">
+          <TriangleAlert className="h-5 w-5" /> Restaurar base de datos
+          </DialogTitle>
+          <DialogDescription className="text-fg-muted">
+          Se <span className="font-semibold text-danger-600">borrarán TODOS los datos actuales</span> (productos,
+          ventas, clientes, usuarios, configuración…) y se reemplazarán por el contenido del respaldo
+          <span className="font-medium text-fg"> {restoreFile}</span>.
+          </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+          <Label htmlFor="restore-confirm" className="text-xs text-fg-muted">
+          Escribe <span className="font-bold text-danger-600">RESTAURAR</span> para habilitar el botón
+          </Label>
+          <Input
+          id="restore-confirm"
+          value={restoreConfirmText}
+          onChange={(e) => setRestoreConfirmText(e.target.value)}
+          placeholder="RESTAURAR"
+          className="border-line-strong bg-surface text-fg"
+          autoComplete="off"
+          />
+          </div>
+          <DialogFooter>
+          <Button variant="outline" onClick={() => { setRestoreFile(null); setRestoreConfirmText(''); }} className="border-line-strong">
+          Cancelar
+          </Button>
+          <Button
+          onClick={handleRestore}
+          disabled={restoreConfirmText !== 'RESTAURAR' || restoreRunning}
+          className="bg-danger-600 text-white hover:bg-danger-500"
+          >
+          {restoreRunning ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ArchiveRestore className="mr-2 h-4 w-4" />}
+          {restoreRunning ? 'Restaurando…' : 'Restaurar todo'}
+          </Button>
+          </DialogFooter>
+          </DialogContent>
+          </Dialog>
+          </Card>
+
+          {!importResult ? (
         <>
           {/* Step 1: File Upload */}
           <Card className="border-line bg-surface-2/50">
