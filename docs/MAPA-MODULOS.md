@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-12 — Reconciliación genérica del esquema (v0.9.7)
+- **Por qué**: la reparación de 0.9.6 cubría una lista fija de columnas. Una base creada con `db push` en versiones viejas puede tener tablas con columnas faltantes que ninguna migración agrega (`CREATE TABLE IF NOT EXISTS` no altera tablas existentes), y cualquier consulta a esa tabla falla con P2022.
+- **Ahora**: al arrancar se compara **todo** el esquema del cliente Prisma (DMMF, 31 modelos) contra la base: cada columna escalar faltante en una tabla existente se agrega con su tipo y default (`TEXT`, `INTEGER`, `REAL`, `DATETIME`, `CURRENT_TIMESTAMP`, literales). Solo agrega; nunca borra ni cambia datos.
+- **Verificado**: BD a la que se le quitó `cash_entries.description` → el arranque la repone (`Reparando cash_entries.description (TEXT)`) y termina con «esquema completo».
+
 ### 2026-12-12 — Reparación de esquema al arrancar y error de venta con detalle (v0.9.6)
 - **Fallo propio en `init-db`**: una migración se registraba como aplicada **aunque alguna sentencia fallara**. Si el `ALTER TABLE ADD COLUMN` fallaba una vez (bloqueo, antivirus, disco), la columna no se agregaba nunca más y el cobro seguía fallando con P2022 tras actualizar. Ahora solo se registra si todo corrió bien y queda pendiente para el siguiente arranque.
 - **Reparación explícita**: en cada arranque se verifica la lista de columnas críticas (`users.theme`, `sale_items.unit_cost`, `sales.tax_amount/tax_percentage`, `shift_reports.total_tax/opening_amount/cash_delivered/cash_left`, `tax_rules.sort_order`, `suppliers.frequency_anchor_date`) y la tabla `fixed_expenses`; si falta algo se agrega ahí mismo, sin tocar datos.

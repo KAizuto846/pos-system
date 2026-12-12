@@ -197,29 +197,77 @@ async function initDB(dbUrl) {
     // Verificación final: las columnas que usa la app deben existir. Si alguna
     // falta (por un arranque anterior que falló o registró de más), se repara
     // aquí mismo: es aditivo y no toca datos.
-    const repairs = [
-      ["users", "theme", `ALTER TABLE "users" ADD COLUMN "theme" TEXT NOT NULL DEFAULT 'light'`],
-      ["users", "avatar", `ALTER TABLE "users" ADD COLUMN "avatar" TEXT`],
-      ["sale_items", "unit_cost", `ALTER TABLE "sale_items" ADD COLUMN "unit_cost" REAL NOT NULL DEFAULT 0`],
-      ["sales", "tax_amount", `ALTER TABLE "sales" ADD COLUMN "tax_amount" REAL NOT NULL DEFAULT 0`],
-      ["sales", "tax_percentage", `ALTER TABLE "sales" ADD COLUMN "tax_percentage" REAL NOT NULL DEFAULT 0`],
-      ["shift_reports", "total_tax", `ALTER TABLE "shift_reports" ADD COLUMN "total_tax" REAL NOT NULL DEFAULT 0`],
-      ["shift_reports", "opening_amount", `ALTER TABLE "shift_reports" ADD COLUMN "opening_amount" REAL NOT NULL DEFAULT 0`],
-      ["shift_reports", "cash_delivered", `ALTER TABLE "shift_reports" ADD COLUMN "cash_delivered" REAL`],
-      ["shift_reports", "cash_left", `ALTER TABLE "shift_reports" ADD COLUMN "cash_left" REAL`],
-      ["tax_rules", "sort_order", `ALTER TABLE "tax_rules" ADD COLUMN "sort_order" INTEGER NOT NULL DEFAULT 0`],
-      ["suppliers", "frequency_anchor_date", `ALTER TABLE "suppliers" ADD COLUMN "frequency_anchor_date" DATETIME`],
-    ];
-    for (const [table, column, ddl] of repairs) {
-      if (!(await tableExists(table))) continue;
-      const cols = await columnsOf(table);
-      if (cols.has(column)) continue;
-      console.log(`[init-db] Reparando columna faltante ${table}.${column}`);
-      await exec(ddl);
-    }
-    if (!(await tableExists("fixed_expenses"))) {
-      console.log("[init-db] Reparando tabla faltante fixed_expenses");
-      await exec(`CREATE TABLE IF NOT EXISTS "fixed_expenses" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "name" TEXT NOT NULL, "amount" REAL NOT NULL, "payment_day" INTEGER NOT NULL DEFAULT 1, "frequency" TEXT NOT NULL DEFAULT 'MONTHLY', "active" BOOLEAN NOT NULL DEFAULT true, "user_id" INTEGER NOT NULL, "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
+    // Reconciliación genérica contra el esquema real del cliente Prisma:
+    // cualquier columna escalar que falte en una tabla existente se agrega.
+    // Cubre bases creadas con `db push` en versiones viejas, a las que una
+    // migración con CREATE TABLE IF NOT EXISTS no les agrega columnas.
+    try {
+      const dmmf = require(path.join(SERVER_DIR, 'node_modules', '@prisma', 'client')).Prisma.dmmf;
+      const sqlType = (t) => {
+        switch (t) {
+          case "String": return "TEXT";
+          case "Int": case "BigInt": return "INTEGER";
+          case "Float": case "Decimal": return "REAL";
+          case "Boolean": return "BOOLEAN";
+          case "DateTime": return "DATETIME";
+          case "Json": return "TEXT";
+          case "Bytes": return "BLOB";
+          default: return "TEXT";
+        }
+      };
+      const defaultFor = (field) => {
+        const d = field.default;
+        if (d === undefined || d === null) {
+          const literal = { String: "''", Int: "0", BigInt: "0", Float: "0", Decimal: "0", Boolean: "false", Json: "'{}'" }[field.type];
+          return literal === undefined ? null : { sql: literal, required: true };
+        }
+        if (typeof d === "object") {
+          if (d.name === "now") return { sql: "CURRENT_TIMESTAMP", required: true };
+          if (d.name === "autoincrement") return null;
+          if (Array.isArray(d.args) && typeof d.args[0] === "string") {
+            return { sql: `'${d.args[0].replace(/'/g, "''")}'`, required: true };
+          }
+          if (Array.isArray(d.args) && d.args.length > 0) {
+            return { sql: String(d.args[0]), required: true };
+          }
+          return null;
+        }
+        if (typeof d === "string") return { sql: `'${d.replace(/'/g, "''")}'`, required: true };
+        if (typeof d === "number") return { sql: String(d), required: true };
+        if (typeof d === "boolean") return { sql: d ? "true" : "false", required: true };
+        return null;
+      };
+
+      let repaired = 0;
+      for (const model of dmmf.datamodel.models) {
+        const table = model.dbName || model.name;
+        if (!(await tableExists(table))) continue;
+        const cols = await columnsOf(table);
+        for (const field of model.fields) {
+          if (field.kind !== "scalar" || field.isList) continue;
+          const column = field.dbName || field.name;
+          if (cols.has(column)) continue;
+          const type = sqlType(field.type);
+          const def = defaultFor(field);
+          let ddl;
+          if (!field.isRequired) {
+            ddl = `ALTER TABLE "${table}" ADD COLUMN "${column}" ${type}`;
+          } else if (def) {
+            ddl = `ALTER TABLE "${table}" ADD COLUMN "${column}" ${type} NOT NULL DEFAULT ${def.sql}`;
+          } else {
+            // Requerida sin default (p. ej. FK): se agrega nullable para no
+            // romper filas existentes; las consultas nuevas la llenan.
+            console.log(`[init-db] AVISO: ${table}.${column} requerida sin default, se agrega nullable`);
+            ddl = `ALTER TABLE "${table}" ADD COLUMN "${column}" ${type}`;
+          }
+          console.log(`[init-db] Reparando ${table}.${column} (${type})`);
+          await exec(ddl);
+          repaired++;
+        }
+      }
+      if (repaired > 0) console.log(`[init-db] Columnas reparadas: ${repaired}`);
+    } catch (e) {
+      console.error("[init-db] No se pudo reconciliar contra el esquema:", e && e.message ? e.message : e);
     }
 
     const required = [
