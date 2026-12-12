@@ -45,6 +45,38 @@ export async function PUT(
     if (items && Array.isArray(items)) {
       await initializePrisma();
 
+      // Las cantidades recibidas SOLO se registran por /receive (que mueve
+      // stock y lotes). Si se aceptaran aquí, editar el pedido dejaría
+      // receivedQuantity adelantado y el stock nunca entraría.
+      {
+        const ids = items
+          .filter((i: { id?: unknown }) => typeof i.id === "number" && i.id > 0)
+          .map((i: { id: number }) => i.id);
+        if (ids.length > 0) {
+          const existentes = await prisma.supplierOrderItem.findMany({
+            where: { id: { in: ids } },
+            select: { id: true, receivedQuantity: true },
+          });
+          const recibidas = new Map(existentes.map((e) => [e.id, e.receivedQuantity]));
+          for (const item of items as Array<{ id?: number; receivedQuantity?: number }>) {
+            if (
+              typeof item.id === "number" &&
+              recibidas.has(item.id) &&
+              typeof item.receivedQuantity === "number" &&
+              item.receivedQuantity !== recibidas.get(item.id)
+            ) {
+              return Response.json(
+                {
+                  error:
+                    "Para registrar piezas recibidas usa «Recibir pedido» (ahí se actualiza el stock). Aquí solo se editan cantidades pedidas, costos y notas.",
+                },
+                { status: 400 }
+              );
+            }
+          }
+        }
+      }
+
       interface ItemChange {
         op: "CREATE" | "UPDATE" | "DELETE";
         id: number;

@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-12 — Precio mostrado vs cobrado y edición de pedidos (v0.9.5)
+- **POS**: la tarjeta y el carrito mostraban el precio con impuesto aunque la regla estuviera en `forced_off` o tuviera condiciones (`MIN_TOTAL ≥ 100`). En la práctica: tarjeta $12 y cobro $10. `taxedPriceFor()` ahora solo aplica reglas activas, no forzadas a off y sin condiciones dependientes del carrito.
+- **Pedidos**: `PUT /api/orders/[id]` aceptaba `receivedQuantity`, lo que dejaba la cantidad recibida adelantada **sin mover stock** (el `deltaPieces` quedaba en 0 y las piezas nunca entraban). Ahora responde 400 y remite a «Recibir pedido»; editar cantidades pedidas/costos/notas sigue funcionando.
+- **Verificado**: tarjeta del POS muestra $10.00 (igual que el cobro); PUT con `receivedQuantity` distinto → 400; PUT solo con cantidad pedida → 200.
+
 ### 2026-12-12 — Registro de usuarios cerrado (v0.9.4)
 - **Hallazgo (crítico)**: `POST /api/auth/register` era público y sin verificación. Con tal de que existiera un admin, cualquiera en la red (o por el funnel de Tailscale) podía crearse una cuenta **ADMIN** y tomar el control del POS. Verificado: con 3 admins en la BD, un POST anónimo devolvía 201 creando un ADMIN.
 - **Fix**: solo se permite crear usuarios en dos casos: (1) bootstrap, cuando todavía no existe ningún ADMIN; (2) un ADMIN con sesión activa. Cualquier otro caso → 403. El primer usuario sigue saliendo ADMIN automáticamente.

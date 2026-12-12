@@ -324,10 +324,17 @@ export default function PosPage() {
     const t = setInterval(load, 30000);
     return () => { alive = false; clearInterval(t); };
   }, []);
+ const parseTaxConditionsPreview = (raw?: string) => { try { const parsed = raw ? JSON.parse(raw) : []; return Array.isArray(parsed) ? parsed : []; } catch { return []; } };
  const taxedPriceFor = (base: number): number => {
  let price = base;
  for (const rule of taxRules) {
+ // Solo reglas que de verdad se van a cobrar: activas, no forzadas a off y
+ // sin condiciones que dependan del carrito (MIN_TOTAL, PAYMENT, HOUR_RANGE…).
+ // Antes se mostraba el precio con impuesto aunque la regla estuviera
+ // desactivada, y la tarjeta decía $12 mientras el cobro era de $10.
  if (!rule.active || rule.percentage <= 0) continue;
+ if (rule.status === "forced_off") continue;
+ if (parseTaxConditionsPreview(rule.taxConditions).length > 0) continue;
  let matches = true;
  // Sin contexto de producto aquí solo se aplica el alcance general;
  // el total del carrito (taxPreview) sí valida alcance por producto.
@@ -337,7 +344,6 @@ export default function PosPage() {
  }
  return price;
  };
- const parseTaxConditionsPreview = (raw?: string) => { try { const parsed = raw ? JSON.parse(raw) : []; return Array.isArray(parsed) ? parsed : []; } catch { return []; } };
  const taxPreview = cart.reduce((acc, item) => {
  const product = products.find((prod) => prod.id === item.productId);
  const base = product?.price ?? item.price;
