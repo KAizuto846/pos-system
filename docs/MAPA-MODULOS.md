@@ -295,6 +295,12 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-12 — Reparación de esquema al arrancar y error de venta con detalle (v0.9.6)
+- **Fallo propio en `init-db`**: una migración se registraba como aplicada **aunque alguna sentencia fallara**. Si el `ALTER TABLE ADD COLUMN` fallaba una vez (bloqueo, antivirus, disco), la columna no se agregaba nunca más y el cobro seguía fallando con P2022 tras actualizar. Ahora solo se registra si todo corrió bien y queda pendiente para el siguiente arranque.
+- **Reparación explícita**: en cada arranque se verifica la lista de columnas críticas (`users.theme`, `sale_items.unit_cost`, `sales.tax_amount/tax_percentage`, `shift_reports.total_tax/opening_amount/cash_delivered/cash_left`, `tax_rules.sort_order`, `suppliers.frequency_anchor_date`) y la tabla `fixed_expenses`; si falta algo se agrega ahí mismo, sin tocar datos.
+- **Mensajes de error**: `/api/sales` devuelve `detail` con la causa técnica y el POS lo muestra en el toast (`Error al crear venta (The column … does not exist)`), para diagnosticar sin abrir el log.
+- **Verificado**: BD a la que se le quitaron `users.theme` y `sale_items.unit_cost` → el arranque las repara y reporta «esquema completo».
+
 ### 2026-12-12 — Precio mostrado vs cobrado y edición de pedidos (v0.9.5)
 - **POS**: la tarjeta y el carrito mostraban el precio con impuesto aunque la regla estuviera en `forced_off` o tuviera condiciones (`MIN_TOTAL ≥ 100`). En la práctica: tarjeta $12 y cobro $10. `taxedPriceFor()` ahora solo aplica reglas activas, no forzadas a off y sin condiciones dependientes del carrito.
 - **Pedidos**: `PUT /api/orders/[id]` aceptaba `receivedQuantity`, lo que dejaba la cantidad recibida adelantada **sin mover stock** (el `deltaPieces` quedaba en 0 y las piezas nunca entraban). Ahora responde 400 y remite a «Recibir pedido»; editar cantidades pedidas/costos/notas sigue funcionando.

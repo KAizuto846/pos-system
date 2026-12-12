@@ -130,11 +130,13 @@ async function initDB(dbUrl) {
       .sort();
 
     let appliedNow = 0;
+    let failedNow = 0;
     for (const mig of all) {
       if (applied.has(mig)) continue;
       const sqlFile = path.join(migrationDir, mig, 'migration.sql');
       if (!fs.existsSync(sqlFile)) continue;
       const sql = fs.readFileSync(sqlFile, 'utf8');
+      const failedBefore = failed;
 
       if (isFresh) {
         for (const stmt of splitStatements(sql)) await exec(stmt);
@@ -177,13 +179,49 @@ async function initDB(dbUrl) {
         }
       }
 
-      await exec(
-        `INSERT OR IGNORE INTO app_schema_migrations (name) VALUES ('${mig.replace(/'/g, "''")}')`
-      );
-      appliedNow++;
+      // Solo se registra como aplicada si TODAS sus sentencias corrieron bien.
+      // Si algo falló (bloqueo, disco lleno, columna nueva), queda pendiente
+      // para reintentarse en el siguiente arranque: antes se marcaba igual y
+      // la columna faltante no se agregaba nunca más.
+      if (failed === failedBefore) {
+        await exec(
+          `INSERT OR IGNORE INTO app_schema_migrations (name) VALUES ('${mig.replace(/'/g, "''")}')`
+        );
+        appliedNow++;
+      } else {
+        failedNow++;
+        console.error('[init-db] Migración pendiente (se reintentará):', mig);
+      }
     }
 
-    // Verificación final: las columnas que usa la app deben existir.
+    // Verificación final: las columnas que usa la app deben existir. Si alguna
+    // falta (por un arranque anterior que falló o registró de más), se repara
+    // aquí mismo: es aditivo y no toca datos.
+    const repairs = [
+      ["users", "theme", `ALTER TABLE "users" ADD COLUMN "theme" TEXT NOT NULL DEFAULT 'light'`],
+      ["users", "avatar", `ALTER TABLE "users" ADD COLUMN "avatar" TEXT`],
+      ["sale_items", "unit_cost", `ALTER TABLE "sale_items" ADD COLUMN "unit_cost" REAL NOT NULL DEFAULT 0`],
+      ["sales", "tax_amount", `ALTER TABLE "sales" ADD COLUMN "tax_amount" REAL NOT NULL DEFAULT 0`],
+      ["sales", "tax_percentage", `ALTER TABLE "sales" ADD COLUMN "tax_percentage" REAL NOT NULL DEFAULT 0`],
+      ["shift_reports", "total_tax", `ALTER TABLE "shift_reports" ADD COLUMN "total_tax" REAL NOT NULL DEFAULT 0`],
+      ["shift_reports", "opening_amount", `ALTER TABLE "shift_reports" ADD COLUMN "opening_amount" REAL NOT NULL DEFAULT 0`],
+      ["shift_reports", "cash_delivered", `ALTER TABLE "shift_reports" ADD COLUMN "cash_delivered" REAL`],
+      ["shift_reports", "cash_left", `ALTER TABLE "shift_reports" ADD COLUMN "cash_left" REAL`],
+      ["tax_rules", "sort_order", `ALTER TABLE "tax_rules" ADD COLUMN "sort_order" INTEGER NOT NULL DEFAULT 0`],
+      ["suppliers", "frequency_anchor_date", `ALTER TABLE "suppliers" ADD COLUMN "frequency_anchor_date" DATETIME`],
+    ];
+    for (const [table, column, ddl] of repairs) {
+      if (!(await tableExists(table))) continue;
+      const cols = await columnsOf(table);
+      if (cols.has(column)) continue;
+      console.log(`[init-db] Reparando columna faltante ${table}.${column}`);
+      await exec(ddl);
+    }
+    if (!(await tableExists("fixed_expenses"))) {
+      console.log("[init-db] Reparando tabla faltante fixed_expenses");
+      await exec(`CREATE TABLE IF NOT EXISTS "fixed_expenses" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, "name" TEXT NOT NULL, "amount" REAL NOT NULL, "payment_day" INTEGER NOT NULL DEFAULT 1, "frequency" TEXT NOT NULL DEFAULT 'MONTHLY', "active" BOOLEAN NOT NULL DEFAULT true, "user_id" INTEGER NOT NULL, "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
+    }
+
     const required = [
       ['suppliers', 'frequency_anchor_date'],
       ['suppliers', 'frequency_type'],

@@ -546,7 +546,8 @@ export default function PosPage() {
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({ error: 'Error al crear venta' }));
-        throw new Error(errData.error || 'Error al crear venta');
+        const detail = typeof errData.detail === 'string' && errData.detail.trim() ? ` (${errData.detail})` : '';
+        throw new Error((errData.error || 'Error al crear venta') + detail);
       }
 
       const sale: SaleTicket = await res.json();

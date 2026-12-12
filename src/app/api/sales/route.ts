@@ -571,6 +571,6 @@ export async function POST(request: Request) {
       return Response.json({ error: message }, { status: 400 });
     }
 
-    return Response.json({ error: "Error al crear venta" }, { status: 500 });
+    return Response.json({ error: "Error al crear venta", detail: message }, { status: 500 });
   }
 }
