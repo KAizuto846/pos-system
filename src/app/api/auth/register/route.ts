@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { hash } from "bcrypt-ts";
 import { prisma } from "@/lib/db";
+import { auth } from "@/lib/auth";
 import { registerSchema } from "@/lib/validations";
 
 export async function GET() {
@@ -36,6 +37,21 @@ export async function POST(request: NextRequest) {
     const adminCount = await prisma.user.count({
       where: { role: "ADMIN" },
     });
+
+    // Solo dos casos permiten crear usuarios:
+    //  1) bootstrap: todavía no existe ningún ADMIN (setup inicial).
+    //  2) un ADMIN con sesión crea la cuenta.
+    // Cualquier otro caso se rechaza: el endpoint es público y antes permitía
+    // que cualquiera en la red se creara un ADMIN.
+    if (adminCount > 0) {
+      const session = await auth();
+      if (session?.user?.role !== "ADMIN") {
+        return NextResponse.json(
+          { error: "No autorizado. Solo un administrador puede crear usuarios." },
+          { status: 403 }
+        );
+      }
+    }
 
     // If no admin exists, force ADMIN role for the first user
     const effectiveRole =

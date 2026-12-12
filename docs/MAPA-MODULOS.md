@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-12 — Registro de usuarios cerrado (v0.9.4)
+- **Hallazgo (crítico)**: `POST /api/auth/register` era público y sin verificación. Con tal de que existiera un admin, cualquiera en la red (o por el funnel de Tailscale) podía crearse una cuenta **ADMIN** y tomar el control del POS. Verificado: con 3 admins en la BD, un POST anónimo devolvía 201 creando un ADMIN.
+- **Fix**: solo se permite crear usuarios en dos casos: (1) bootstrap, cuando todavía no existe ningún ADMIN; (2) un ADMIN con sesión activa. Cualquier otro caso → 403. El primer usuario sigue saliendo ADMIN automáticamente.
+- **Verificado**: BD vacía → 201 (primer admin) → login 302; anónimo con admins existentes → 403; admin con sesión crea cajero → 201 y el cajero entra (302).
+
 ### 2026-12-12 — Login roto en instalaciones nuevas: drift de esquema (v0.9.3)
 - **Síntoma**: en un equipo recién instalado, `/api/auth/register` devolvía 500 y el login siempre fallaba con «Usuario o contraseña incorrectos». Registro en `server.log`: `The column main.users.theme does not exist` (P2022).
 - **Causa**: las migraciones no reproducían `schema.prisma` — faltaban `users.theme`, `sale_items.unit_cost`, `shift_reports.opening_amount/cash_delivered/cash_left` y la tabla `fixed_expenses`. Prisma fallaba en **cualquier** consulta a `users` (login, registro, sesión).
