@@ -295,6 +295,13 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-12 — Login roto en instalaciones nuevas: drift de esquema (v0.9.3)
+- **Síntoma**: en un equipo recién instalado, `/api/auth/register` devolvía 500 y el login siempre fallaba con «Usuario o contraseña incorrectos». Registro en `server.log`: `The column main.users.theme does not exist` (P2022).
+- **Causa**: las migraciones no reproducían `schema.prisma` — faltaban `users.theme`, `sale_items.unit_cost`, `shift_reports.opening_amount/cash_delivered/cash_left` y la tabla `fixed_expenses`. Prisma fallaba en **cualquier** consulta a `users` (login, registro, sesión).
+- **Además**: `20261208120000_tax_duration_conditions/migration.sql` tenía comentarios `//` (no válidos en SQLite) que rompían `prisma migrate deploy` y el shadow database.
+- **Fix**: migración `20261212223000_schema_drift_fixed_expenses_theme` (aditiva, sin tocar datos) + comentarios `//` → `--`. Nuevo `scripts/check-schema-drift.sh` (`prisma migrate diff` con `--exit-code`) para detectar drift antes de publicar.
+- **Verificado**: BD nueva por `init-db` (27 migraciones, 0 errores) y por `prisma migrate deploy` (33 tablas) → registro del primer ADMIN y login E2E OK (dashboard 200, `/api/products` 200); BD existente sin `theme` → el arranque la restaura conservando usuarios; drift check en verde.
+
 ### 2026-12-12 — Instalador: inicialización de BD segura + login en equipos existentes (v0.9.2)
 - **Causa raíz**: `electron/init-db.js` partía el SQL por `;` y descartaba la primera sentencia de cada migración cuando llevaba un comentario `--`/`//` encima (por eso faltaban `users`, `sales.tax_amount`, `suppliers.frequency_anchor_date`). Además insertaba en `_prisma_migrations` con columnas de Prisma (`migration_name NOT NULL`) → el INSERT fallaba y **reintentaba todas las migraciones en cada arranque**, incluidas las históricas con `DROP TABLE` (products, sales, tax_rules, supplier_orders…).
 - **Fix**: registro propio `app_schema_migrations`; comentarios se eliminan **antes** de partir sentencias; BD existente entra en modo reconciliación (solo `ADD COLUMN` faltante, `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `UPDATE`), nunca `DROP`/`DELETE`/`RENAME`; verificación final de columnas críticas; `main.js` ya no arranca el servidor con la BD a medias (diálogo + `server.log`).

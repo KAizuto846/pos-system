@@ -26,6 +26,9 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
+      - name: Check schema drift (migraciones vs schema.prisma)
+        run: bash scripts/check-schema-drift.sh
+
       - name: Build Next.js application
         run: npm run build
         env:
