@@ -295,6 +295,12 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-12 — Instalador: inicialización de BD segura + login en equipos existentes (v0.9.2)
+- **Causa raíz**: `electron/init-db.js` partía el SQL por `;` y descartaba la primera sentencia de cada migración cuando llevaba un comentario `--`/`//` encima (por eso faltaban `users`, `sales.tax_amount`, `suppliers.frequency_anchor_date`). Además insertaba en `_prisma_migrations` con columnas de Prisma (`migration_name NOT NULL`) → el INSERT fallaba y **reintentaba todas las migraciones en cada arranque**, incluidas las históricas con `DROP TABLE` (products, sales, tax_rules, supplier_orders…).
+- **Fix**: registro propio `app_schema_migrations`; comentarios se eliminan **antes** de partir sentencias; BD existente entra en modo reconciliación (solo `ADD COLUMN` faltante, `CREATE TABLE IF NOT EXISTS`, `CREATE INDEX IF NOT EXISTS`, `UPDATE`), nunca `DROP`/`DELETE`/`RENAME`; verificación final de columnas críticas; `main.js` ya no arranca el servidor con la BD a medias (diálogo + `server.log`).
+- **Instalador limpio**: `postbuild` (`scripts/clean-standalone-db.js`) borra `*.db*`, `dist-electron/` y `backups/` del standalone; `next.config.ts` los excluye del tracing. El .exe publicado no contiene ninguna base de datos.
+- **Verificado**: BD nueva (32 tablas), BD v0.9.0 sin historial (conserva el usuario y agrega columnas), BD con historial tipo Prisma (sin reaplicar DROP), segunda ejecución idempotente (0 migraciones); login E2E contra el servidor standalone sobre la BD migrada (`/api/auth/session` OK, `/api/suppliers` 200, `/api/supplier-visits` 200).
+
 ### 2026-12-12 — Frecuencia de proveedores: fecha de inicio y ajustes por visita (v0.9.1)
 - **Fecha de inicio**: `Supplier.frequencyAnchorDate` (migración `20261210150000_supplier_frequency_anchor_overrides`). Con ancla, la recurrencia "cada N días" **no se proyecta hacia atrás**: antes de esa fecha el proveedor no aparece. Sin ancla se conserva el cálculo legacy (2026-01-01) para no mover visitas ya vistas.
 - **Ajustes puntuales**: modelo `SupplierVisitOverride` (`kind`: `moved` | `cancelled` | `extra`) + `src/lib/supplier-visits.ts` (`baseOccurrences`, `applyOverrides`). La frecuencia base nunca se modifica: mover una visita la reubica, cancelarla deja la huella tachada en su día, y ambas se pueden restaurar.

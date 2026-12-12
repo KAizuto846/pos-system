@@ -447,7 +447,19 @@ async function startServer() {
 
   // Ensure DB exists and schema is up to date
   console.log('[db] Running prisma migrate deploy...');
-  await runPrismaMigrate();
+  const dbOk = await runPrismaMigrate();
+  if (!dbOk) {
+    console.error('[db] La base de datos no se pudo preparar. Revisa', LOG_PATH);
+    dialog.showErrorBox(
+      'Base de datos',
+      'No se pudo preparar la base de datos de este equipo.\n\n' +
+        'Tus datos NO se borraron. Revisa el archivo:\n' + LOG_PATH +
+        '\n\nSi el problema sigue, cierra la app y vuelve a abrirla; si persiste, ' +
+        'restaura un respaldo desde Configuración o copia pos.db del equipo que sí funciona.'
+    );
+    app.quit();
+    return;
+  }
 
   const env = getServerEnv();
   const port = config.serverPort || 3000;

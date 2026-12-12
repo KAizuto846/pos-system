@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
  images: {
  remotePatterns: [],
  },
+ // Nunca empaquetar bases de datos locales dentro del standalone/instalador:
+ // cada equipo usa %APPDATA%/POS System/pos.db (o el archivo indicado).
+ outputFileTracingExcludes: {
+ "*": ["prisma/**/*.db", "prisma/**/*.db-wal", "prisma/**/*.db-shm", "backups/**"],
+ },
 };
 
 export default nextConfig;
