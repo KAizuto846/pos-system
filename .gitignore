@@ -26,3 +26,6 @@ tsconfig.tsbuildinfo
 *.ts.net.key
 
 propuestas-pos/
+
+# Respaldos locales de la BD (no versionar)
+backups/

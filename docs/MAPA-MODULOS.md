@@ -39,9 +39,11 @@
 - **Influye en**: POS (descuento por tier, cliente en el ticket).
 
 ### 1.5 Proveedores (`/suppliers` → `suppliers/page.tsx`)
-- **Qué hace**: CRUD de proveedores (+ productos por proveedor).
-- **APIs**: `/api/suppliers`, `/api/suppliers/[id]`, `/api/suppliers/[id]/products`.
-- **Influye en**: Pedidos (el pedido pertenece a un proveedor), Impuestos (regla por proveedor opcional).
+- **Qué hace**: CRUD de proveedores (+ productos por proveedor) y **frecuencia de visita** para el calendario: `Cada X días` (con **fecha de inicio**/ancla configurable), `Fechas fijas del mes` (ej. 1,15) o `No definitivo`. El formulario muestra las **próximas visitas** calculadas para verificar el patrón antes de guardar.
+- **Ajustes por visita**: adelantar/atrasar/cancelar una visita concreta se guarda como excepción (`SupplierVisitOverride`) sin alterar la recurrencia base; se gestionan desde `/calendar`.
+- **APIs**: `/api/suppliers`, `/api/suppliers/[id]`, `/api/suppliers/[id]/products`, `/api/supplier-visits` (excepciones).
+- **Lógica**: `src/lib/supplier-visits.ts` (ancla + expansión + aplicación de excepciones; fechas en UTC para no saltar de día).
+- **Influye en**: Calendario (días de visita), Pedidos (el pedido pertenece a un proveedor), Impuestos (regla por proveedor opcional).
 
 ### 1.6 Departamentos (`/departments` → `departments/page.tsx`)
 - **Qué hace**: CRUD de departamentos/clasificación de productos.
@@ -67,9 +69,9 @@
 - **APIs**: `/api/users`, `/api/users/[id]`.
 - **Influye en**: todo (roles filtran sidebar y rutas).
 
-### 1.11 Impuestos — solo ADMIN (`/taxes` → `taxes/page.tsx`, 366 líneas)
-- **Qué hace**: regla única: recargo % por horario (hora ≥ `applyTime`) sobre precio público, redondeo hacia arriba. Aplica/elimina en bloque (`/api/tax/action`), configura (`/api/tax/config`), consulta estado (`/api/tax/status`). Log en `TaxLog`.
-- **Influye en**: POS (precio final con recargo).
+### 1.11 Impuestos — solo ADMIN (`/taxes` → `taxes/page.tsx`)
+- **Qué hace**: **multi-impuesto**: N reglas independientes (ordenadas por `sort_order`), cada una con nombre, %, horario, alcance por producto (ALL/SUPPLIER/DEPARTMENT/MIN_PRICE) y condiciones propias (MIN_TOTAL, PAYMENT, HOUR_RANGE, DEPARTMENT, SUPPLIER). Una venta acumula todas las que cumplan (secuencial, ceil por paso); `POST /api/sales` devuelve `taxesApplied` por regla y persiste el total en `Sale.taxAmount`; el corte de turno (`ShiftReport.totalTax`) lo suma. Configura/guarda en lote (`PUT /api/tax/config` con `rules[]`, `DELETE ?id=`), acciones manuales por regla (`/api/tax/action` con `ruleId`), estado (`/api/tax/status` → `rules[]` + campos legacy de la primera activa). Log en `TaxLog`.
+- **Influye en**: POS (preview y ticket detallan cada impuesto), cortes de turno y correo (columna Impuestos).
 
 ### 1.12 Auditoría — solo ADMIN (`/audit` → `audit/page.tsx`, 487 líneas)
 - **Qué hace**: visor de `AuditLog` (quién hizo qué y cuándo). Retención 1 año (`src/lib/audit.ts`).
@@ -276,7 +278,7 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 | El flujo de cobro del POS | `pos/page.tsx` (checkout) + `/api/sales/route.ts` |
 | Cómo se calcula stock | `src/lib/stock.ts` + `/api/products/[id]/stock` |
 | La pieza/caja de un producto | `src/lib/pieces.ts` + `/api/products/[id]/route.ts` |
-| Impuesto por horario | `src/lib/tax-rule.ts` + `/api/tax/*` |
+| Impuestos (multi-regla) | `src/lib/tax-rule.ts` + `/api/tax/*` + `taxes/page.tsx` (tarjetas colapsables) |
 | La puerta de caja (horas, textos) | `CashOpeningModal.tsx` + `/api/cash-opening/route.ts` + **UI de horas en `/admin`** |
 | Cortes de turno | `src/lib/shift.ts` + `/api/shift-reports/route.ts` + botón en `Sidebar.tsx` |
 | Sync LAN | `src/lib/sync-engine.ts` + `lan-sync.ts` + `electron/main.js` |
@@ -292,6 +294,21 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 ## 12. Bitácora de rediseño (regla del proyecto: TODO cambio visual se registra aquí)
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
+
+### 2026-12-12 — Frecuencia de proveedores: fecha de inicio y ajustes por visita (v0.9.1)
+- **Fecha de inicio**: `Supplier.frequencyAnchorDate` (migración `20261210150000_supplier_frequency_anchor_overrides`). Con ancla, la recurrencia "cada N días" **no se proyecta hacia atrás**: antes de esa fecha el proveedor no aparece. Sin ancla se conserva el cálculo legacy (2026-01-01) para no mover visitas ya vistas.
+- **Ajustes puntuales**: modelo `SupplierVisitOverride` (`kind`: `moved` | `cancelled` | `extra`) + `src/lib/supplier-visits.ts` (`baseOccurrences`, `applyOverrides`). La frecuencia base nunca se modifica: mover una visita la reubica, cancelarla deja la huella tachada en su día, y ambas se pueden restaurar.
+- **API**: `GET/POST/DELETE /api/supplier-visits` (rango por `originalDate` **o** `newDate`, validación de fechas `YYYY-MM-DD`, auditoría `entity: supplierVisit`, broadcast SSE `supplier:change`).
+- **UI Proveedores**: campo "Primera visita (día en que empieza)" + chips con las próximas 5 visitas; la tabla muestra "Cada 15 días · desde 12/12/2026".
+- **UI Calendario**: panel del día con `−1 día`, `+1 día`, `Mover a…` (diálogo con selector de fecha), `Cancelar`, `Restaurar`. Estados visuales: movida/extra en azul, cancelada en rojo y tachada, movida fuera del mes en gris.
+- **Verificado**: `tsc --noEmit` limpio; API con curl (mover 27→29, cancelar 11/01, restaurar); UI con Playwright (ancla 12/12 + 15 días → 12/12, 27/12, 11/01; mover a 13, restaurar, cancelar y restaurar). Datos de prueba eliminados y proveedor devuelto a `Sin frecuencia`.
+
+### 2026-12-10 — Multi-impuesto: tarjetas por regla + corte con total de impuestos
+- **Impuestos multi-regla**: migración `20261210120000_multi_tax_rules` (`sort_order`). `tax-rule.ts`: `getTaxRules()` (ordenadas, último revert por regla), `computeTaxStates()` (legacy + `rules[]`), `parseTaxConditions()`. `POST /api/sales`: evalúa cada regla (horario + condiciones + alcance) en orden y encadena el precio; `taxesApplied[]` en la respuesta/ticket/ticket de texto. POS: preview por producto con alcance+condiciones (banner lista cada impuesto activo y el total de la venta).
+- **APIs**: `PUT /api/tax/config` acepta `{rules:[...]}` (crear/actualizar) o una regla suelta (compat); `DELETE /api/tax/config?id=` elimina una regla; `POST /api/tax/action` acepta `ruleId` (sin él, la primera). `GET /api/tax/config` devuelve `rules[]` + `affected` por regla.
+- **Interfaz `/taxes`**: tarjetas colapsables por impuesto con resumen en lenguaje natural (“desde las 10:00 · todos los productos · venta ≥ $100”), chips de alcance, constructor de condiciones legible (“Solo si… Total de la venta $ … o más”), switch de habilitación, acciones manuales por tarjeta, “Agregar impuesto” y “Guardar todos”. Validación previa con mensajes claros.
+- **Corte de turno**: el modal de cierre y Reportes muestran “Impuestos cobrados” (ya existía `totalTax`); el correo CSV/PNG/HTML también. Verificado: venta $390 con +15% y +10% → $494 (impuestos $59+$45); preview de turno `totalTax=104`. Datos de prueba limpiados; regla real restaurada (15% desde 10:00, MIN_TOTAL 100).
+- **Lección**: tras tocar `tax-rule.ts` hay que reiniciar el dev server (Turbopack sirve el Prisma/rutas viejos → 500 fantasma `Unknown argument sortOrder`).
 
 ### 2026-12-08 — Bloque 2: escape de caja, finanzas hero, impuestos configurables, admin unificada — commit `09ce62f1`
 - **Escape de caja**: `/api/cash-escape` (solo ADMIN; AppSetting `cashEscapeEnabled`/`cashEscapeKeyword`; valida 3–40 chars sin espacios; auditoría). Modal muestra "Tengo una palabra clave" → campo password → desbloquea sin registrar. Admin: tarjeta con Switch + campo editable.

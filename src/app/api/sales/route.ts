@@ -137,6 +137,7 @@ export async function POST(request: Request) {
     let taxBase = 0;
     let taxAmount = 0;
     let taxPercentage = 0;
+ let taxesApplied: { ruleId: number; name: string; percentage: number; amount: number }[] = [];
 
     // Cobros realizados sin stock suficiente: se permite la venta pero se
     // registra cada producto que no tenia existencia para notificarlo.
@@ -259,116 +260,105 @@ export async function POST(request: Request) {
       // MIN_TOTAL (total >= monto), PAYMENT (método), HOUR_RANGE (ventana extra),
       // DEPARTMENT/SUPPLIER (algún ítem del dpto/proveedor). Si alguna no se
       // cumple, el impuesto no se cobra en esta venta.
-      const { getTaxRule, applyTaxToPrice, taxMatchesScope, isTaxActive } = await import("@/lib/tax-rule");
-      const taxRule = await getTaxRule();
+      const { getTaxRules, applyTaxToPrice, taxMatchesScope, isTaxActive, parseTaxConditions } = await import("@/lib/tax-rule");
+ const taxRules = await getTaxRules();
 
-      // Precalcular lo que las condiciones necesitan del carrito
-      const dataTotalBeforeDiscount = data.items.reduce(
-      (s: number, i: { price: number; quantity: number }) => s + i.price * i.quantity, 0
-      );
-      let conditionsMet = true;
-      if (taxRule && taxRule.taxConditions && taxRule.taxConditions !== "[]") {
-      try {
-      const conds = JSON.parse(taxRule.taxConditions) as { type: string; value: string }[];
-      if (Array.isArray(conds)) {
-      for (const c of conds) {
-      if (!c || typeof c.type !== "string") continue;
-      if (c.type === "MIN_TOTAL") {
-      if (!(dataTotalBeforeDiscount >= (Number(c.value) || 0))) { conditionsMet = false; break; }
-      } else if (c.type === "PAYMENT") {
-      if (String(data.paymentMethodId) !== String(c.value)) { conditionsMet = false; break; }
-      } else if (c.type === "HOUR_RANGE") {
-      const [fromH, toH] = String(c.value).split("-");
-      if (fromH && toH && /^\d{2}:\d{2}$/.test(fromH) && /^\d{2}:\d{2}$/.test(toH)) {
-      const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
-      const f = parseInt(fromH.slice(0, 2), 10) * 60 + parseInt(fromH.slice(3), 10);
-      const t = parseInt(toH.slice(0, 2), 10) * 60 + parseInt(toH.slice(3), 10);
-      const inRange = f <= t ? nowMin >= f && nowMin < t : nowMin >= f || nowMin < t;
-      if (!inRange) { conditionsMet = false; break; }
-      }
-      } else if (c.type === "DEPARTMENT" || c.type === "SUPPLIER") {
-      // Se valida abajo cuando ya tenemos los productos del carrito
-      }
-      }
-      }
-      } catch {
-      // JSON inválido: no bloquear la venta por eso
-      conditionsMet = true;
-      }
-      }
+ // Precalcular lo que las condiciones necesitan del carrito. Las condiciones
+ // de venta (total, método y hora) usan los precios base del cliente.
+ const dataTotalBeforeDiscount = data.items.reduce(
+ (s: number, i: { price: number; quantity: number }) => s + i.price * i.quantity, 0
+ );
+ const saleProducts = await tx.product.findMany({
+ where: { id: { in: data.items.map((i: { productId: number }) => i.productId) } },
+ select: { id: true, supplierId: true, departmentId: true, price: true, cost: true },
+ });
+ const saleProductMap = new Map(saleProducts.map((prod) => [prod.id, prod]));
+ const productCosts: Record<number, number> = {};
+ for (const prod of saleProducts) productCosts[prod.id] = prod.cost;
 
-      const taxActive = Boolean(
-      taxRule && isTaxActive(taxRule) && taxRule.percentage > 0 && conditionsMet
-      );
-      // Costos actuales de los productos del carrito: para congelar unitCost
-      // en cada SaleItem (ganancia histórica estable).
-      const costProductIds = data.items.map((i: { productId: number }) => i.productId);
-      const costProducts = await tx.product.findMany({
-      where: { id: { in: costProductIds } },
-      select: { id: true, cost: true },
-      });
-      const productCosts: Record<number, number> = {};
-      for (const cp of costProducts) productCosts[cp.id] = cp.cost;
-      const taxedPrices: Record<number, number> = {};
-      let recomputedTotal = 0;
-      if (taxActive && taxRule) {
-        const productIds = data.items.map((i) => i.productId);
-        const products = await tx.product.findMany({
-          where: { id: { in: productIds } },
-          select: { id: true, supplierId: true, departmentId: true, price: true },
-        });
-        const productMap = new Map(products.map((p) => [p.id, p]));
-        // Condiciones DEPARTMENT/SUPPLIER: al menos un ítem del carrito pertenece
-        if (taxRule.taxConditions && taxRule.taxConditions !== "[]") {
-        try {
-        const conds = JSON.parse(taxRule.taxConditions) as { type: string; value: string }[];
-        for (const c of conds) {
-        if (!c || typeof c.type !== "string") continue;
-        if (c.type === "DEPARTMENT") {
-        const depId = Number(c.value);
-        const anyItem = data.items.some((i: { productId: number }) => productMap.get(i.productId)?.departmentId === depId);
-        if (!anyItem) { conditionsMet = false; break; }
-        } else if (c.type === "SUPPLIER") {
-        const supId = Number(c.value);
-        const anyItem = data.items.some((i: { productId: number }) => productMap.get(i.productId)?.supplierId === supId);
-        if (!anyItem) { conditionsMet = false; break; }
-        }
-        }
-        } catch {
-        // JSON inválido: no bloquear
-        }
-        }
-        taxPercentage = taxRule.percentage;
-        for (const item of data.items) {
-          const prod = productMap.get(item.productId);
-          const base = prod?.price ?? item.price;
-          const matches = prod
-            ? taxMatchesScope(taxRule, { supplierId: prod.supplierId, departmentId: prod.departmentId, price: prod.price })
-            : false;
-          const finalPrice = matches ? applyTaxToPrice(taxRule, base) : base;
-          taxedPrices[item.productId] = finalPrice;
-          taxBase += base * item.quantity;
-          recomputedTotal += finalPrice * item.quantity;
-        }
-        taxAmount = recomputedTotal - taxBase;
-        recomputedTotal -= data.discountTotal || 0;
-      }
+ taxesApplied = [];
+ taxBase = 0;
+ taxAmount = 0;
+ taxPercentage = 0;
+ const taxedPrices: Record<number, number> = {};
+ for (const item of data.items) {
+ taxedPrices[item.productId] = saleProductMap.get(item.productId)?.price ?? item.price;
+ }
 
-      // Create the sale
+ for (const rule of taxRules) {
+ if (!isTaxActive(rule) || rule.percentage <= 0) continue;
+ let conditionsMet = true;
+ for (const c of parseTaxConditions(rule.taxConditions)) {
+ if (c.type === "MIN_TOTAL") {
+ if (!(dataTotalBeforeDiscount >= (Number(c.value) || 0))) { conditionsMet = false; break; }
+ } else if (c.type === "PAYMENT") {
+ if (String(data.paymentMethodId) !== String(c.value)) { conditionsMet = false; break; }
+ } else if (c.type === "HOUR_RANGE") {
+ const [fromH, toH] = String(c.value).split("-");
+ if (fromH && toH && /^\d{2}:\d{2}$/.test(fromH) && /^\d{2}:\d{2}$/.test(toH)) {
+ const now = new Date();
+ const nowMin = now.getHours() * 60 + now.getMinutes();
+ const f = parseInt(fromH.slice(0, 2), 10) * 60 + parseInt(fromH.slice(3), 10);
+ const t = parseInt(toH.slice(0, 2), 10) * 60 + parseInt(toH.slice(3), 10);
+ const inRange = f <= t ? nowMin >= f && nowMin < t : nowMin >= f || nowMin < t;
+ if (!inRange) { conditionsMet = false; break; }
+ }
+ } else if (c.type === "DEPARTMENT") {
+ const depId = Number(c.value);
+ const anyItem = data.items.some((i: { productId: number }) => saleProductMap.get(i.productId)?.departmentId === depId);
+ if (!anyItem) { conditionsMet = false; break; }
+ } else if (c.type === "SUPPLIER") {
+ const supId = Number(c.value);
+ const anyItem = data.items.some((i: { productId: number }) => saleProductMap.get(i.productId)?.supplierId === supId);
+ if (!anyItem) { conditionsMet = false; break; }
+ }
+ }
+ if (!conditionsMet) continue;
+
+ let ruleAmount = 0;
+ const nextPrices = { ...taxedPrices };
+ for (const item of data.items) {
+ const prod = saleProductMap.get(item.productId);
+ const matches = prod ? taxMatchesScope(rule, { supplierId: prod.supplierId, departmentId: prod.departmentId, price: prod.price }) : false;
+ if (!matches) continue;
+ const currentPrice = taxedPrices[item.productId] ?? item.price;
+ const finalPrice = applyTaxToPrice(rule, currentPrice);
+ nextPrices[item.productId] = finalPrice;
+ ruleAmount += (finalPrice - currentPrice) * item.quantity;
+ }
+ if (ruleAmount > 0) {
+ Object.assign(taxedPrices, nextPrices);
+ taxesApplied.push({ ruleId: rule.id, name: rule.name || `Impuesto ${rule.id}`, percentage: rule.percentage, amount: ruleAmount });
+ taxAmount += ruleAmount;
+ }
+ }
+
+ const taxActive = taxesApplied.length > 0;
+ taxBase = data.items.reduce((sum: number, i: { price: number; quantity: number }) => sum + i.price * i.quantity, 0);
+ taxPercentage = taxesApplied.reduce((sum, t) => sum + t.percentage, 0);
+ const recomputedTotal = data.items.reduce(
+ (sum: number, i: { productId: number; quantity: number; price: number }) => sum + (taxedPrices[i.productId] ?? i.price) * i.quantity,
+ 0
+ ) - (data.discountTotal || 0);
+
+ // Create the sale
       const newSale = await tx.sale.create({
-        data: {
-          total: taxActive ? recomputedTotal : data.total,
-          discountTotal: data.discountTotal || 0,
-          cashReceived: data.cashReceived ?? null,
-          change: data.change ?? null,
-          paymentMethodId: data.paymentMethodId,
-          userId,
-          customerId: data.customerId || null,
+      data: {
+      total: taxActive ? recomputedTotal : data.total,
+      discountTotal: data.discountTotal || 0,
+      // Impuesto cobrado en esta venta (para el total de impuestos del turno)
+      taxAmount: taxActive ? taxAmount : 0,
+      taxPercentage: taxActive ? taxPercentage : 0,
+      cashReceived: data.cashReceived ?? null,
+      change: data.change ?? null,
+      paymentMethodId: data.paymentMethodId,
+      userId,
+      customerId: data.customerId || null,
           items: {
           create: data.items.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
-          price: taxActive ? taxedPrices[item.productId] : item.price,
+          price: taxActive ? (taxedPrices[item.productId] ?? item.price) : item.price,
           // Congelar el costo al momento de la venta: la ganancia histórica
           // no debe cambiar cuando se actualice Product.cost después.
           unitCost: productCosts[item.productId] ?? 0,
@@ -412,11 +402,13 @@ export async function POST(request: Request) {
       }
 
       // Auto-create cash entry for this sale
+      // OJO: amount debe ser el total REAL cobrado de la venta (newSale.total,
+      // ya con impuesto); usar data.total deja la caja corta cuando hubo recargo.
       await tx.cashEntry.create({
-        data: {
-          type: "INCOME",
-          category: "sales",
-          amount: data.total,
+      data: {
+      type: "INCOME",
+      category: "sales",
+      amount: newSale.total,
           description: `Venta #${newSale.id}`,
           saleId: newSale.id,
           paymentMethodId: data.paymentMethodId,
@@ -561,6 +553,7 @@ export async function POST(request: Request) {
         taxBase,
         taxAmount,
         taxPercentage,
+        taxesApplied,
         stockAlerts: createdStockAlerts.map((a) => ({
           id: a.id,
           productName: a.productName,

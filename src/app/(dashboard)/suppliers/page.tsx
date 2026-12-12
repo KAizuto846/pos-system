@@ -6,6 +6,7 @@
 // - "No definitivo" → solo nota libre, no genera fechas
 
 import { useState, useEffect } from 'react';
+import { baseOccurrences, addDaysKey } from '@/lib/supplier-visits';
 import { Plus, Pencil, Trash2, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,6 +52,7 @@ interface Supplier {
  frequencyDays: number | null;
  frequencyDates: string | null;
  frequencyNote: string | null;
+ frequencyAnchorDate: string | null;
 }
 
 const FREQ_LABELS: Record<string, string> = {
@@ -61,10 +63,25 @@ const FREQ_LABELS: Record<string, string> = {
 };
 
 function freqText(s: Supplier): string {
- if (s.frequencyType === 'days' && s.frequencyDays) return `Cada ${s.frequencyDays} días`;
+ if (s.frequencyType === 'days' && s.frequencyDays) {
+   const since = s.frequencyAnchorDate
+     ? ` · desde ${formatDay(s.frequencyAnchorDate)}`
+     : '';
+   return `Cada ${s.frequencyDays} días${since}`;
+ }
  if (s.frequencyType === 'dates' && s.frequencyDates) return `Días ${s.frequencyDates} de cada mes`;
  if (s.frequencyType === 'unsure') return 'No definitivo';
  return 'Sin frecuencia';
+}
+
+function formatDay(iso: string): string {
+ const [y, m, d] = iso.slice(0, 10).split('-');
+ return `${d}/${m}/${y}`;
+}
+
+function todayKey(): string {
+ const d = new Date();
+ return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 export default function SuppliersPage() {
@@ -85,6 +102,7 @@ export default function SuppliersPage() {
  const [formFreqDays, setFormFreqDays] = useState('');
  const [formFreqDates, setFormFreqDates] = useState('');
  const [formFreqNote, setFormFreqNote] = useState('');
+ const [formFreqAnchor, setFormFreqAnchor] = useState('');
  const [formError, setFormError] = useState('');
  const [formLoading, setFormLoading] = useState(false);
 
@@ -113,6 +131,7 @@ export default function SuppliersPage() {
  setFormFreqDays('');
  setFormFreqDates('');
  setFormFreqNote('');
+ setFormFreqAnchor('');
  setFormError('');
  };
 
@@ -123,6 +142,7 @@ export default function SuppliersPage() {
  frequencyDays: type === 'days' && formFreqDays ? Math.max(1, parseInt(formFreqDays, 10) || 0) : null,
  frequencyDates: type === 'dates' ? formFreqDates.trim() : null,
  frequencyNote: formFreqNote.trim() || null,
+ frequencyAnchorDate: type === 'days' ? (formFreqAnchor || null) : null,
  };
  };
 
@@ -212,6 +232,7 @@ export default function SuppliersPage() {
  setFormFreqDays(supplier.frequencyDays ? String(supplier.frequencyDays) : '');
  setFormFreqDates(supplier.frequencyDates || '');
  setFormFreqNote(supplier.frequencyNote || '');
+ setFormFreqAnchor(supplier.frequencyAnchorDate ? supplier.frequencyAnchorDate.slice(0, 10) : '');
  setEditOpen(true);
  };
 
@@ -229,7 +250,10 @@ export default function SuppliersPage() {
  </div>
  <div className="space-y-2">
  <Label>Tipo</Label>
- <Select value={formFreqType} onValueChange={setFormFreqType}>
+ <Select value={formFreqType} onValueChange={(v) => {
+   setFormFreqType(v);
+   if (v === 'days' && !formFreqAnchor) setFormFreqAnchor(todayKey());
+ }}>
  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
  <SelectContent>
  <SelectItem value="none">Sin frecuencia</SelectItem>
@@ -240,6 +264,7 @@ export default function SuppliersPage() {
  </Select>
  </div>
  {formFreqType === 'days' && (
+ <div className="space-y-3">
  <div className="space-y-2">
  <Label htmlFor="freq-days">Cada cuántos días</Label>
  <Input
@@ -252,6 +277,37 @@ export default function SuppliersPage() {
  onChange={(e) => setFormFreqDays(e.target.value)}
  placeholder="Ej. 15"
  />
+ </div>
+ <div className="space-y-2">
+ <Label htmlFor="freq-anchor">Primera visita (día en que empieza)</Label>
+ <Input
+ id="freq-anchor"
+ type="date"
+ value={formFreqAnchor}
+ onChange={(e) => setFormFreqAnchor(e.target.value)}
+ />
+ <p className="text-xs text-fg-muted">
+ Desde este día se cuentan los intervalos. Antes de esa fecha no aparece en el calendario.
+ </p>
+ </div>
+ {formFreqAnchor && formFreqDays && (
+ <div className="space-y-1">
+ <Label>Próximas visitas</Label>
+ <div className="flex flex-wrap gap-1.5">
+ {baseOccurrences(
+ { id: 0, name: '', frequencyType: 'days', frequencyDays: parseInt(formFreqDays, 10) || 0, frequencyDates: null, frequencyNote: null, frequencyAnchorDate: formFreqAnchor },
+ formFreqAnchor,
+ addDaysKey(formFreqAnchor, 400),
+ )
+ .slice(0, 5)
+ .map((v) => (
+ <span key={v.date} className="rounded-md border border-line bg-surface-2 px-2 py-1 text-xs text-fg">
+ {v.date.split('-').reverse().join('/')}
+ </span>
+ ))}
+ </div>
+ </div>
+ )}
  </div>
  )}
  {formFreqType === 'dates' && (

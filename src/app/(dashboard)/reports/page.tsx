@@ -37,6 +37,7 @@ interface ShiftReport {
   totalRefunds: number;
   refundAmount: number;
   netAmount: number;
+  totalTax?: number;
   openingAmount?: number;
   cashDelivered?: number | null;
   cashLeft?: number | null;
@@ -566,12 +567,18 @@ export default function ReportsPage() {
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
                     <p className="text-xs text-fg-muted uppercase tracking-wide">Ganancia Bruta</p>
                     <p className="text-xl font-bold text-brand mt-1">
-                      {formatCurrency(selectedReport.totalAmount - selectedReport.totalCost)}
+                    {formatCurrency(selectedReport.totalAmount - selectedReport.totalCost)}
                     </p>
-                  </div>
-                </div>
+                    </div>
+                    <div className="rounded-lg bg-surface/50 p-3 border border-line">
+                    <p className="text-xs text-fg-muted uppercase tracking-wide">Impuestos Cobrados</p>
+                    <p className="text-xl font-bold text-fg mt-1">
+                    {formatCurrency(selectedReport.totalTax || 0)}
+                    </p>
+                    </div>
+                    </div>
 
-                {/* Payment breakdown */}
+                    {/* Payment breakdown */}
                 <div className="rounded-lg bg-surface/50 p-3 border border-line">
                 <p className="text-xs text-fg-muted uppercase tracking-wide mb-3">Arqueo de Caja (efectivo)</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

@@ -70,6 +70,8 @@ export const supplierSchema = z.object({
  frequencyDays: z.number().int().min(1).max(365).nullable().optional(),
  frequencyDates: z.string().nullable().optional(), // ej "1,15" (días del mes)
  frequencyNote: z.string().nullable().optional(),
+ // Día en que arranca la frecuencia "cada X días" (YYYY-MM-DD)
+ frequencyAnchorDate: z.string().nullable().optional(),
 });
 
 export const departmentSchema = z.object({

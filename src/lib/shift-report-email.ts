@@ -21,6 +21,7 @@ interface ShiftRow {
  totalAmount: number;
  totalCost: number;
  netAmount: number;
+ totalTax: number;
  openingAmount: number;
  cashDelivered: number | null;
  cashLeft: number | null;
@@ -46,7 +47,7 @@ function parsePm(json: string): Record<string, { count: number; total: number }>
 
 function buildCsv(rows: ShiftRow[]): string {
  const header = [
- "Cajero", "Inicio", "Fin", "Ventas", "Monto total", "Costo", "Neto",
+ "Cajero", "Inicio", "Fin", "Ventas", "Monto total", "Costo", "Neto", "Impuestos",
  "Empezó con", "Entregó", "Dejó en caja", "Entregó+Dejó",
  "Métodos de pago",
  ].join(",");
@@ -62,6 +63,7 @@ function buildCsv(rows: ShiftRow[]): string {
  r.totalAmount.toFixed(2),
  r.totalCost.toFixed(2),
  r.netAmount.toFixed(2),
+ (r.totalTax || 0).toFixed(2),
  (r.openingAmount || 0).toFixed(2),
  r.cashDelivered != null ? r.cashDelivered.toFixed(2) : "",
  r.cashLeft != null ? r.cashLeft.toFixed(2) : "",
@@ -97,9 +99,10 @@ async function buildPng(rows: ShiftRow[]): Promise<Buffer> {
  { x: 290, label: "Fin" },
  { x: 445, label: "Ventas" },
  { x: 565, label: "Monto", right: true },
- { x: 665, label: "Empezó", right: true },
- { x: 775, label: "Entregó", right: true },
- { x: 885, label: "Dejó", right: true },
+ { x: 665, label: "Impuestos", right: true },
+ { x: 775, label: "Empezó", right: true },
+ { x: 885, label: "Entregó", right: true },
+ { x: 1000, label: "Dejó", right: true },
  { x: 1160, label: "Neto", right: true },
  ];
  for (const c of cols) {
@@ -116,9 +119,10 @@ async function buildPng(rows: ShiftRow[]): Promise<Buffer> {
  { x: 290, v: fmtDate(r.endDate), anchor: "" },
  { x: 445, v: String(r.totalSales), anchor: "" },
  { x: 565, v: money(r.totalAmount), anchor: "end" },
- { x: 665, v: money(r.openingAmount || 0), anchor: "end" },
- { x: 775, v: r.cashDelivered != null ? money(r.cashDelivered) : "—", anchor: "end" },
- { x: 885, v: r.cashLeft != null ? money(r.cashLeft) : "—", anchor: "end" },
+ { x: 665, v: money(r.totalTax || 0), anchor: "end" },
+ { x: 775, v: money(r.openingAmount || 0), anchor: "end" },
+ { x: 885, v: r.cashDelivered != null ? money(r.cashDelivered) : "—", anchor: "end" },
+ { x: 1000, v: r.cashLeft != null ? money(r.cashLeft) : "—", anchor: "end" },
  { x: 1160, v: money(r.netAmount), anchor: "end" },
  ];
  for (const c of cells) {
@@ -150,6 +154,7 @@ function buildHtml(rows: ShiftRow[], from: Date, to: Date): string {
  <td style="padding:8px;border-bottom:1px solid #e5e7eb;white-space:nowrap">${r.endDate.toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })}</td>
  <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right">${r.totalSales}</td>
  <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right">${money(r.totalAmount)}</td>
+ <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right">${money(r.totalTax || 0)}</td>
  <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right">${money(r.openingAmount || 0)}</td>
  <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right;color:#b45309">${r.cashDelivered != null ? money(r.cashDelivered) : "—"}</td>
  <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right;color:#047857">${r.cashLeft != null ? money(r.cashLeft) : "—"}</td>
@@ -165,6 +170,7 @@ function buildHtml(rows: ShiftRow[], from: Date, to: Date): string {
  <thead><tr style="background:#111827;color:#fff;text-align:left">
  <th style="padding:8px">Cajero</th><th style="padding:8px">Inicio</th><th style="padding:8px">Fin</th>
  <th style="padding:8px;text-align:right">Ventas</th><th style="padding:8px;text-align:right">Monto</th>
+ <th style="padding:8px;text-align:right">Impuestos</th>
  <th style="padding:8px;text-align:right">Empezó</th><th style="padding:8px;text-align:right">Entregó</th>
  <th style="padding:8px;text-align:right">Dejó</th><th style="padding:8px;text-align:right">Neto</th>
  <th style="padding:8px">Pagos</th></tr></thead>

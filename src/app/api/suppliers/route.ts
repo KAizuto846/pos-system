@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { supplierSchema } from "@/lib/validations";
+import { toAnchorDate } from "@/lib/supplier-visits";
 import { broadcast } from "@/lib/broadcast";
 import { logChange } from "@/lib/sync-engine";
 import { logAudit, getClientIp } from "@/lib/audit";
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
     frequencyDays: data.frequencyDays ?? null,
     frequencyDates: data.frequencyDates ?? null,
     frequencyNote: data.frequencyNote ?? null,
+    frequencyAnchorDate: toAnchorDate(data.frequencyAnchorDate),
     },
     });
 

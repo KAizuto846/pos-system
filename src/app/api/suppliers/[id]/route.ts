@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { supplierSchema } from "@/lib/validations";
+import { toAnchorDate } from "@/lib/supplier-visits";
 import { broadcast } from "@/lib/broadcast";
 import { logChange } from "@/lib/sync-engine";
 import { getDeviceId } from "@/lib/sync-utils";
@@ -47,6 +48,9 @@ export async function PUT(
     if (data.frequencyDays !== undefined) updateData.frequencyDays = data.frequencyDays;
     if (data.frequencyDates !== undefined) updateData.frequencyDates = data.frequencyDates;
     if (data.frequencyNote !== undefined) updateData.frequencyNote = data.frequencyNote;
+    if (data.frequencyAnchorDate !== undefined) {
+      updateData.frequencyAnchorDate = toAnchorDate(data.frequencyAnchorDate);
+    }
 
     const beforeSupplier = await prisma.supplier.findUnique({ where: { id: supplierId } });
 

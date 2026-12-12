@@ -79,6 +79,7 @@ interface SaleTicket {
   taxBase?: number;
   taxAmount?: number;
   taxPercentage?: number;
+ taxesApplied?: { ruleId: number; name: string; percentage: number; amount: number }[];
   cashReceived?: number;
   change?: number;
   createdAt?: string;
@@ -308,14 +309,14 @@ export default function PosPage() {
   }, [addItem, setSearchTerm]);
 
   // Impuesto/recargo por horario: el servidor decide si esta activo
-  const [taxState, setTaxState] = useState<{ active: boolean; percentage: number }>({ active: false, percentage: 0 });
+  const [taxRules, setTaxRules] = useState<Array<{ id: number; name: string; percentage: number; active: boolean; status: string; scope: string; scopeValue: number | null; taxConditions?: string }>>([]);
   useEffect(() => {
     let alive = true;
     const load = () => {
       fetch('/api/tax/status')
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
-          if (alive && data) setTaxState({ active: Boolean(data.active), percentage: Number(data.percentage) || 0 });
+          if (alive && data) setTaxRules(Array.isArray(data.rules) ? data.rules : (data.active ? [{ id: 0, name: "Impuesto", percentage: Number(data.percentage) || 0, active: true, status: data.status || "schedule", scope: data.scope || "ALL", scopeValue: data.scopeValue ?? null, taxConditions: data.taxConditions }] : []));
         })
         .catch(() => {});
     };
@@ -323,8 +324,48 @@ export default function PosPage() {
     const t = setInterval(load, 30000);
     return () => { alive = false; clearInterval(t); };
   }, []);
-  const tx = (base: number): number => (taxState.active ? Math.ceil(base * (1 + taxState.percentage / 100)) : base);
-  const taxedTotal = cart.reduce((sum, i) => sum + tx(i.price) * i.quantity, 0);
+ const taxedPriceFor = (base: number): number => {
+ let price = base;
+ for (const rule of taxRules) {
+ if (!rule.active || rule.percentage <= 0) continue;
+ let matches = true;
+ // Sin contexto de producto aquí solo se aplica el alcance general;
+ // el total del carrito (taxPreview) sí valida alcance por producto.
+ if (rule.scope === "MIN_PRICE") matches = base >= (rule.scopeValue ?? 0);
+ if (!matches) continue;
+ price = Math.ceil(price * (1 + rule.percentage / 100));
+ }
+ return price;
+ };
+ const parseTaxConditionsPreview = (raw?: string) => { try { const parsed = raw ? JSON.parse(raw) : []; return Array.isArray(parsed) ? parsed : []; } catch { return []; } };
+ const taxPreview = cart.reduce((acc, item) => {
+ const product = products.find((prod) => prod.id === item.productId);
+ const base = product?.price ?? item.price;
+ let price = base;
+ for (const rule of taxRules) {
+ if (!rule.active || rule.percentage <= 0) continue;
+ const cartTotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+ const conds = parseTaxConditionsPreview(rule.taxConditions);
+ let ok = true;
+ for (const c of conds) {
+ if (c.type === "MIN_TOTAL" && !(cartTotal >= (Number(c.value) || 0))) ok = false;
+ if (c.type === "PAYMENT" && selectedPaymentMethodId && String(selectedPaymentMethodId) !== String(c.value)) ok = false;
+ if (c.type === "HOUR_RANGE") { const [fromH, toH] = String(c.value).split("-"); if (fromH && toH && /^\d{2}:\d{2}$/.test(fromH) && /^\d{2}:\d{2}$/.test(toH)) { const now = new Date(); const nowMin = now.getHours() * 60 + now.getMinutes(); const f = parseInt(fromH.slice(0, 2), 10) * 60 + parseInt(fromH.slice(3), 10); const t = parseInt(toH.slice(0, 2), 10) * 60 + parseInt(toH.slice(3), 10); const inRange = f <= t ? nowMin >= f && nowMin < t : nowMin >= f || nowMin < t; if (!inRange) ok = false; } }
+ if (c.type === "DEPARTMENT" && !cart.some((i) => products.find((prod) => prod.id === i.productId)?.departmentId === Number(c.value))) ok = false;
+ if (c.type === "SUPPLIER" && !cart.some((i) => products.find((prod) => prod.id === i.productId)?.supplierId === Number(c.value))) ok = false;
+ }
+ if (!ok) continue;
+ let matches = true;
+ if (rule.scope === "SUPPLIER") matches = product?.supplierId != null && product.supplierId === rule.scopeValue;
+ if (rule.scope === "DEPARTMENT") matches = product?.departmentId != null && product.departmentId === rule.scopeValue;
+ if (rule.scope === "MIN_PRICE") matches = base >= (rule.scopeValue ?? 0);
+ if (!matches) continue;
+ price = Math.ceil(price * (1 + rule.percentage / 100));
+ }
+ return { taxedTotal: acc.taxedTotal + price * item.quantity, baseTotal: acc.baseTotal + base * item.quantity };
+ }, { taxedTotal: 0, baseTotal: 0 });
+ const taxedTotal = taxPreview.taxedTotal;
+ const activeTaxRules = taxRules.filter((r) => r.active && r.percentage > 0);
 
   // Loyalty: calculate discounts per product
   const getCustomerDiscount = (product: Product): number => {
@@ -751,7 +792,7 @@ export default function PosPage() {
                               )}
                             </div>
                             <span className="shrink-0 text-sm font-bold text-brand">
-                              {formatCurrency(tx(product.price))}
+                              {formatCurrency(taxedPriceFor(product.price))}
                             </span>
                             <Badge
                               variant={soldOut ? 'destructive' : product.stock <= (product.minStock || 5) ? 'secondary' : 'outline'}
@@ -846,7 +887,7 @@ export default function PosPage() {
                       {item.name}
                     </p>
                     <p className="text-xs text-fg-muted">
-                      {formatCurrency(tx(item.price))} c/u
+                      {formatCurrency(taxedPriceFor(item.price))} c/u
                     </p>
                   </div>
 
@@ -981,16 +1022,24 @@ export default function PosPage() {
                   </span>
                 </div>
 
-                {taxState.active && (
-                  <div className="flex items-center justify-between py-0.5">
-                    <span className="text-xs text-warn-400 flex items-center gap-1">
-                      <Percent className="h-3 w-3" /> Impuesto activo (+{taxState.percentage}%)
-                    </span>
-                    <span className="text-xs text-warn-300">
-                      Precios redondeados al entero
-                    </span>
-                  </div>
-                )}
+ {activeTaxRules.length > 0 && (
+ <div className="space-y-0.5 py-0.5">
+ {activeTaxRules.map((rule) => (
+ <div key={rule.id} className="flex items-center justify-between">
+ <span className="text-xs text-warn-400 flex items-center gap-1">
+ <Percent className="h-3 w-3" /> {rule.name ? `${rule.name} ` : ""}({rule.percentage}%)
+ </span>
+ <span className="text-xs text-warn-300">redondeado al entero</span>
+ </div>
+ ))}
+ {taxPreview.taxedTotal !== taxPreview.baseTotal && (
+ <div className="flex items-center justify-between text-xs text-fg-subtle">
+ <span>Impuestos en esta venta</span>
+ <span>{formatCurrency(Math.round((taxPreview.taxedTotal - taxPreview.baseTotal) * 100) / 100)}</span>
+ </div>
+ )}
+ </div>
+ )}
 
                 {loyaltyDiscount > 0 && (
                   <div className="flex items-center justify-between py-0.5">
@@ -1171,7 +1220,7 @@ export default function PosPage() {
                       </span>
                     </span>
                     <span className="ml-2 shrink-0 text-fg">
-                    {formatCurrency(tx(item.price) * item.quantity)}
+                    {formatCurrency(taxedPriceFor(item.price) * item.quantity)}
                     </span>
                   </div>
                 ))}
@@ -1372,7 +1421,7 @@ function buildPlainTextTicket(sale: SaleTicket, width = 32): string {
 
   if (sale.taxBase !== undefined && sale.taxAmount !== undefined && sale.taxAmount > 0) {
     out.push(leftRight('Subtotal (sin impuesto)', currency(sale.taxBase)));
-    out.push(leftRight(`Impuesto (+${sale.taxPercentage || 0}%)`, currency(sale.taxAmount)));
+    if (sale.taxesApplied && sale.taxesApplied.length > 0) { for (const t of sale.taxesApplied) out.push(leftRight(`${t.name} (+${t.percentage}%)`, currency(t.amount))); } else { out.push(leftRight(`Impuesto (+${sale.taxPercentage || 0}%)`, currency(sale.taxAmount))); }
   }
   if (sale.discountTotal > 0) {
     out.push(leftRight('Descuento', '-' + currency(sale.discountTotal)));
@@ -1442,7 +1491,7 @@ function printTicketHtml(sale: SaleTicket) {
   if (sale.taxBase !== undefined && sale.taxAmount !== undefined && sale.taxAmount > 0) {
     totalsHtml += `
       <div class="t-row"><span>Subtotal (sin impuesto)</span><span>${currency(sale.taxBase)}</span></div>
-      <div class="t-row"><span>Impuesto (+${sale.taxPercentage || 0}%)</span><span>${currency(sale.taxAmount)}</span></div>`;
+      ${(sale.taxesApplied && sale.taxesApplied.length > 0 ? sale.taxesApplied : [{ name: `Impuesto (+${sale.taxPercentage || 0}%)`, percentage: sale.taxPercentage || 0, amount: sale.taxAmount || 0 }]).map((t) => `<div class="t-row"><span>${escapeHtml(t.name)} (+${t.percentage}%)</span><span>${currency(t.amount)}</span></div>`).join("")}`;
   }
   if (sale.discountTotal > 0) {
     totalsHtml += `<div class="t-row"><span>Descuento</span><span>-${currency(sale.discountTotal)}</span></div>`;

@@ -150,6 +150,8 @@ export async function POST(request: Request) {
 
     const totalSales = sales.length;
     const totalAmount = sales.reduce((sum, s) => sum + s.total, 0);
+    // Total de impuestos cobrados en el turno (el server los persiste por venta)
+    const totalTax = sales.reduce((sum, s) => sum + (s.taxAmount || 0), 0);
     const totalCost = sales.reduce(
       (sum, s) =>
         sum + s.items.reduce((sub, i) => sub + (i.quantity * (i.product?.cost || 0)), 0),
@@ -270,6 +272,7 @@ export async function POST(request: Request) {
     totalRefunds,
     refundAmount,
     netAmount,
+    totalTax,
     openingAmount,
     cashDelivered: cashDeliveredNum,
     cashLeft: cashLeftNum,

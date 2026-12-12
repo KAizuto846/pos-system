@@ -34,6 +34,7 @@ model User {
   sessions Session[]
   calendarEventsCreated CalendarEvent[] @relation("calendarEventsCreated")
   calendarEventsAssigned CalendarEvent[] @relation("calendarEventsAssigned")
+  supplierVisitOverridesCreated SupplierVisitOverride[] @relation("supplierVisitOverridesCreated")
   sales Sale[]
   cashEntries CashEntry[]
   fixedExpenses FixedExpense[]
@@ -111,6 +112,10 @@ model Supplier {
  frequencyDays Int? @map("frequency_days")
  frequencyDates String? @map("frequency_dates")
  frequencyNote String? @map("frequency_note")
+ // Día ancla de la recurrencia "cada X días": la primera visita parte de
+ // esta fecha y luego se repite cada frequencyDays. Null = cálculo legacy
+ // (ancla fija 2026-01-01, comportamiento anterior).
+ frequencyAnchorDate DateTime? @map("frequency_anchor_date")
  recoveryEmail String? @map("recovery_email")
   passwordResetToken   String?   @unique @map("password_reset_token")
   passwordResetExpires DateTime? @map("password_reset_expires")
@@ -121,6 +126,7 @@ model Supplier {
   productLines ProductLine[]
   supplierOrders SupplierOrder[]
   calendarEvents CalendarEvent[]
+  visitOverrides SupplierVisitOverride[]
 
   @@index([name])
   @@map("suppliers")
@@ -252,9 +258,13 @@ model ProductLine {
 }
 
 model Sale {
-  id              Int            @id @default(autoincrement())
-  total           Float
-  discountTotal   Float          @default(0) @map("discount_total")
+ id Int @id @default(autoincrement())
+ total Float
+ discountTotal Float @default(0) @map("discount_total")
+ // Impuesto por horario cobrado en esta venta (0 = sin impuesto). Se usa
+ // para el total de impuestos del corte de turno.
+ taxAmount Float @default(0) @map("tax_amount")
+ taxPercentage Float @default(0) @map("tax_percentage")
   cashReceived    Float?         @map("cash_received")
   change          Float?         @map("change")
   paymentMethodId Int?           @map("payment_method_id")
@@ -426,6 +436,8 @@ model ShiftReport {
   totalRefunds Int @default(0) @map("total_refunds")
   refundAmount Float @default(0) @map("refund_amount")
   netAmount Float @default(0) @map("net_amount")
+  // Suma de impuestos cobrados (Sale.taxAmount) en el rango del turno
+  totalTax Float @default(0) @map("total_tax")
   // Arqueo del turno: con cuánto empezó (suma de aperturas de caja del
   // rango), cuánto entregó el usuario al cerrar y cuánto dejó en caja.
   openingAmount Float @default(0) @map("opening_amount")
@@ -484,11 +496,14 @@ model TaxRule {
  scope String @default("ALL") // ALL | SUPPLIER | DEPARTMENT | MIN_PRICE
  scopeValue Int? @map("scope_value")
  durationHours Float? @map("duration_hours") // "aplicar durante N horas" (null = clásico por endTime)
+ sortOrder Int @default(0) @map("sort_order") // orden de aplicación (multi-impuesto)
  forcedUntil DateTime? @map("forced_until") // expiración de "Aplicar ahora" con duración
  taxConditions String @default("[]") @map("tax_conditions") // JSON: condiciones adicionales
  active Boolean @default(true)
  status String @default("schedule")
  updatedAt DateTime @updatedAt @map("updated_at")
+
+ @@index([sortOrder, id])
 
  @@map("tax_rules")
 }
@@ -655,4 +670,32 @@ model Notification {
   @@index([date])
   @@index([assignedToId])
   @@map("calendar_events")
+  }
+
+  // Ajuste puntual sobre UNA ocurrencia de la frecuencia de un proveedor.
+  // La recurrencia base (Supplier.frequency*) nunca se altera: solo se
+  // crea/excepciona esta visita concreta. Tipos:
+  // - "moved":    la visita del día original se presenta en `newDate`
+  // - "cancelled": la visita del día original no se presenta (sin newDate)
+  // - "extra":    visita adicional sin ocurrencia base (originalDate = newDate)
+  model SupplierVisitOverride {
+  id Int @id @default(autoincrement())
+  supplierId Int @map("supplier_id")
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  // Fecha de la ocurrencia base afectada (para "extra" coincide con newDate)
+  originalDate DateTime @map("original_date")
+  // Nueva fecha cuando la visita se mueve o es extra; null si se cancela
+  newDate DateTime? @map("new_date")
+  // "moved" | "cancelled" | "extra"
+  kind String @default("moved")
+  note String @default("")
+  createdById Int @map("created_by_id")
+  createdBy User @relation("supplierVisitOverridesCreated", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([supplierId, originalDate, kind])
+  @@index([supplierId, originalDate])
+  @@index([originalDate])
+  @@map("supplier_visit_overrides")
   }

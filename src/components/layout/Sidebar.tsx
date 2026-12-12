@@ -65,6 +65,7 @@ interface ShiftResult {
   totalRefunds: number;
   refundAmount: number;
   netAmount: number;
+  totalTax?: number;
   byPaymentMethod: string;
 }
 
@@ -367,8 +368,12 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                       <span className="text-lg font-bold text-fg">{(shiftResult ?? shiftPreview)!.totalSales}</span>
                     </div>
                     <div className="flex items-center justify-between rounded-lg border border-line bg-surface-3/60 px-4 py-2.5">
-                      <span className="text-sm text-fg-subtle">Monto total</span>
-                      <span className="text-lg font-bold text-ok-400">{formatCurrency((shiftResult ?? shiftPreview)!.totalAmount)}</span>
+                    <span className="text-sm text-fg-subtle">Monto total</span>
+                    <span className="text-lg font-bold text-ok-400">{formatCurrency((shiftResult ?? shiftPreview)!.totalAmount)}</span>
+                    </div>
+                    <div className="flex items-center justify-between rounded-lg border border-line bg-surface-3/60 px-4 py-2.5">
+                    <span className="text-sm text-fg-subtle">Impuestos cobrados</span>
+                    <span className="text-lg font-bold text-fg">{formatCurrency((shiftResult ?? shiftPreview)!.totalTax || 0)}</span>
                     </div>
 
                     <div>

@@ -14,8 +14,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { useSession } from 'next-auth/react';
+import {
+  baseOccurrences, applyOverrides, addDaysKey, dayNumber,
+  type VisitKind, type VisitOverrideInput,
+} from '@/lib/supplier-visits';
 
 interface CalEvent {
  id: number;
@@ -31,6 +38,12 @@ interface CalEvent {
  supplierId: number | null;
  supplier?: { id: number; name: string } | null;
  isVirtual?: boolean; // generado por frecuencia de proveedor (no está en la BD)
+ /** Clave estable para React (los virtuales no tienen id de BD). */
+ key?: string;
+ visitKind?: VisitKind;
+ overrideId?: number | null;
+ originalDate?: string;
+ movedTo?: string | null;
 }
 
 interface SupplierFreq {
@@ -40,6 +53,7 @@ interface SupplierFreq {
  frequencyDays: number | null;
  frequencyDates: string | null;
  frequencyNote: string | null;
+ frequencyAnchorDate: string | null;
 }
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -49,27 +63,43 @@ function dateKey(d: Date) {
  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// Expande las frecuencias de proveedores a fechas concretas del mes mostrado
-function supplierEventsForMonth(suppliers: SupplierFreq[], year: number, month: number): CalEvent[] {
+// Expande las frecuencias de proveedores a fechas concretas del mes mostrado,
+// aplicando la fecha de inicio y los ajustes puntuales (movida/cancelada).
+function supplierEventsForMonth(
+ suppliers: SupplierFreq[],
+ overrides: VisitOverrideInput[],
+ year: number,
+ month: number,
+): CalEvent[] {
  const out: CalEvent[] = [];
+ const mm = String(month + 1).padStart(2, '0');
  const daysInMonth = new Date(year, month + 1, 0).getDate();
+ const from = `${year}-${mm}-01`;
+ const to = `${year}-${mm}-${String(daysInMonth).padStart(2, '0')}`;
+
  for (const sup of suppliers) {
  if (!sup.frequencyType || sup.frequencyType === 'none') continue;
- if (sup.frequencyType === 'days' && sup.frequencyDays && sup.frequencyDays > 0) {
- // Referencia: 1º del mes anclado por (month*31 + day-of-month 1) mod days
- // Simple y predecible: cuenta días desde un ancla fija (2026-01-01).
- const anchor = Date.UTC(2026, 0, 1);
- const first = Date.UTC(year, month, 1);
- const diffDays = Math.round((first - anchor) / 86400000);
- // El proveedor "pasa" cuando diffDays % freq == 0 (aprox: se alinea con el ancla)
- const offset = diffDays % sup.frequencyDays;
- for (let day = 1; day <= daysInMonth; day++) {
- if ((day - 1 + offset) % sup.frequencyDays === 0) {
+ if (sup.frequencyType === 'unsure') continue; // solo nota, sin fechas
+ if (sup.frequencyType !== 'days' && sup.frequencyType !== 'dates') continue;
+
+ const base = baseOccurrences(sup, from, to);
+ const mine = overrides.filter((o) => o.supplierId === sup.id);
+ if (base.length === 0 && mine.length === 0) continue;
+
+ for (const occ of applyOverrides(sup, base, mine, from, to)) {
  out.push({
- id: -sup.id * 1000 - day,
- title: `Día de ${sup.name}`,
- description: sup.frequencyNote || 'Visita/pedido según su frecuencia',
- date: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+ id: -(sup.id * 1000000 + dayNumber(occ.date)),
+ key: occ.key,
+ title: occ.kind === 'cancelled' ? `Cancelada: ${sup.name}` : `Día de ${sup.name}`,
+ description:
+ occ.kind === 'moved'
+ ? `Movida desde el ${occ.originalDate.split('-').reverse().join('/')}`
+ : occ.kind === 'moved-out'
+ ? `Movida al ${(occ.movedTo || '').split('-').reverse().join('/')}`
+ : occ.kind === 'cancelled'
+ ? 'Visita cancelada (la frecuencia sigue igual)'
+ : sup.frequencyNote || 'Visita/pedido según su frecuencia',
+ date: occ.date,
  type: 'reminder',
  done: false,
  createdById: 0,
@@ -78,34 +108,14 @@ function supplierEventsForMonth(suppliers: SupplierFreq[], year: number, month: 
  supplierId: sup.id,
  supplier: { id: sup.id, name: sup.name },
  isVirtual: true,
+ visitKind: occ.kind,
+ overrideId: occ.overrideId,
+ originalDate: occ.originalDate,
+ movedTo: occ.movedTo ?? null,
  });
  }
  }
- } else if (sup.frequencyType === 'dates' && sup.frequencyDates) {
- const days = sup.frequencyDates
- .split(',')
- .map((s) => parseInt(s.trim(), 10))
- .filter((n) => Number.isFinite(n) && n >= 1 && n <= daysInMonth);
- for (const day of days) {
- out.push({
- id: -sup.id * 1000 - day,
- title: `Día de ${sup.name}`,
- description: sup.frequencyNote || 'Fecha fijada del mes',
- date: `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
- type: 'reminder',
- done: false,
- createdById: 0,
- createdBy: { id: 0, name: 'Sistema' },
- assignedToId: null,
- supplierId: sup.id,
- supplier: { id: sup.id, name: sup.name },
- isVirtual: true,
- });
- }
- }
- // "unsure": no genera fecha — solo se muestra en la lista de proveedores
- }
- return out;
+ return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export default function CalendarPage() {
@@ -113,12 +123,15 @@ export default function CalendarPage() {
  const [cursor, setCursor] = useState(() => new Date());
  const [events, setEvents] = useState<CalEvent[]>([]);
  const [suppliers, setSuppliers] = useState<SupplierFreq[]>([]);
+ const [overrides, setOverrides] = useState<VisitOverrideInput[]>([]);
  const [users, setUsers] = useState<{ id: number; name: string }[]>([]);
  const [selected, setSelected] = useState<string>(() => dateKey(new Date()));
  const [loading, setLoading] = useState(true);
  const [formOpen, setFormOpen] = useState(false);
  const [form, setForm] = useState({ title: '', description: '', type: 'reminder', assignedToId: '' });
  const [saving, setSaving] = useState(false);
+ const [moveTarget, setMoveTarget] = useState<{ ev: CalEvent; date: string } | null>(null);
+ const [visitBusy, setVisitBusy] = useState(false);
 
  const year = cursor.getFullYear();
  const month = cursor.getMonth();
@@ -128,10 +141,11 @@ export default function CalendarPage() {
  try {
  const from = new Date(year, month, 1).toISOString();
  const to = new Date(year, month + 1, 0, 23, 59, 59).toISOString();
- const [evRes, supRes, usRes] = await Promise.all([
+ const [evRes, supRes, usRes, ovRes] = await Promise.all([
  fetch(`/api/calendar?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, { cache: 'no-store' }),
  fetch('/api/suppliers?limit=200', { cache: 'no-store' }),
  fetch('/api/users', { cache: 'no-store' }),
+ fetch(`/api/supplier-visits?from=${from.slice(0, 10)}&to=${to.slice(0, 10)}`, { cache: 'no-store' }),
  ]);
  if (evRes.ok) {
  const d = await evRes.json();
@@ -145,6 +159,10 @@ export default function CalendarPage() {
  const d = await usRes.json();
  setUsers(d.users || d || []);
  }
+ if (ovRes.ok) {
+ const d = await ovRes.json();
+ setOverrides(d.overrides || []);
+ }
  } catch {
  toast.error('Error al cargar el calendario');
  } finally {
@@ -155,8 +173,8 @@ export default function CalendarPage() {
  useEffect(() => { void load(); }, [load]);
 
  const virtual = useMemo(
- () => supplierEventsForMonth(suppliers, year, month),
- [suppliers, year, month]
+ () => supplierEventsForMonth(suppliers, overrides, year, month),
+ [suppliers, overrides, year, month]
  );
 
  // Índices de la cuadrícula (lunes primero)
@@ -235,6 +253,56 @@ export default function CalendarPage() {
  };
 
  const selectedDate = new Date(`${selected}T12:00:00`);
+
+ // --- Ajustes de visitas de proveedor (la frecuencia base no se toca) ---
+ const saveVisit = async (ev: CalEvent, kind: 'moved' | 'cancelled', dateKeyValue?: string) => {
+ if (!ev.supplierId || !ev.originalDate) return;
+ setVisitBusy(true);
+ try {
+ const res = await fetch('/api/supplier-visits', {
+ method: 'POST',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({
+ supplierId: ev.supplierId,
+ originalDate: ev.originalDate,
+ newDate: kind === 'cancelled' ? null : dateKeyValue,
+ kind,
+ }),
+ });
+ const d = await res.json().catch(() => ({}));
+ if (!res.ok) { toast.error(d.error || 'No se pudo ajustar la visita'); return; }
+ toast.success(
+ kind === 'cancelled'
+ ? 'Visita cancelada'
+ : `Visita movida al ${(dateKeyValue || '').split('-').reverse().join('/')}`,
+ );
+ setMoveTarget(null);
+ void load();
+ } catch {
+ toast.error('Error de conexión');
+ } finally {
+ setVisitBusy(false);
+ }
+ };
+
+ const restoreVisit = async (ev: CalEvent) => {
+ if (!ev.overrideId) return;
+ setVisitBusy(true);
+ try {
+ const res = await fetch(`/api/supplier-visits?id=${ev.overrideId}`, { method: 'DELETE' });
+ const d = await res.json().catch(() => ({}));
+ if (!res.ok) { toast.error(d.error || 'No se pudo restaurar'); return; }
+ toast.success('Visita restaurada a su frecuencia');
+ void load();
+ } catch {
+ toast.error('Error de conexión');
+ } finally {
+ setVisitBusy(false);
+ }
+ };
+
+ const visitLabel = (k?: VisitKind) =>
+ k === 'moved' ? 'Movida' : k === 'cancelled' ? 'Cancelada' : k === 'extra' ? 'Extra' : k === 'moved-out' ? 'Movida fuera del mes' : '';
 
  return (
  <div className="mx-auto max-w-6xl space-y-4">
@@ -340,10 +408,16 @@ export default function CalendarPage() {
  <div className="mt-0.5 space-y-0.5">
  {dayEvents.slice(0, 2).map((ev) => (
  <div
- key={ev.id}
+ key={ev.key || ev.id}
  className={cn(
  'truncate rounded px-1 py-0.5 text-[10px] font-medium',
- ev.isVirtual
+ ev.visitKind === 'cancelled'
+ ? 'bg-danger-50 text-danger-700 line-through'
+ : ev.visitKind === 'moved' || ev.visitKind === 'extra'
+ ? 'bg-info-50 text-info-700'
+ : ev.visitKind === 'moved-out'
+ ? 'bg-surface-3 text-fg-muted'
+ : ev.isVirtual
  ? 'bg-warn-100 text-warn-800'
  : ev.type === 'task'
  ? 'bg-info-50 text-info-700'
@@ -380,10 +454,12 @@ export default function CalendarPage() {
  ) : (
  selectedEvents.map((ev) => (
  <div
- key={ev.id}
+ key={ev.key || ev.id}
  className={cn(
  'rounded-lg border p-2.5 text-sm',
- ev.isVirtual
+ ev.visitKind === 'cancelled'
+ ? 'border-danger-200 bg-danger-50'
+ : ev.isVirtual
  ? 'border-warn-200 bg-warn-50'
  : 'border-line bg-surface',
  ev.done && 'opacity-60'
@@ -391,7 +467,7 @@ export default function CalendarPage() {
  >
  <div className="flex items-start justify-between gap-2">
  <div className="min-w-0">
- <p className={cn('font-medium text-fg', ev.done && 'line-through')}>{ev.title}</p>
+ <p className={cn('font-medium text-fg', (ev.done || ev.visitKind === 'cancelled') && 'line-through')}>{ev.title}</p>
  {ev.description && <p className="mt-0.5 text-xs text-fg-muted">{ev.description}</p>}
  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-fg-subtle">
  {ev.isVirtual ? (
@@ -406,6 +482,9 @@ export default function CalendarPage() {
  )}
  {ev.supplier && !ev.isVirtual && (
  <span className="inline-flex items-center gap-1"><Truck className="h-3 w-3" /> {ev.supplier.name}</span>
+ )}
+ {ev.isVirtual && ev.visitKind && ev.visitKind !== 'base' && (
+ <span className="rounded bg-surface-3 px-1.5 py-0.5 font-medium text-fg-muted">{visitLabel(ev.visitKind)}</span>
  )}
  </div>
  </div>
@@ -432,12 +511,85 @@ export default function CalendarPage() {
  </div>
  )}
  </div>
+
+ {ev.isVirtual && (
+ <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-2">
+ {ev.visitKind === 'cancelled' ? (
+ <Button size="sm" variant="outline" disabled={visitBusy} onClick={() => restoreVisit(ev)}>
+ Restaurar visita
+ </Button>
+ ) : (
+ <>
+ <Button
+ size="sm"
+ variant="outline"
+ disabled={visitBusy}
+ onClick={() => saveVisit(ev, 'moved', addDaysKey(ev.date, -1))}
+ title="Adelantar un día"
+ >
+ −1 día
+ </Button>
+ <Button
+ size="sm"
+ variant="outline"
+ disabled={visitBusy}
+ onClick={() => saveVisit(ev, 'moved', addDaysKey(ev.date, 1))}
+ title="Atrasar un día"
+ >
+ +1 día
+ </Button>
+ <Button size="sm" variant="outline" disabled={visitBusy} onClick={() => setMoveTarget({ ev, date: ev.date })}>
+ Mover a…
+ </Button>
+ <Button size="sm" variant="ghost" disabled={visitBusy} onClick={() => saveVisit(ev, 'cancelled')}>
+ Cancelar
+ </Button>
+ {ev.overrideId && (
+ <Button size="sm" variant="ghost" disabled={visitBusy} onClick={() => restoreVisit(ev)}>
+ Restaurar
+ </Button>
+ )}
+ </>
+ )}
+ </div>
+ )}
  </div>
  ))
  )}
  </CardContent>
  </Card>
  </div>
+
+ <Dialog open={!!moveTarget} onOpenChange={(o) => { if (!o) setMoveTarget(null); }}>
+ <DialogContent>
+ <DialogHeader>
+ <DialogTitle>Mover visita</DialogTitle>
+ <DialogDescription>
+ {moveTarget?.ev.supplier?.name} · visita del{' '}
+ {(moveTarget?.ev.originalDate || '').split('-').reverse().join('/')}. La frecuencia base no cambia.
+ </DialogDescription>
+ </DialogHeader>
+ <div className="space-y-2 py-2">
+ <Label htmlFor="move-visit-date">Nueva fecha</Label>
+ <Input
+ id="move-visit-date"
+ type="date"
+ value={moveTarget?.date || ''}
+ onChange={(e) => setMoveTarget((m) => (m ? { ...m, date: e.target.value } : m))}
+ />
+ <p className="text-xs text-fg-muted">Se puede adelantar o atrasar los días que haga falta.</p>
+ </div>
+ <DialogFooter>
+ <Button variant="secondary" onClick={() => setMoveTarget(null)}>Cancelar</Button>
+ <Button
+ disabled={visitBusy || !moveTarget?.date}
+ onClick={() => { if (moveTarget) void saveVisit(moveTarget.ev, 'moved', moveTarget.date); }}
+ >
+ Mover visita
+ </Button>
+ </DialogFooter>
+ </DialogContent>
+ </Dialog>
  </div>
  );
 }
