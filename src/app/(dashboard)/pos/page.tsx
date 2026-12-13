@@ -350,8 +350,10 @@ export default function PosPage() {
  const base = product?.price ?? item.price;
  let price = base;
  for (const rule of taxRules) {
- if (!rule.active || rule.percentage <= 0) continue;
- const cartTotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+     if (!rule.active || rule.percentage <= 0) continue;
+     // Igual que el servidor (isTaxActive): una regla forzada a off no se cobra.
+     if (rule.status === "forced_off") continue;
+     const cartTotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
  const conds = parseTaxConditionsPreview(rule.taxConditions);
  let ok = true;
  for (const c of conds) {
