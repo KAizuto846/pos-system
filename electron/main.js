@@ -682,6 +682,35 @@ function createTray() {
 }
 
 // ─── URL resolution ──────────────────────────────────────────
+// ¿Hay algo escuchando ya en el puerto? (otra instancia de POS, Gitea, etc.)
+function isPortBusy(port) {
+  return new Promise((resolve) => {
+    const server = require('net').createServer();
+    server.once('error', () => resolve(true));
+    server.once('listening', () => server.close(() => resolve(false)));
+    server.listen(port, '0.0.0.0');
+  });
+}
+
+// Si el puerto configurado está ocupado por OTRO proceso, se busca uno libre.
+// Si no, el servidor nuevo muere con EADDRINUSE, la app se conecta al servidor
+// viejo (con otro AUTH_SECRET) y el login queda en blanco.
+async function ensureFreePort() {
+  const preferred = config.serverPort || 3000;
+  for (let p = preferred; p < preferred + 20; p++) {
+    if (!(await isPortBusy(p))) {
+      if (p !== preferred) {
+        console.log(`[port] ${preferred} ocupado; se usará ${p}`);
+        config.serverPort = p;
+        try { saveConfig(); } catch (e) {}
+      }
+      return p;
+    }
+  }
+  console.error('[port] no se encontró puerto libre');
+  return preferred;
+}
+
 async function waitForServer(url, maxRetries = 60) {
   for (let i = 0; i < maxRetries; i++) {
     try {
@@ -754,16 +783,44 @@ function initializeApp(mode) {
 
   // Start local server (every device is a peer) and P2P sync
   (async () => {
-    await startServer();
-    startDiscovery();
-    setTimeout(() => {
-      startP2PSync();
-    }, 5000);
+  await ensureFreePort();
+  const portActual = config.serverPort || port;
+  await startServer();
+  startDiscovery();
+  setTimeout(() => {
+  startP2PSync();
+  }, 5000);
 
-    const url = `http://localhost:${port}`;
-    await waitForServer(url);
-    mainWindow.loadURL(url);
-  })();
+  const url = `http://localhost:${portActual}`;
+  await waitForServer(url);
+  mainWindow.loadURL(url);
+
+    // Red de seguridad: si la página carga pero queda vacía (JS roto, sesión
+    // corrupta o servidor a medias), se muestra un diagnóstico en vez de una
+    // ventana en blanco imposible de depurar en la máquina del cliente.
+    setTimeout(async () => {
+    try {
+    const empty = await mainWindow.webContents.executeJavaScript(
+    "(document.body && document.body.innerText.trim().length < 20 && !document.querySelector('input'))"
+    );
+    if (empty) {
+    mainWindow.loadURL(
+    "data:text/html," + encodeURIComponent(
+    "<html><body style='background:#0f1113;color:#e5e5e5;font-family:Arial,sans-serif;padding:28px;line-height:1.5'>" +
+    "<h2 style='margin:0 0 12px'>POS System no pudo mostrar la interfaz</h2>" +
+    "<p>El servidor local respondió, pero la página salió vacía.</p>" +
+    "<p><b>Qué hacer:</b></p><ol>" +
+    "<li>Cierra la app y vuelve a abrirla.</li>" +
+    "<li>Si sigue igual, cierra cualquier otra ventana de POS System que tengas abierta (dos instancias comparten el puerto " + port + ").</li>" +
+    "<li>Revisa el archivo de registro: <code>" + LOG_PATH.replace(/&/g,'&amp;').replace(/</g,'&lt;') + "</code></li>" +
+    "</ol><p>Puerto: " + port + " · Base de datos: <code>" + String(DB_PATH).replace(/&/g,'&amp;').replace(/</g,'&lt;') + "</code></p>" +
+    "</body></html>"
+    )
+    );
+    }
+    } catch (e) { console.error('[ui] verificación de pantalla falló:', e.message); }
+    }, 12000);
+    })();
 
   mainWindow.webContents.on('did-fail-load', (event, code, desc, url, isMainFrame) => {
     if (isMainFrame) {

@@ -174,6 +174,15 @@ async function initDB(dbUrl) {
               continue;
             }
 
+            // Excepción acotada: el saldo inicial de movimientos de inventario es
+            // aditivo e idempotente (INSERT OR IGNORE + clave 'apertura-<id>').
+            // Sin esto, una BD actualizada arranca con stock en products pero sin
+            // movimientos, y la conciliación reportaría DRIFT falso.
+            if (/^INSERT OR IGNORE INTO "stock_movements"/i.test(stmt)) {
+              await exec(stmt, { optional: true });
+              continue;
+            }
+
             // DROP / DELETE / INSERT..SELECT / PRAGMA / RENAME → no tocar datos
           }
         }

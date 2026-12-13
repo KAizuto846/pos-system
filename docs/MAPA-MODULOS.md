@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-13 — Instalador en blanco: assets, puerto ocupado y saldo inicial (v0.9.15)
+**El fallo**: el paquete de Windows abría en blanco. Tres causas verificadas sobre el `.exe` real: (1) `scripts/prepare-standalone.js` solo buscaba `.next/standalone/pos-system`, pero Next 16 (Turbopack) deja `server.js` en la raíz plana; el script avisaba y **salía con éxito**, dejando el instalador sin copia explícita de `static`/`public`; (2) si otra instancia (o Gitea) ocupaba el puerto 3000, el servidor nuevo moría con `EADDRINUSE` y la ventana se conectaba al servidor viejo, con otro `AUTH_SECRET` → `JWTSessionError: no matching decryption secret` y pantalla en blanco; (3) en bases ya existentes, `init-db` ignoraba el `INSERT ... SELECT` del saldo `APERTURA`, así que `stock_movements` nacía vacío aunque `products.stock` tuviera piezas.
+**El arreglo**: `prepare-standalone` detecta ambas disposiciones y **falla el build** si no copia chunks; `ensureFreePort()` busca un puerto libre antes de arrancar el servidor y lo guarda en la configuración; `init-db` ejecuta solo el `INSERT OR IGNORE INTO "stock_movements"` (aditivo e idempotente) para sembrar el saldo inicial; y si la página carga vacía, la ventana muestra un diagnóstico con la ruta del log en vez de quedarse en blanco.
+**Verificado**: el `.exe` 0.9.14 extraído sirve `/login` 200 y sus 12 assets 200; sobre una base existente, `init-db` creó la tabla y sembró 3 372 aperturas con 0 productos descuadrados, idempotente en la segunda pasada; build con `static: 58 archivos (54 chunks) · public: 20`; 32 tests y `tsc` en verde.
+
 ### 2026-12-13 — Códigos de barras duplicados y productos dados de baja (v0.9.11)
 **El fallo**: al dar de baja un producto, quedaba inactivo **con su código de barras**. El POS listaba también los inactivos y el escáner encontraba ese registro viejo primero: cobraba el precio anterior aunque el producto nuevo (activo) tuviera otro precio.
 - **POS**: `/api/products?view=pos` fuerza `active = true` (y el cliente lo manda también). Un producto inactivo ya no aparece ni se puede escanear.
