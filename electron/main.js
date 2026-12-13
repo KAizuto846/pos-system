@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, dialog, shell, Notification, ipcMain, safeStorage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, dialog, shell, Notification, ipcMain, safeStorage, session } = require('electron');
 const path = require('path');
 const { spawn } = require('child_process');
 const dgram = require('dgram');
@@ -738,7 +738,35 @@ async function waitForServer(url, maxRetries = 60) {
 }
 
 // ─── App lifecycle ───────────────────────────────────────────
-app.whenReady().then(() => {
+// Limpia caché de Chromium y almacenes de la app cuando cambia la versión.
+async function purgeStaleCaches() {
+  const version = app.getVersion();
+  if (config.lastVersion === version) return;
+  try {
+    if (session.defaultSession) {
+      await session.defaultSession.clearCache();
+      // Cookies NO: la sesión iniciada se conserva.
+      await session.defaultSession.clearStorageData({
+        storages: ['cachestorage', 'serviceworkers', 'shadercache', 'filesystem'],
+      });
+    }
+  } catch (e) {
+    console.error('[cache] no se pudo limpiar:', e.message);
+  }
+  config.lastVersion = version;
+  try { saveConfig(); } catch (e) {}
+  try {
+    fs.appendFileSync(LOG_PATH, `[cache] Caché limpiada tras actualizar a ${version}\n`);
+  } catch (e) {}
+}
+
+app.whenReady().then(async () => {
+  // Al actualizar la app, el caché del navegador puede conservar HTML y chunks
+  // de la versión anterior. El servidor nuevo ya no conoce esos IDs de Server
+  // Action y el cliente revienta al navegar: "Failed to find Server Action" y
+  // el documento queda vacío. Se limpia una sola vez por versión.
+  await purgeStaleCaches();
+
   // Check if first run - show setup before starting server
   if (isFirstRun()) {
     showFirstRunSetup((mode) => {

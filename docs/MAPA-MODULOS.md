@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-13 — Causa raíz del blanco tras login: caché de la versión anterior (v0.9.20)
+**La evidencia del cliente**: el log mostraba `[ui:3] Failed to execute 'json' on 'Response': Unexpected end of JSON input` y `Error: Failed to find Server Action "x". This request might be from an older or newer deployment.`; después del login el diagnóstico era `{"url":"http://127.0.0.1:3000/","title":"","text":"","html":"<html><head></head><body></body></html>"}`. Es decir: el cliente ejecutaba JavaScript de la versión anterior contra el servidor nuevo, el router lanzaba y React desmontaba todo.
+**El arreglo**: `purgeStaleCaches()` en `app.whenReady()` compara `app.getVersion()` con `config.lastVersion`; si cambió, limpia `clearCache()` y los almacenes `cachestorage/serviceworkers/shadercache/filesystem` (las cookies se conservan para no cerrar la sesión) y anota `[cache] Caché limpiada tras actualizar a X`.
+**Verificado** (Electron bajo Xvfb, con `lastVersion: "0.9.0"`): el log muestra la limpieza y la config queda sellada con la versión nueva.
+
 ### 2026-12-13 — Dashboard en blanco tras iniciar sesión (v0.9.19)
 **El fallo**: `/api/stats` se llamaba con `.then(res => res.json())` y solo se guardaba si traía `totalUsers`. Ante un 401/500 la promesa se resolvía igual, `stats` quedaba en `null` y la pantalla se dibujaba vacía. En el cliente eso se veía como «entro y todo se queda en blanco», sin ningún mensaje.
 **El arreglo**: la respuesta se valida (`res.ok`), un 401 redirige a `/login`, cualquier otro fallo lanza con el código y el cuerpo, y se muestra un panel «No se pudieron cargar los datos del tablero» con el detalle y botón **Reintentar**. Se añadió `(dashboard)/error.tsx` como red de seguridad para cualquier error de render del área privada.
