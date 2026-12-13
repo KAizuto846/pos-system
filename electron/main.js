@@ -6,6 +6,24 @@ const os = require('os');
 const fs = require('fs');
 const http = require('http');
 
+// Una sola copia de la app: dos instancias pelean por el mismo puerto y la
+// segunda se queda reintentando (EADDRINUSE) mientras la ventana muestra la
+// interfaz de la otra copia.
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    try {
+      if (mainWindow) {
+        if (mainWindow.isMinimized()) mainWindow.restore();
+        mainWindow.show();
+        mainWindow.focus();
+      }
+    } catch (e) {}
+  });
+}
+
 // ─── Simple JSON config ─────────────────────────────────────
 const CONFIG_PATH = path.join(app.getPath('userData'), 'config.json');
 let config = { mode: 'server', serverPort: 3000, serverIP: '', businessName: 'Mi Negocio', deviceName: os.hostname() };
@@ -94,6 +112,7 @@ let mainWindow = null;
 let tray = null;
 let serverProcess = null;
 let serverRestartCount = 0;
+let lastServerErr = '';
 let isQuitting = false;
 const isPackaged = app.isPackaged;
 
@@ -442,8 +461,10 @@ async function startServer() {
 
   ensureEnv();
 
-  // Reset restart counter on explicit start
-  serverRestartCount = 0;
+  // El contador NO se reinicia aquí: startServer() también se llama desde el
+  // propio manejador de cierre, y reiniciarlo dejaba un bucle infinito de
+  // "Servidor cerrado" en el log. Se reinicia al arrancar la app y al elegir
+  // "Reiniciar Servidor".
 
   // Ensure DB exists and schema is up to date
   console.log('[db] Running prisma migrate deploy...');
@@ -480,17 +501,29 @@ async function startServer() {
     try { if (mainWindow) mainWindow.webContents.send('server-log', s); } catch (e) {}
   });
   serverProcess.stderr.on('data', (d) => {
-    const s = d.toString();
-    console.error('[srv:err]', s.trim());
+  const s = d.toString();
+  lastServerErr = (lastServerErr + s).slice(-4000);
+  console.error('[srv:err]', s.trim());
     fs.appendFileSync(LOG_PATH, '[err] ' + s);
     try { if (mainWindow) mainWindow.webContents.send('server-log', '[ERROR] ' + s); } catch (e) {}
   });
   serverProcess.on('close', (code) => {
-    const msg = `Servidor cerrado (codigo ${code})`;
-    console.log(msg);
-    fs.appendFileSync(LOG_PATH, msg + '\n');
-    serverProcess = null;
-    serverRestartCount++;
+  const msg = `Servidor cerrado (codigo ${code})`;
+  console.log(msg);
+  fs.appendFileSync(LOG_PATH, msg + '\n');
+  serverProcess = null;
+  // Puerto ocupado por otra copia de la app: reintentar el mismo puerto solo
+  // repite el error para siempre. Se toma el siguiente libre.
+  if (!isQuitting && /EADDRINUSE/.test(lastServerErr)) {
+  try { fs.appendFileSync(LOG_PATH, '[port] El puerto estaba ocupado; se usará el siguiente.\n'); } catch (e) {}
+  config.serverPort = (config.serverPort || 3000) + 1;
+  try { saveConfig(); } catch (e) {}
+  lastServerErr = '';
+  serverRestartCount = 0;
+  setTimeout(() => startServer(), 1500);
+  return;
+  }
+  serverRestartCount++;
     if (!isQuitting && serverRestartCount <= 3) {
       try { if (mainWindow) mainWindow.webContents.send('server-log', `Reiniciando servidor (${serverRestartCount}/3)...`); } catch (e) {}
       setTimeout(() => startServer(), 2000);
@@ -761,6 +794,7 @@ async function purgeStaleCaches() {
 }
 
 app.whenReady().then(async () => {
+  if (!gotSingleInstanceLock) return;
   // Al actualizar la app, el caché del navegador puede conservar HTML y chunks
   // de la versión anterior. El servidor nuevo ya no conoce esos IDs de Server
   // Action y el cliente revienta al navegar: "Failed to find Server Action" y
@@ -813,6 +847,7 @@ function initializeApp(mode) {
   (async () => {
   await ensureFreePort();
   const portActual = config.serverPort || port;
+  serverRestartCount = 0;
   await startServer();
   startDiscovery();
   setTimeout(() => {

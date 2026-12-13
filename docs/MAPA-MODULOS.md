@@ -295,6 +295,12 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-13 — Bucle de servidores: dos instancias peleando por el puerto (v0.9.21)
+**La evidencia**: el log del cliente tenía **4 828** líneas `Servidor cerrado (codigo null)` y decenas de `listen EADDRINUSE 0.0.0.0:3000`. La ventana cargaba `/` y recibía un documento vacío porque el servidor que respondía no era el suyo.
+**La causa**: `startServer()` reiniciaba `serverRestartCount = 0` en cada llamada, y también se llama desde el manejador de cierre, así que el límite de 3 reintentos nunca se alcanzaba: bucle infinito. Además no había bloqueo de instancia única, así que dos copias de la app competían por el puerto.
+**El arreglo**: `requestSingleInstanceLock()` (la segunda copia enfoca la primera y sale); el contador solo se reinicia al arrancar la app; y si el servidor muere con `EADDRINUSE`, se toma el siguiente puerto en lugar de repetir el mismo.
+**Verificado** (Xvfb): con 3000 y 3001 ocupados, arrancó en 3003 y cargó `http://127.0.0.1:3003/`; `Servidor cerrado`: 0 veces; una segunda instancia salió de inmediato.
+
 ### 2026-12-13 — Causa raíz del blanco tras login: caché de la versión anterior (v0.9.20)
 **La evidencia del cliente**: el log mostraba `[ui:3] Failed to execute 'json' on 'Response': Unexpected end of JSON input` y `Error: Failed to find Server Action "x". This request might be from an older or newer deployment.`; después del login el diagnóstico era `{"url":"http://127.0.0.1:3000/","title":"","text":"","html":"<html><head></head><body></body></html>"}`. Es decir: el cliente ejecutaba JavaScript de la versión anterior contra el servidor nuevo, el router lanzaba y React desmontaba todo.
 **El arreglo**: `purgeStaleCaches()` en `app.whenReady()` compara `app.getVersion()` con `config.lastVersion`; si cambió, limpia `clearCache()` y los almacenes `cachestorage/serviceworkers/shadercache/filesystem` (las cookies se conservan para no cerrar la sesión) y anota `[cache] Caché limpiada tras actualizar a X`.
