@@ -295,6 +295,10 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-13 — Pedidos que "desaparecían" en la lista (v0.9.16)
+**El fallo**: si `/api/orders` fallaba (base sin una columna, error de esquema, fila con proveedor borrado), el `catch` hacía `setOrders([])` y la tabla mostraba «No hay pedidos creados». Para el usuario, los pedidos viejos se veían perdidos aunque siguieran en la base. Verificado con datos reales: los pedidos #1–#3 cargan bien (`/api/orders` 200, total 3).
+**El arreglo**: la lista guarda el error y muestra «No se pudieron cargar los pedidos» con el mensaje y un botón **Reintentar**, en vez de una tabla vacía.
+
 ### 2026-12-13 — Instalador en blanco: assets, puerto ocupado y saldo inicial (v0.9.15)
 **El fallo**: el paquete de Windows abría en blanco. Tres causas verificadas sobre el `.exe` real: (1) `scripts/prepare-standalone.js` solo buscaba `.next/standalone/pos-system`, pero Next 16 (Turbopack) deja `server.js` en la raíz plana; el script avisaba y **salía con éxito**, dejando el instalador sin copia explícita de `static`/`public`; (2) si otra instancia (o Gitea) ocupaba el puerto 3000, el servidor nuevo moría con `EADDRINUSE` y la ventana se conectaba al servidor viejo, con otro `AUTH_SECRET` → `JWTSessionError: no matching decryption secret` y pantalla en blanco; (3) en bases ya existentes, `init-db` ignoraba el `INSERT ... SELECT` del saldo `APERTURA`, así que `stock_movements` nacía vacío aunque `products.stock` tuviera piezas.
 **El arreglo**: `prepare-standalone` detecta ambas disposiciones y **falla el build** si no copia chunks; `ensureFreePort()` busca un puerto libre antes de arrancar el servidor y lo guarda en la configuración; `init-db` ejecuta solo el `INSERT OR IGNORE INTO "stock_movements"` (aditivo e idempotente) para sembrar el saldo inicial; y si la página carga vacía, la ventana muestra un diagnóstico con la ruta del log en vez de quedarse en blanco.

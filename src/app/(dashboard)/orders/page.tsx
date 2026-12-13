@@ -303,6 +303,7 @@ export default function OrdersPage() {
   const [manualColumns, setManualColumns] = useState<Record<string, Record<string, string>>>({});
   const [pendingItems, setPendingItems] = useState<SoldProduct[] | null>(null);
   const [loadingPending, setLoadingPending] = useState(false);
+ const [ordersError, setOrdersError] = useState('');
   const [exportCols, setExportCols] = useState<Set<string>>(new Set(DEFAULT_EXPORT_COLUMNS));
 
   // ── Manual product search state ──
@@ -335,9 +336,13 @@ export default function OrdersPage() {
       setOrders(data.orders);
       setOrderPagination(data.pagination);
       setOrderPage(data.pagination.page);
-    } catch (error) {
+      setOrdersError('');
+      } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
+        // Sin mensaje, una API caída se veía igual que "no hay pedidos" y
+        // parecía que los pedidos viejos se habían perdido.
         setOrders([]);
+        setOrdersError(error instanceof Error ? error.message : 'No se pudieron cargar los pedidos');
       }
     } finally {
       if (!signal?.aborted) setLoading(false);
@@ -1904,7 +1909,17 @@ export default function OrdersPage() {
               {loading ? Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>{Array.from({ length: 10 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-full bg-line" /></TableCell>)}</TableRow>
               )) : orders.length === 0 ? (
-                <TableRow><TableCell colSpan={10} className="text-center text-fg-muted py-8">No hay pedidos creados</TableCell></TableRow>
+                <TableRow><TableCell colSpan={10} className="py-8 text-center">
+                {ordersError ? (
+                  <div className="space-y-2">
+                    <p className="font-medium text-danger-600">No se pudieron cargar los pedidos</p>
+                    <p className="text-xs text-fg-muted">{ordersError} · Revisa la configuración o reinicia la app.</p>
+                    <button type="button" className="text-xs font-semibold text-brand underline" onClick={() => fetchOrders(1)}>Reintentar</button>
+                  </div>
+                ) : (
+                  <span className="text-fg-muted">No hay pedidos creados</span>
+                )}
+              </TableCell></TableRow>
               ) : orders.map(order => {
                 const totalQty = order.items.reduce((s, i) => s + i.quantity, 0);
                 const totalRecv = order.items.reduce((s, i) => s + i.receivedQuantity, 0);
