@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import sharp from "sharp";
+import { svgToPng } from "@/lib/optional-sharp";
 import {
  getEmailReportConfig, createTransporter, saveEmailReportConfig,
  type EmailReportConfig,
@@ -75,7 +75,7 @@ function buildCsv(rows: ShiftRow[]): string {
 }
 
 // PNG de la tabla: SVG construido a mano → sharp → png. Sin navegador.
-async function buildPng(rows: ShiftRow[]): Promise<Buffer> {
+async function buildPng(rows: ShiftRow[]): Promise<Buffer | null> {
  const W = 1180;
  const rowH = 34;
  const headH = 46;
@@ -139,7 +139,7 @@ async function buildPng(rows: ShiftRow[]): Promise<Buffer> {
  }
 
  svg += `</svg>`;
- return sharp(Buffer.from(svg)).png().toBuffer();
+ return svgToPng(svg);
 }
 
 function buildHtml(rows: ShiftRow[], from: Date, to: Date): string {
@@ -214,7 +214,7 @@ export async function sendShiftReportEmail(
  html,
  attachments: [
  { filename: `cortes-turno-${dateStr}.csv`, content: csv, contentType: "text/csv" },
- { filename: `cortes-turno-${dateStr}.png`, content: png, contentType: "image/png" },
+ ...(png ? [{ filename: `cortes-turno-${dateStr}.png`, content: png, contentType: "image/png" }] : []),
  ],
  });
 

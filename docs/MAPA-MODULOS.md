@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-13 — Pantalla en blanco en Windows: `sharp` tumbaba el servidor (v0.9.17)
+**El fallo** (log del cliente): `Could not load the "sharp" module using the win32-x64 runtime · ERR_DLOPEN_FAILED error 126` sobre `@img/sharp-win32-x64`. `order-email.ts` y `shift-report-email.ts` hacían `import sharp from "sharp"` **estático**; al evaluar el chunk del servidor, el binario nativo fallaba y arrastraba consigo todo el grafo de módulos: el servidor arrancaba, respondía, pero la página quedaba vacía.
+**El arreglo**: nuevo `src/lib/optional-sharp.ts` que carga sharp en tiempo de ejecución dentro de `try/catch` y devuelve `null` si no está. Los correos salen igual con HTML + CSV; el PNG de la tabla es opcional. El diagnóstico de la ventana ya lleva `<meta charset="utf-8">` (el texto salía como «respondiÃ³»).
+**Verificado**: con `node_modules/@img` apartado (simulando el equipo del cliente), `/login` 200, dashboard renderizado, `/api/orders` 200 y `/api/admin/email-reports` 200.
+
 ### 2026-12-13 — Pedidos que "desaparecían" en la lista (v0.9.16)
 **El fallo**: si `/api/orders` fallaba (base sin una columna, error de esquema, fila con proveedor borrado), el `catch` hacía `setOrders([])` y la tabla mostraba «No hay pedidos creados». Para el usuario, los pedidos viejos se veían perdidos aunque siguieran en la base. Verificado con datos reales: los pedidos #1–#3 cargan bien (`/api/orders` 200, total 3).
 **El arreglo**: la lista guarda el error y muestra «No se pudieron cargar los pedidos» con el mensaje y un botón **Reintentar**, en vez de una tabla vacía.

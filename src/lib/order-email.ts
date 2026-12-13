@@ -6,7 +6,7 @@
 import { prisma } from "@/lib/db";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import sharp from "sharp";
+import { svgToPng } from "@/lib/optional-sharp";
 import nodemailer from "nodemailer";
 import { getEmailReportConfig, createTransporter } from "./email-reports";
 
@@ -113,7 +113,7 @@ function buildHtml(order: OrderEmailData): string {
  </div>`;
 }
 
-async function buildPng(order: OrderEmailData): Promise<Buffer> {
+async function buildPng(order: OrderEmailData): Promise<Buffer | null> {
  const colX = [20, 380, 620, 700, 850, 1040];
  const W = 1180;
  const rowH = 30;
@@ -158,7 +158,7 @@ async function buildPng(order: OrderEmailData): Promise<Buffer> {
  <text x="${colX[5]}" y="${y + 22}" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="end">TOTAL ${money(total)}</text>
  </svg>`;
 
- return sharp(Buffer.from(svg)).png().toBuffer();
+ return svgToPng(svg);
 }
 
 // Envía el correo de registro del pedido. Devuelve el resultado (no lanza).
@@ -185,7 +185,9 @@ export async function sendOrderEmail(order: OrderEmailData): Promise<{ ok: boole
  html,
  attachments: [
  { filename: `pedido-${order.orderId}-${stamp}.csv`, content: csv, contentType: "text/csv" },
- { filename: `pedido-${order.orderId}-${stamp}.png`, content: png, contentType: "image/png" },
+ // El PNG es opcional: si sharp no carga en el equipo, el correo
+ // sale igual con HTML + CSV.
+ ...(png ? [{ filename: `pedido-${order.orderId}-${stamp}.png`, content: png, contentType: "image/png" }] : []),
  ],
  });
 

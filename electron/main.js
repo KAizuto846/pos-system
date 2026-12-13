@@ -806,7 +806,7 @@ function initializeApp(mode) {
     if (empty) {
     mainWindow.loadURL(
     "data:text/html," + encodeURIComponent(
-    "<html><body style='background:#0f1113;color:#e5e5e5;font-family:Arial,sans-serif;padding:28px;line-height:1.5'>" +
+    "<html><head><meta charset='utf-8'></head><body style='background:#0f1113;color:#e5e5e5;font-family:Arial,sans-serif;padding:28px;line-height:1.5'>" +
     "<h2 style='margin:0 0 12px'>POS System no pudo mostrar la interfaz</h2>" +
     "<p>El servidor local respondió, pero la página salió vacía.</p>" +
     "<p><b>Qué hacer:</b></p><ol>" +
