@@ -275,6 +275,7 @@ export async function POST(request: Request) {
       // DEPARTMENT/SUPPLIER (algún ítem del dpto/proveedor). Si alguna no se
       // cumple, el impuesto no se cobra en esta venta.
       const { getTaxRules, applyTaxToPrice, taxMatchesScope, isTaxActive, parseTaxConditions } = await import("@/lib/tax-rule");
+ const { conditionsMet } = await import("@/lib/tax-pricing");
  const taxRules = await getTaxRules();
 
  // Precalcular lo que las condiciones necesitan del carrito. Las condiciones
@@ -301,33 +302,13 @@ const saleProductMap = new Map(saleProducts.map((prod) => [prod.id, prod]));
 
  for (const rule of taxRules) {
  if (!isTaxActive(rule) || rule.percentage <= 0) continue;
- let conditionsMet = true;
- for (const c of parseTaxConditions(rule.taxConditions)) {
- if (c.type === "MIN_TOTAL") {
- if (!(dataTotalBeforeDiscount >= (Number(c.value) || 0))) { conditionsMet = false; break; }
- } else if (c.type === "PAYMENT") {
- if (String(data.paymentMethodId) !== String(c.value)) { conditionsMet = false; break; }
- } else if (c.type === "HOUR_RANGE") {
- const [fromH, toH] = String(c.value).split("-");
- if (fromH && toH && /^\d{2}:\d{2}$/.test(fromH) && /^\d{2}:\d{2}$/.test(toH)) {
- const now = new Date();
- const nowMin = now.getHours() * 60 + now.getMinutes();
- const f = parseInt(fromH.slice(0, 2), 10) * 60 + parseInt(fromH.slice(3), 10);
- const t = parseInt(toH.slice(0, 2), 10) * 60 + parseInt(toH.slice(3), 10);
- const inRange = f <= t ? nowMin >= f && nowMin < t : nowMin >= f || nowMin < t;
- if (!inRange) { conditionsMet = false; break; }
- }
- } else if (c.type === "DEPARTMENT") {
- const depId = Number(c.value);
- const anyItem = data.items.some((i: { productId: number }) => saleProductMap.get(i.productId)?.departmentId === depId);
- if (!anyItem) { conditionsMet = false; break; }
- } else if (c.type === "SUPPLIER") {
- const supId = Number(c.value);
- const anyItem = data.items.some((i: { productId: number }) => saleProductMap.get(i.productId)?.supplierId === supId);
- if (!anyItem) { conditionsMet = false; break; }
- }
- }
- if (!conditionsMet) continue;
+    const ctx = { paymentMethodId: data.paymentMethodId, hourMinutes: new Date().getHours() * 60 + new Date().getMinutes(), isRuleActiveNow: () => true };
+    const pricingLines = data.items.map((i: { productId: number; quantity: number; price: number }) => ({
+      productId: i.productId, quantity: i.quantity, basePrice: i.price,
+      supplierId: saleProductMap.get(i.productId)?.supplierId ?? null,
+      departmentId: saleProductMap.get(i.productId)?.departmentId ?? null,
+    }));
+    if (!conditionsMet({ ...rule, conditions: parseTaxConditions(rule.taxConditions) }, pricingLines, ctx, dataTotalBeforeDiscount)) continue;
 
  let ruleAmount = 0;
  const nextPrices = { ...taxedPrices };
