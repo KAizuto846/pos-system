@@ -6,6 +6,7 @@ import { logChange } from "@/lib/sync-engine";
 import { getDeviceId } from "@/lib/sync-utils";
 import { consumeBatch } from "@/lib/stock";
 import { logAudit, getClientIp } from "@/lib/audit";
+import { parseLocalDate } from "@/lib/date-range";
 import type { Prisma } from "@prisma/client";
 
 function positiveInt(value: string | null, fallback: number) {
@@ -29,19 +30,18 @@ export async function GET(request: Request) {
     const createdAt: { gte?: Date; lte?: Date } = {};
 
     if (startDate) {
-      const start = new Date(startDate);
-      if (Number.isNaN(start.getTime())) {
+      const start = parseLocalDate(startDate, "start");
+      if (!start) {
         return Response.json({ error: "startDate inválida" }, { status: 400 });
       }
       createdAt.gte = start;
     }
 
     if (endDate) {
-      const end = new Date(endDate);
-      if (Number.isNaN(end.getTime())) {
+      const end = parseLocalDate(endDate, "end");
+      if (!end) {
         return Response.json({ error: "endDate inválida" }, { status: 400 });
       }
-      end.setHours(23, 59, 59, 999);
       createdAt.lte = end;
     }
 

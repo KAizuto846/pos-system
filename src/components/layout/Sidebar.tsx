@@ -106,8 +106,9 @@ const navLinks = [
 ];
 
 // Secciones de administración del catálogo: solo para ADMIN. El cajero
-// no las usa y solo generan ruido en su menú.
-const adminCatalogHrefs = new Set(['/suppliers', '/departments', '/payment-methods']);
+// no las usa y solo generan ruido en su menú. Proveedores sí lo ve el cajero
+// (consulta teléfonos y frecuencias de visita), por eso no está en el set.
+const adminCatalogHrefs = new Set(['/departments', '/payment-methods']);
 
 const adminLinks = [
  { href: '/finance', label: 'Finanzas', icon: DollarSign },
@@ -240,8 +241,9 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         .filter((link) => {
         // Catálogo admin solo visible para ADMIN (cajero/HELPER no lo ven)
         if (adminCatalogHrefs.has(link.href) && !isAdmin) return false;
-        // El ayudante no accede al inventario
+        // El ayudante no accede al inventario ni a proveedores
         if (link.href === '/products' && isHelper) return false;
+        if (link.href === '/suppliers' && isHelper) return false;
         return true;
         })
         .map(renderLink)}
@@ -372,7 +374,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                     <span className="text-lg font-bold text-ok-400">{formatCurrency((shiftResult ?? shiftPreview)!.totalAmount)}</span>
                     </div>
                     <div className="flex items-center justify-between rounded-lg border border-line bg-surface-3/60 px-4 py-2.5">
-                    <span className="text-sm text-fg-subtle">Impuestos cobrados</span>
+                    <span className="text-sm text-fg-subtle">Impuestos netos</span>
                     <span className="text-lg font-bold text-fg">{formatCurrency((shiftResult ?? shiftPreview)!.totalTax || 0)}</span>
                     </div>
 

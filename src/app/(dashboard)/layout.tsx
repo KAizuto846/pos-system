@@ -40,8 +40,14 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       router.push('/');
       return;
       }
-      // Catálogo (proveedores, departamentos, métodos de pago): solo ADMIN
-      if (isCashier && (pathname.startsWith('/suppliers') || pathname.startsWith('/departments') || pathname.startsWith('/payment-methods'))) {
+      // Catálogo: proveedores lo consulta el cajero (teléfonos, frecuencias).
+      // Departamentos y métodos de pago siguen siendo solo ADMIN, y el
+      // ayudante no entra a proveedores.
+      if (isCashier && (pathname.startsWith('/departments') || pathname.startsWith('/payment-methods'))) {
+      router.push('/');
+      return;
+      }
+      if (isHelper && pathname.startsWith('/suppliers')) {
       router.push('/');
       return;
       }

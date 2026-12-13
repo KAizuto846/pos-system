@@ -571,7 +571,7 @@ export default function ReportsPage() {
                     </p>
                     </div>
                     <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                    <p className="text-xs text-fg-muted uppercase tracking-wide">Impuestos Cobrados</p>
+                    <p className="text-xs text-fg-muted uppercase tracking-wide">Impuestos (neto de reembolsos)</p>
                     <p className="text-xl font-bold text-fg mt-1">
                     {formatCurrency(selectedReport.totalTax || 0)}
                     </p>

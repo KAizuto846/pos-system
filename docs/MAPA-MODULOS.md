@@ -295,6 +295,13 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-12 — Proveedores para cajeros, impuesto neto de reembolsos y rangos de fecha (sin publicar)
+- **Proveedores visible para CASHIER**: se quitó `/suppliers` del set de catálogo solo-admin en `Sidebar` y del guard de `layout.tsx`. El **ayudante (HELPER) sigue sin acceso**. Verificado con un usuario CAJERO: menú con Proveedores y 67 filas cargadas; Departamentos, Métodos de pago y Usuarios siguen ocultos.
+- **Impuesto en el cierre**: `shift-reports` sumaba `Sale.taxAmount` de todas las ventas sin restar lo reembolsado, así que un reembolso total dejaba el impuesto cobrado intacto. Ahora el impuesto del reembolso se prorratea (`taxAmount / suma de precios de los artículos`) y el reporte guarda el **neto**; también se resta el costo de lo devuelto (`unitCost × cantidad`). Verificado: venta 115 (impuesto 15) → reembolso total → impuesto 0; reembolso del 50% (57.5) → impuesto 7.5.
+- **Rangos de fecha**: `new Date("YYYY-MM-DD")` se interpretaba como UTC (en México corría el rango 6 h al día anterior) y `endDate` forzaba 23:59 aunque viniera con hora. Nuevo `src/lib/date-range.ts`: fecha sola = día local completo (fin 23:59:59.999), fecha con hora = hora local exacta. Aplicado en `/api/sales` y `/api/reports`; el desglose diario ahora agrupa por día local.
+  - Verificado con ventas sembradas: 13 08:00, 14 23:00, 15 07:00 y 15 09:00 → consulta 13 07:00–15 08:00 devuelve **3** (excluye la de 09:00); 14–14 devuelve solo la del 14; 13–15 devuelve las 4.
+- Etiquetas: «Impuestos (neto de reembolsos)» en Reportes y «Impuestos netos» en el cierre.
+
 ### 2026-12-12 — Errores visibles en la UI (v0.9.9)
 - Varias acciones fallaban en silencio porque la página solo hacía `if (res.ok) { … }` sin rama de error: el botón parecía muerto. Añadido `toast.error(...)` con el mensaje del servidor en eliminar **departamento**, **proveedor**, **método de pago** y en **activar/desactivar usuario**.
 - Las páginas que no tenían `react-hot-toast` lo importan ahora; `tsc` y build en verde.

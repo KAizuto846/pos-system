@@ -151,7 +151,7 @@ export async function POST(request: Request) {
     const totalSales = sales.length;
     const totalAmount = sales.reduce((sum, s) => sum + s.total, 0);
     // Total de impuestos cobrados en el turno (el server los persiste por venta)
-    const totalTax = sales.reduce((sum, s) => sum + (s.taxAmount || 0), 0);
+    const grossTax = sales.reduce((sum, s) => sum + (s.taxAmount || 0), 0);
     const totalCost = sales.reduce(
       (sum, s) =>
         sum + s.items.reduce((sub, i) => sub + (i.quantity * (i.product?.cost || 0)), 0),
@@ -164,11 +164,32 @@ export async function POST(request: Request) {
         userId,
         createdAt: { gte: start, lte: end },
       },
-      include: { product: true, sale: true },
+      include: { product: true, sale: { include: { items: true } } },
     });
 
     const totalRefunds = refunds.length;
     const refundAmount = refunds.reduce((sum, r) => sum + r.amount, 0);
+
+    // El reembolso devuelve dinero que incluía impuesto y costo: sin restarlos,
+    // el cierre muestra impuesto cobrado y ganancia de artículos que ya se
+    // devolvieron. El impuesto se prorratea sobre el total de la venta.
+    let refundTax = 0;
+    let refundCost = 0;
+    for (const r of refunds) {
+      const saleTax = r.sale?.taxAmount || 0;
+      // Base: suma de precios de los artículos (ya incluyen impuesto). Si no
+      // hay items, se usa el total de la venta.
+      const itemsGross = (r.sale?.items || []).reduce((s, i) => s + i.price * i.quantity, 0);
+      const base = itemsGross > 0 ? itemsGross : (r.sale?.total || 0);
+      if (base > 0 && saleTax > 0) {
+        refundTax += r.amount * (saleTax / base);
+      }
+      const item = r.sale?.items.find((i) => i.productId === r.productId);
+      if (item) refundCost += r.quantity * (item.unitCost || 0);
+    }
+
+    const totalTax = Math.max(0, grossTax - refundTax);
+    const netCost = Math.max(0, totalCost - refundCost);
     const netAmount = totalAmount - refundAmount;
 
     // Desglose por método de pago
@@ -268,7 +289,7 @@ export async function POST(request: Request) {
     endDate: end,
     totalSales,
     totalAmount,
-    totalCost,
+    totalCost: netCost,
     totalRefunds,
     refundAmount,
     netAmount,

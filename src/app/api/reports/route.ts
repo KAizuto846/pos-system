@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { localDayKey, parseLocalDate } from "@/lib/date-range";
 
 export async function POST(request: Request) {
   try {
@@ -18,17 +19,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const start = new Date(startDate);
-    const end = new Date(endDate);
+    const start = parseLocalDate(startDate, "start");
+    const end = parseLocalDate(endDate, "end");
 
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+    if (!start || !end) {
       return Response.json(
         { error: "Fechas inválidas" },
         { status: 400 }
       );
     }
 
-    end.setHours(23, 59, 59, 999);
+    if (start > end) {
+      return Response.json(
+        { error: "La fecha inicial no puede ser mayor que la final" },
+        { status: 400 }
+      );
+    }
 
     const saleWhere = { createdAt: { gte: start, lte: end } };
     const [salesAggregate, salesInRange, itemsInRange] = await Promise.all([
@@ -106,7 +112,7 @@ export async function POST(request: Request) {
     const dailyMap: Record<string, { count: number; total: number }> = {};
 
     for (const sale of salesInRange) {
-      const day = sale.createdAt.toISOString().split("T")[0];
+      const day = localDayKey(sale.createdAt);
       if (!dailyMap[day]) {
         dailyMap[day] = { count: 0, total: 0 };
       }
