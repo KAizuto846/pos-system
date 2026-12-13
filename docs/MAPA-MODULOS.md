@@ -295,6 +295,12 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-13 — Login roto por drift que sobrevivía a la actualización (v0.9.23)
+**La evidencia**: server.log del cliente con `[init-db] Tables already exist, skipping` seguido de P2021 (`sync_log`, `cash_entries`, `shift_reports`, `customers` no existen) y P2022 (`products.loyalty_discount`, `sales.discount_total`, `product_lines.supplier_price` no existen), y episodios `EADDRINUSE :3000`. Desinstalar/reinstalar/bajar de versión no arreglaba nada.
+**La causa**: la BD del cliente tenía TODAS las migraciones registradas en `_prisma_migrations` (con `checksum='manual'`, registrado por init-db viejo) pero su `CREATE TABLE` nunca corrió (bug del split por `;` con comentarios encima, v0.9.1). El bucle de `init-db.js` saltaba cada migración por estar en el historial; el reconciliador genérico de columnas (v0.9.7) solo repara tablas EXISTENTES — tablas enteras faltantes nadie las creaba. Además `defaultFor()` intentaba `ALTER TABLE ADD COLUMN ... DEFAULT CURRENT_TIMESTAMP`, que SQLite rechaza («Cannot add a column with non-constant default»).
+**El arreglo** (`electron/init-db.js`): en BD existente la reconciliación aditiva corre sobre TODAS las migraciones (es idempotente: ADD COLUMN solo si falta, CREATE TABLE/INDEX IF NOT EXISTS, sin DROP/DELETE/RENAME); el registro es solo bitácora. `now()` → columna nullable. Log ahora dice "migraciones procesadas".
+**Verificado**: BD rota con historial falso completo → 28 migraciones procesadas, 36 tablas, datos y usuario intactos; 3 pasadas idempotentes; BD fresh → 28 aplicadas/34 tablas; login E2E (csrf → credentials → session ADMIN) + 14 rutas de datos en 200 con 0 errores prisma; `tsc` limpio; drift check OK; el .exe publicado v0.9.23 trae el fix (55 chunks, 57 archivos de migraciones, 0 BD empaquetadas).
+
 ### 2026-12-13 — Log sin límite de tamaño (v0.9.22)
 **El fallo**: con el bucle de reinicios, `server.log` llegó a 15-20 MB y ya no se podía enviar para diagnóstico (límite de 20 MB en el chat). Se escribía con `appendFileSync` sin recorte.
 **El arreglo**: `rotateLogIfNeeded()` al arrancar: si supera 2 MB, deja la mitad final y anota `[log] Recortado por tamaño`.
