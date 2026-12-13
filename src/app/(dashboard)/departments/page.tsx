@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -126,10 +127,14 @@ export default function DepartmentsPage() {
   const handleDelete = async () => {
     if (!selectedDepartment) return;
     const res = await fetch(`/api/departments/${selectedDepartment.id}`, { method: 'DELETE' });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       setDeleteOpen(false);
       setSelectedDepartment(null);
       fetchDepartments();
+      toast.success('Departamento eliminado');
+    } else {
+      toast.error(data.error || 'No se pudo eliminar el departamento');
     }
   };
 

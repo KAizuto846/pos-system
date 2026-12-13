@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -140,10 +141,14 @@ export default function PaymentMethodsPage() {
   const handleDelete = async () => {
     if (!selectedMethod) return;
     const res = await fetch(`/api/payment-methods/${selectedMethod.id}`, { method: 'DELETE' });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       setDeleteOpen(false);
       setSelectedMethod(null);
       fetchPaymentMethods();
+      toast.success('Método de pago eliminado');
+    } else {
+      toast.error(data.error || 'No se pudo eliminar el método de pago');
     }
   };
 

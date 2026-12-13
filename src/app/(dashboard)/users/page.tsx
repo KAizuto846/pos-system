@@ -185,7 +185,12 @@ export default function UsersPage() {
       body: JSON.stringify({ active: !user.active }),
     });
 
-    if (res.ok) fetchUsers();
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      fetchUsers();
+    } else {
+      toast.error(data.error || 'No se pudo cambiar el estado del usuario');
+    }
   };
 
   const openEdit = (user: User) => {

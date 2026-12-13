@@ -295,9 +295,14 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
-### 2026-12-12 — Causa raíz: el instalador viajaba sin JS/CSS + auditoría completa (v0.9.8)
-**Causa raíz de la cascada de fallos**: `next build` con `output: "standalone"` dejó `.next/static` **fuera** de `.next/standalone/pos-system/`, y el instalador empaqueta esa carpeta. El .exe servía el HTML pero los chunks JS/CSS daban 404: la pantalla se veía, y botones, diálogos y formularios no hacían nada (ajustar stock, subir foto, cobrar, importar). Por eso los errores «dejaron de funcionar» en bloque.
-- `scripts/prepare-standalone.js` copia `.next/static` y `public/` al standalone; corre en `postbuild`. Verificado: 54 chunks presentes y `0` errores de consola en el servidor empaquetado.
+### 2026-12-12 — Errores visibles en la UI (v0.9.9)
+- Varias acciones fallaban en silencio porque la página solo hacía `if (res.ok) { … }` sin rama de error: el botón parecía muerto. Añadido `toast.error(...)` con el mensaje del servidor en eliminar **departamento**, **proveedor**, **método de pago** y en **activar/desactivar usuario**.
+- Las páginas que no tenían `react-hot-toast` lo importan ahora; `tsc` y build en verde.
+- Verificado: las 22 rutas de la app responden 200 en el servidor empaquetado (`/tax` no existe: el módulo es `/taxes`).
+
+### 2026-12-12 — Avatar, ajuste de stock e importación + auditoría completa (v0.9.8)
+**Diagnóstico del empaquetado (verificado, no asumido)**: se inspeccionó el `.exe` de 0.9.7 y **sí** trae los 54 chunks de `.next/static`, `sharp` con sus DLL de Windows y las rutas compiladas. Por tanto los assets **no** eran el problema. Lo que **sí** faltaba: `dbffile`, `xlsx` y `papaparse` (0 entradas), porque `import()` dinámico no se traza.
+- `scripts/prepare-standalone.js` se añade como **guarda**: copia `.next/static` y `public/` al standalone en `postbuild`, para que un build local u otra configuración no genere un paquete sin JS/CSS.
 
 **Auditoría de todas las rutas (84) y pantallas**
 - **Barrido GET completo**: sin 500. Solo 404/400 esperados (cliente/venta inexistente, parámetros requeridos).
@@ -305,9 +310,9 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 - **Impresión**: `/api/print/ticket` responde 500 si no hay impresora (`lp` código 1). En Windows la impresión va por Electron, no por esta ruta.
 
 **Fallos corregidos**
-1. **Foto de perfil**: usaba `sharp` en el servidor; en el .exe de Windows el binario nativo no existe y fallaba siempre. Ahora se redimensiona a 256×256 con canvas en el navegador y el servidor valida firma y tamaño (≤1 MB) sin dependencias nativas. Probado subiendo un PNG desde la interfaz: se guarda y se muestra.
+1. **Foto de perfil**: dependía de `sharp` en el servidor (nativo, pesado y frágil en el .exe). Ahora se redimensiona a 256×256 con canvas en el navegador y el servidor valida firma y tamaño (≤1 MB), sin dependencias nativas. Probado subiendo un PNG desde la interfaz: se guarda y se muestra. Si la causa era la columna `users.avatar` faltante, la reconciliación de 0.9.7 ya la repone.
 2. **Ajuste de stock con negativos**: si el negativo superaba el stock, la API devolvía 400 y la interfaz **no mostraba nada** (parecía que el botón no hacía nada). Ahora: se deja en 0, se muestra el resultado, y hay casilla «Dar de baja también las piezas en lotes» para descontar lotes (FIFO por caducidad) cuando el stock está comprometido. Probado: 20 → 18 con −2; 18 → 0 con −999 y casilla marcada.
-3. **Importación DBF/XLSX/CSV**: `dbffile`, `xlsx` y `papaparse` se cargan con `import()` dinámico y no entraban al standalone (`Cannot find module`). Añadidos con `outputFileTracingIncludes`; verificado previsualizando un .xlsx y un .dbf reales en el servidor empaquetado.
+3. **Importación DBF/XLSX/CSV**: `dbffile`, `xlsx` y `papaparse` no entraban al paquete (`Cannot find module`). Añadidos con `outputFileTracingIncludes`; verificado previsualizando un .xlsx y un .dbf reales en el servidor empaquetado y comprobando el contenido del .exe publicado.
 
 ### 2026-12-12 — Reconciliación genérica del esquema (v0.9.7)
 - **Por qué**: la reparación de 0.9.6 cubría una lista fija de columnas. Una base creada con `db push` en versiones viejas puede tener tablas con columnas faltantes que ninguna migración agrega (`CREATE TABLE IF NOT EXISTS` no altera tablas existentes), y cualquier consulta a esa tabla falla con P2022.

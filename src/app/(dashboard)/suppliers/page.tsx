@@ -6,6 +6,7 @@
 // - "No definitivo" → solo nota libre, no genera fechas
 
 import { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { baseOccurrences, addDaysKey } from '@/lib/supplier-visits';
 import { Plus, Pencil, Trash2, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -214,10 +215,14 @@ export default function SuppliersPage() {
  const handleDelete = async () => {
  if (!selectedSupplier) return;
  const res = await fetch(`/api/suppliers/${selectedSupplier.id}`, { method: 'DELETE' });
+ const data = await res.json().catch(() => ({}));
  if (res.ok) {
  setDeleteOpen(false);
  setSelectedSupplier(null);
  fetchSuppliers();
+ toast.success('Proveedor eliminado');
+ } else {
+ toast.error(data.error || 'No se pudo eliminar el proveedor');
  }
  };
 
