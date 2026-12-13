@@ -296,6 +296,25 @@ const USER_DATA = app.getPath('userData');
 const DB_PATH = path.join(USER_DATA, 'pos.db');
 const LOG_PATH = path.join(USER_DATA, 'server.log');
 
+// El log crecía sin límite (12-20 MB en un equipo con bucle de reinicios) y
+// dejaba de poder enviarse. Al arrancar se conserva solo la cola reciente.
+const LOG_MAX_BYTES = 2 * 1024 * 1024;
+function rotateLogIfNeeded() {
+  try {
+    if (!fs.existsSync(LOG_PATH)) return;
+    const size = fs.statSync(LOG_PATH).size;
+    if (size <= LOG_MAX_BYTES) return;
+    const buf = fs.readFileSync(LOG_PATH);
+    const tail = buf.subarray(Math.max(0, buf.length - LOG_MAX_BYTES / 2));
+    fs.writeFileSync(LOG_PATH, '[log] Recortado por tamaño el ' + new Date().toISOString() + '\n', 'utf8');
+    fs.appendFileSync(LOG_PATH, tail);
+    console.log('[log] Recortado de', size, 'a', fs.statSync(LOG_PATH).size, 'bytes');
+  } catch (e) {
+    console.error('[log] no se pudo recortar:', e.message);
+  }
+}
+rotateLogIfNeeded();
+
 // IPs IPv4 reales de la red local (excluye loopback, APIPA y virtuales)
 function getLanIPs() {
   const interfaces = os.networkInterfaces();

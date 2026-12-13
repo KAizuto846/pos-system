@@ -295,6 +295,12 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-13 — Log sin límite de tamaño (v0.9.22)
+**El fallo**: con el bucle de reinicios, `server.log` llegó a 15-20 MB y ya no se podía enviar para diagnóstico (límite de 20 MB en el chat). Se escribía con `appendFileSync` sin recorte.
+**El arreglo**: `rotateLogIfNeeded()` al arrancar: si supera 2 MB, deja la mitad final y anota `[log] Recortado por tamaño`.
+**Verificado**: con un log sintético de 15 MB, tras arrancar quedó en 1.01 MB y la app cargó normal.
+**Para el cliente**: `Get-Content "$env:APPDATA\pos-system-new\server.log" -Tail 150 | Set-Content "$env:USERPROFILE\Desktop\log-corto.txt"` y enviar ese archivo.
+
 ### 2026-12-13 — Bucle de servidores: dos instancias peleando por el puerto (v0.9.21)
 **La evidencia**: el log del cliente tenía **4 828** líneas `Servidor cerrado (codigo null)` y decenas de `listen EADDRINUSE 0.0.0.0:3000`. La ventana cargaba `/` y recibía un documento vacío porque el servidor que respondía no era el suyo.
 **La causa**: `startServer()` reiniciaba `serverRestartCount = 0` en cada llamada, y también se llama desde el manejador de cierre, así que el límite de 3 reintentos nunca se alcanzaba: bucle infinito. Además no había bloqueo de instancia única, así que dos copias de la app competían por el puerto.
