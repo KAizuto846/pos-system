@@ -173,6 +173,7 @@ export default function PosPage() {
       const params = new URLSearchParams();
       if (query) params.set('q', query);
       params.set('view', 'pos');
+      params.set('active', 'true');
       if (selectedDepartmentId) params.set('departmentId', String(selectedDepartmentId));
       params.set('page', String(pageNum));
       params.set('limit', String(LIMIT));

@@ -7,6 +7,7 @@ import { logChange } from "@/lib/sync-engine";
 import { getDeviceId } from "@/lib/sync-utils";
 import { logAudit, getClientIp } from "@/lib/audit";
 import { isHelperRole, helperForbidden } from "@/lib/roles";
+import { claimBarcode } from "@/lib/product-barcode";
 import type { Prisma } from "@prisma/client";
 
 export async function GET(request: Request) {
@@ -110,6 +111,9 @@ export async function GET(request: Request) {
 
     if (active === "true") where.active = true;
     if (active === "false") where.active = false;
+    // El POS nunca muestra productos dados de baja: si queda un duplicado con
+    // el mismo código, el escáner cobraba el registro viejo con precio viejo.
+    if (isPosView) where.active = true;
 
     if (pieces === "only") {
       where.pieceOfProductId = { not: null };
@@ -224,6 +228,20 @@ export async function POST(request: Request) {
     }
 
     const createdPieces: Array<{ id: number; name: string; barcode: string; piecesPerUnit: number }> = [];
+
+    // Un código de barras pertenece a un solo producto vendible. Si otro
+    // producto activo ya lo usa, se rechaza; si solo lo tiene uno inactivo
+    // (producto dado de baja), se le libera para que no siga "sombrando" al
+    // nuevo con su precio viejo.
+    const barcodeClaim = await claimBarcode(prisma, data.barcode);
+    if (!barcodeClaim.ok) {
+      return Response.json(
+        {
+          error: `El código "${data.barcode}" ya lo usa el producto activo "${barcodeClaim.conflictName}". Usa otro código o da de baja ese producto.`,
+        },
+        { status: 409 }
+      );
+    }
 
     const product = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       const created = await tx.product.create({

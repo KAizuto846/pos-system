@@ -150,6 +150,20 @@ export async function POST(request: Request) {
       shortage: number;
     }> = [];
 
+    // Un producto dado de baja no se cobra, aunque llegue su id (caso típico:
+    // duplicado con el mismo código de barras que quedó inactivo).
+    const sellable = await prisma.product.findMany({
+      where: { id: { in: data.items.map((i: { productId: number }) => i.productId) } },
+      select: { id: true, name: true, active: true },
+    });
+    const inactiveItem = sellable.find((prod) => !prod.active);
+    if (inactiveItem) {
+      return Response.json(
+        { error: `"${inactiveItem.name}" está dado de baja y no se puede cobrar.` },
+        { status: 400 }
+      );
+    }
+
     const sale = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       // Atomic stock check + decrement using raw SQL
       // This prevents race conditions between concurrent sales
@@ -271,8 +285,8 @@ export async function POST(request: Request) {
  const saleProducts = await tx.product.findMany({
  where: { id: { in: data.items.map((i: { productId: number }) => i.productId) } },
  select: { id: true, supplierId: true, departmentId: true, price: true, cost: true },
- });
- const saleProductMap = new Map(saleProducts.map((prod) => [prod.id, prod]));
+});
+const saleProductMap = new Map(saleProducts.map((prod) => [prod.id, prod]));
  const productCosts: Record<number, number> = {};
  for (const prod of saleProducts) productCosts[prod.id] = prod.cost;
 

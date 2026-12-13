@@ -270,6 +270,30 @@ async function initDB(dbUrl) {
       console.error("[init-db] No se pudo reconciliar contra el esquema:", e && e.message ? e.message : e);
     }
 
+    // Códigos de barras duplicados: si un producto ACTIVO usa un código, el
+    // producto inactivo que lo conservaba se queda sin él. Así el escáner no
+    // puede cobrar el registro viejo con su precio anterior.
+    try {
+      if (await tableExists('products')) {
+        const pcols = await columnsOf('products');
+        if (pcols.has('barcode') && pcols.has('active')) {
+          const dupRows = await prisma.$queryRawUnsafe(
+            `SELECT COUNT(*) as n FROM products WHERE active = 0 AND barcode <> '' AND barcode IN (SELECT barcode FROM products WHERE active = 1 AND barcode <> '')`
+          );
+          const dupCount = Number(dupRows && dupRows[0] ? dupRows[0].n : 0);
+          if (dupCount > 0) {
+            await exec(
+              `UPDATE products SET barcode = '' WHERE active = 0 AND barcode <> '' AND barcode IN (SELECT barcode FROM products WHERE active = 1 AND barcode <> '')`,
+              { optional: true }
+            );
+            console.log(`[init-db] Códigos liberados de productos inactivos duplicados: ${dupCount}`);
+          }
+        }
+      }
+    } catch (e) {
+      console.error('[init-db] No se pudieron liberar códigos duplicados:', e && e.message ? e.message : e);
+    }
+
     const required = [
       ['suppliers', 'frequency_anchor_date'],
       ['suppliers', 'frequency_type'],

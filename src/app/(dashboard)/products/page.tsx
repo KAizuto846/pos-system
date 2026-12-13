@@ -147,7 +147,7 @@ export default function ProductsPage() {
   const [search, setSearch] = useState('');
   const [filterDepartment, setFilterDepartment] = useState('all');
   const [filterSupplier, setFilterSupplier] = useState('all');
-  const [filterActive, setFilterActive] = useState('all');
+  const [filterActive, setFilterActive] = useState('true');
   const [filterPiece, setFilterPiece] = useState('all');
   const [filterPriceMin, setFilterPriceMin] = useState('');
   const [filterPriceMax, setFilterPriceMax] = useState('');
@@ -1539,7 +1539,9 @@ export default function ProductsPage() {
           <DialogHeader>
             <DialogTitle>Eliminar Producto</DialogTitle>
             <DialogDescription>
-              ¿Estás seguro de eliminar {selectedProduct?.name}? Esta acción no se puede deshacer.
+              ¿Seguro que quieres eliminar {selectedProduct?.name}? Se borra por completo.
+              Si ya tiene ventas o pedidos, se da de baja y se libera su código de barras:
+              deja de aparecer en el POS y no se puede volver a cobrar.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

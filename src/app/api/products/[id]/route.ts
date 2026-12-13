@@ -7,6 +7,7 @@ import { broadcast } from "@/lib/broadcast";
 import { logChange } from "@/lib/sync-engine";
 import { getDeviceId } from "@/lib/sync-utils";
 import { logAudit, getClientIp, diffDetails } from "@/lib/audit";
+import { claimBarcode } from "@/lib/product-barcode";
 import type { Prisma } from "@prisma/client";
 
 // Convierte "MM/YYYY" o "MM-YYYY" al ultimo instante de ese mes (fin del dia).
@@ -116,6 +117,21 @@ export async function PUT(
     });
     if (!beforeProduct) {
       return Response.json({ error: "Producto no encontrado" }, { status: 404 });
+    }
+
+    // Igual que al crear: un código no puede quedar en dos productos activos.
+    // Si solo lo tiene un producto inactivo, se libera para que no siga
+    // apareciendo en el POS con su precio viejo.
+    if (provided("barcode") && data.barcode && data.barcode.trim()) {
+      const claim = await claimBarcode(prisma, data.barcode, productId);
+      if (!claim.ok) {
+        return Response.json(
+          {
+            error: `El código "${data.barcode}" ya lo usa el producto activo "${claim.conflictName}".`,
+          },
+          { status: 409 }
+        );
+      }
     }
 
     // Use a transaction: update product + replace productLines + batch ops
@@ -483,7 +499,10 @@ export async function DELETE(
     if (hasHistory || hasPieces) {
       await prisma.product.update({
         where: { id: productId },
-        data: { active: false },
+        // Se libera el código de barras: un producto dado de baja no debe
+        // poder seguir cobrándose (el escáner encontraba este registro viejo
+        // antes que el producto nuevo y cobraba el precio anterior).
+        data: { active: false, barcode: "" },
       });
       broadcast("product:update", { id: productId });
       void logChange(getDeviceId(), "UPDATE", "product", productId, { active: false });

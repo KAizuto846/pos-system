@@ -295,6 +295,17 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-13 — Códigos de barras duplicados y productos dados de baja (v0.9.11)
+**El fallo**: al dar de baja un producto, quedaba inactivo **con su código de barras**. El POS listaba también los inactivos y el escáner encontraba ese registro viejo primero: cobraba el precio anterior aunque el producto nuevo (activo) tuviera otro precio.
+- **POS**: `/api/products?view=pos` fuerza `active = true` (y el cliente lo manda también). Un producto inactivo ya no aparece ni se puede escanear.
+- **Cobro**: `POST /api/sales` rechaza con 400 cualquier artículo inactivo («… está dado de baja y no se puede cobrar»), aunque el cliente mande el id.
+- **Código único**: al crear o editar, si otro producto **activo** usa el código → 409 con el nombre del que lo tiene. Si solo lo usa uno **inactivo**, se le quita (`barcode = ""`) y el nuevo se queda con él.
+- **Dar de baja**: se libera el código (`active = false, barcode = ""`). El borrado sigue siendo **físico** cuando el producto no tiene ventas/pedidos/reembolsos; si tiene historial no se puede borrar sin destruir tickets, así que se da de baja y se libera el código.
+- **Limpieza al arrancar**: `init-db` quita el código a los inactivos que dupliquen uno activo (arregla las bases que ya traen el problema).
+- **Inventario**: el filtro arranca en «Solo activos»; los inactivos se ven eligiendo «Solo inactivos».
+
+Probado: alta con código duplicado → 409; dar de baja el viejo → su código queda vacío; el nuevo toma el código; escanear ese código agrega el producto nuevo a $200 (no el viejo a $100); vender el viejo por id → 400; producto sin historial → borrado físico.
+
 ### 2026-12-12 — Proveedores para cajeros, impuesto neto de reembolsos y rangos de fecha (v0.9.10)
 - **Proveedores visible para CASHIER**: se quitó `/suppliers` del set de catálogo solo-admin en `Sidebar` y del guard de `layout.tsx`. El **ayudante (HELPER) sigue sin acceso**. Verificado con un usuario CAJERO: menú con Proveedores y 67 filas cargadas; Departamentos, Métodos de pago y Usuarios siguen ocultos.
 - **Impuesto en el cierre**: `shift-reports` sumaba `Sale.taxAmount` de todas las ventas sin restar lo reembolsado, así que un reembolso total dejaba el impuesto cobrado intacto. Ahora el impuesto del reembolso se prorratea (`taxAmount / suma de precios de los artículos`) y el reporte guarda el **neto**; también se resta el costo de lo devuelto (`unitCost × cantidad`). Verificado: venta 115 (impuesto 15) → reembolso total → impuesto 0; reembolso del 50% (57.5) → impuesto 7.5.
