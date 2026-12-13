@@ -132,18 +132,23 @@ async function initDB(dbUrl) {
     let appliedNow = 0;
     let failedNow = 0;
     for (const mig of all) {
-      if (applied.has(mig)) continue;
-      const sqlFile = path.join(migrationDir, mig, 'migration.sql');
-      if (!fs.existsSync(sqlFile)) continue;
-      const sql = fs.readFileSync(sqlFile, 'utf8');
-      const failedBefore = failed;
+     // En BD fresh las migraciones se aplican una sola vez según el registro.
+     // En BD existente NO se salta ninguna: la reconciliación es idempotente
+     // (ADD COLUMN solo si falta, CREATE TABLE/INDEX IF NOT EXISTS). Fiarse del
+     // historial aquí es lo que dejó tablas enteras sin crear (P2021) cuando una
+     // BD vieja tenía la migración registrada pero su CREATE falló (split por ';'
+     // con comentarios encima) o simplemente `db push` nunca la corrió.
+          const sqlFile = path.join(migrationDir, mig, 'migration.sql');
+     if (!fs.existsSync(sqlFile)) continue;
+     const sql = fs.readFileSync(sqlFile, 'utf8');
+     const failedBefore = failed;
 
-      if (isFresh) {
-        for (const stmt of splitStatements(sql)) await exec(stmt);
-      } else {
-        // ── Reconciliación no destructiva: se ejecuta solo lo que agrega ──
-        {
-          for (const raw of splitStatements(sql)) {
+     if (isFresh) {
+      for (const stmt of splitStatements(sql)) await exec(stmt);
+     } else {
+      // ── Reconciliación no destructiva: se ejecuta solo lo que agrega ──
+      {
+       for (const raw of splitStatements(sql)) {
             const stmt = raw.replace(/\s+/g, ' ').trim();
 
             const addCol = stmt.match(/^ALTER TABLE "([^"]+)" ADD COLUMN "([^"]+)"/i);
@@ -193,10 +198,16 @@ async function initDB(dbUrl) {
       // para reintentarse en el siguiente arranque: antes se marcaba igual y
       // la columna faltante no se agregaba nunca más.
       if (failed === failedBefore) {
+       const isNew = !applied.has(mig);
+       if (isNew) {
         await exec(
-          `INSERT OR IGNORE INTO app_schema_migrations (name) VALUES ('${mig.replace(/'/g, "''")}')`
+         `INSERT OR IGNORE INTO app_schema_migrations (name) VALUES ('${mig.replace(/'/g, "''")}')`
         );
-        appliedNow++;
+       }
+       // "procesadas ahora" = migraciones cuyo SQL corrió en este arranque. En BD
+       // existente se reconcilian TODAS aunque ya estuvieran registradas; el
+       // registro (app_schema_migrations) solo es la bitácora de lo visto.
+       appliedNow++;
       } else {
         failedNow++;
         console.error('[init-db] Migración pendiente (se reintentará):', mig);
@@ -225,14 +236,16 @@ async function initDB(dbUrl) {
         }
       };
       const defaultFor = (field) => {
-        const d = field.default;
-        if (d === undefined || d === null) {
-          const literal = { String: "''", Int: "0", BigInt: "0", Float: "0", Decimal: "0", Boolean: "false", Json: "'{}'" }[field.type];
-          return literal === undefined ? null : { sql: literal, required: true };
-        }
-        if (typeof d === "object") {
-          if (d.name === "now") return { sql: "CURRENT_TIMESTAMP", required: true };
-          if (d.name === "autoincrement") return null;
+       const d = field.default;
+       if (d === undefined || d === null) {
+        const literal = { String: "''", Int: "0", BigInt: "0", Float: "0", Decimal: "0", Boolean: "false", Json: "'{}'" }[field.type];
+        return literal === undefined ? null : { sql: literal, required: true };
+       }
+       if (typeof d === "object") {
+        // SQLite no permite CURRENT_TIMESTAMP como default en un ALTER TABLE ADD
+        // COLUMN: "Cannot add a column with non-constant default". Se agrega
+        // nullable para no romper filas existentes; Prisma la llena al escribir.
+        if (d.name === "now") return null;
           if (Array.isArray(d.args) && typeof d.args[0] === "string") {
             return { sql: `'${d.args[0].replace(/'/g, "''")}'`, required: true };
           }
@@ -320,7 +333,7 @@ async function initDB(dbUrl) {
     }
 
     console.log(
-      `[init-db] ${isFresh ? 'BD nueva' : 'BD existente'} · migraciones aplicadas ahora: ${appliedNow} · errores: ${failed}` +
+      `[init-db] ${isFresh ? 'BD nueva' : 'BD existente'} · migraciones procesadas: ${appliedNow} · errores: ${failed}` +
         (missing.length ? ` · FALTAN: ${missing.join(', ')}` : ' · esquema completo')
     );
 
