@@ -295,7 +295,7 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
-### 2026-12-12 — Proveedores para cajeros, impuesto neto de reembolsos y rangos de fecha (sin publicar)
+### 2026-12-12 — Proveedores para cajeros, impuesto neto de reembolsos y rangos de fecha (v0.9.10)
 - **Proveedores visible para CASHIER**: se quitó `/suppliers` del set de catálogo solo-admin en `Sidebar` y del guard de `layout.tsx`. El **ayudante (HELPER) sigue sin acceso**. Verificado con un usuario CAJERO: menú con Proveedores y 67 filas cargadas; Departamentos, Métodos de pago y Usuarios siguen ocultos.
 - **Impuesto en el cierre**: `shift-reports` sumaba `Sale.taxAmount` de todas las ventas sin restar lo reembolsado, así que un reembolso total dejaba el impuesto cobrado intacto. Ahora el impuesto del reembolso se prorratea (`taxAmount / suma de precios de los artículos`) y el reporte guarda el **neto**; también se resta el costo de lo devuelto (`unitCost × cantidad`). Verificado: venta 115 (impuesto 15) → reembolso total → impuesto 0; reembolso del 50% (57.5) → impuesto 7.5.
 - **Rangos de fecha**: `new Date("YYYY-MM-DD")` se interpretaba como UTC (en México corría el rango 6 h al día anterior) y `endDate` forzaba 23:59 aunque viniera con hora. Nuevo `src/lib/date-range.ts`: fecha sola = día local completo (fin 23:59:59.999), fecha con hora = hora local exacta. Aplicado en `/api/sales` y `/api/reports`; el desglose diario ahora agrupa por día local.
