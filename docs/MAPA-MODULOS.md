@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-13 — Dashboard en blanco tras iniciar sesión (v0.9.19)
+**El fallo**: `/api/stats` se llamaba con `.then(res => res.json())` y solo se guardaba si traía `totalUsers`. Ante un 401/500 la promesa se resolvía igual, `stats` quedaba en `null` y la pantalla se dibujaba vacía. En el cliente eso se veía como «entro y todo se queda en blanco», sin ningún mensaje.
+**El arreglo**: la respuesta se valida (`res.ok`), un 401 redirige a `/login`, cualquier otro fallo lanza con el código y el cuerpo, y se muestra un panel «No se pudieron cargar los datos del tablero» con el detalle y botón **Reintentar**. Se añadió `(dashboard)/error.tsx` como red de seguridad para cualquier error de render del área privada.
+**Verificado**: interceptando `/api/stats` con 500, el panel muestra «HTTP 500 · boom de prueba» y el resto del tablero sigue visible.
+
 ### 2026-12-13 — Diagnóstico de arranque en Windows (v0.9.18)
 **Contexto**: con 0.9.17 el cliente seguía viendo la pantalla vacía. El log del servidor no mostraba errores porque la ventana no reportaba nada: ni fallos de carga, ni errores de JavaScript, ni assets faltantes.
 **El arreglo**: la ventana ahora (1) carga `http://127.0.0.1:puerto` en vez de `localhost` —en Windows `localhost` resuelve primero a IPv6 `::1` y el servidor escucha en IPv4—; (2) escribe en `server.log` cada fallo de carga con su código, los mensajes de consola del renderer, las caídas del proceso de render y un diagnóstico de la página (URL, título, texto y HTML); y (3) verifica los chunks que referencia el HTML y anota cuántos dan 404, que es la firma de una instalación a medias.

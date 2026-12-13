@@ -102,6 +102,7 @@ export default function DashboardPage() {
  const [stats, setStats] = useState<Stats | null>(null);
  const [now, setNow] = useState(() => Date.now());
  const [loading, setLoading] = useState(true);
+ const [statsError, setStatsError] = useState('');
  const [suppliers, setSuppliers] = useState<FilterOption[]>([]);
  const [departments, setDepartments] = useState<FilterOption[]>([]);
  const [filterSupplier, setFilterSupplier] = useState<string>('all');
@@ -117,15 +118,31 @@ export default function DashboardPage() {
 
  useEffect(() => {
  fetch('/api/stats')
- .then((res) => res.json())
- .then((data) => {
+ .then(async (res) => {
+ // Si la API falla (sesión inválida, error de esquema) antes se dejaba
+ // `stats` en null y la página quedaba completamente en blanco, sin pistas.
+ if (res.status === 401) {
+ window.location.replace('/login');
+ return;
+ }
+ if (!res.ok) {
+ const detalle = await res.text().catch(() => '');
+ throw new Error(`HTTP ${res.status}${detalle ? ' · ' + detalle.slice(0, 160) : ''}`);
+ }
+ const data = await res.json();
  if (data && typeof data.totalUsers === 'number') {
  setStats(data);
  setNow(Date.now());
+ setStatsError('');
+ } else {
+ throw new Error('Respuesta inesperada de /api/stats');
  }
  setLoading(false);
  })
- .catch(() => setLoading(false));
+ .catch((e) => {
+ setStatsError(e instanceof Error ? e.message : 'No se pudieron cargar los datos');
+ setLoading(false);
+ });
  }, []);
 
  useEffect(() => {
@@ -220,6 +237,16 @@ export default function DashboardPage() {
 
  return (
  <div className="space-y-6">
+ {/* ── Error de carga: antes la página quedaba en blanco ── */}
+ {statsError && (
+ <div className="rounded-xl border border-danger-600/50 bg-danger-600/15 px-4 py-3 text-sm text-danger-300">
+ <p className="font-semibold text-danger-400">No se pudieron cargar los datos del tablero</p>
+ <p className="mt-1 text-xs">{statsError}</p>
+ <button type="button" className="mt-2 text-xs font-semibold underline" onClick={() => window.location.reload()}>
+ Reintentar
+ </button>
+ </div>
+ )}
  {/* ── Hero: saludo + venta de hoy ── */}
  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
  <div>
