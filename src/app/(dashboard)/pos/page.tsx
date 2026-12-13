@@ -686,7 +686,7 @@ export default function PosPage() {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand" />
               <Input
                 ref={searchRef}
-                placeholder="Buscar por nombre o código de barras..."
+                placeholder="Buscar producto o código..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="h-10 border-line bg-surface/70 pl-9 pr-3 text-fg placeholder:text-fg-subtle focus-visible:ring-brand"
@@ -1036,12 +1036,13 @@ export default function PosPage() {
  <div className="space-y-0.5 py-0.5">
  {activeTaxRules.map((rule) => (
  <div key={rule.id} className="flex items-center justify-between">
- <span className="text-xs text-warn-400 flex items-center gap-1">
- <Percent className="h-3 w-3" /> {rule.name ? `${rule.name} ` : ""}({rule.percentage}%)
- </span>
- <span className="text-xs text-warn-300">redondeado al entero</span>
- </div>
+ <span className="flex min-w-0 items-center gap-1 text-xs text-warn-400">
+       <Percent className="h-3 w-3 shrink-0" />
+       <span className="truncate">{rule.name || `Impuesto ${rule.id}`} ({rule.percentage}%)</span>
+     </span>
+   </div>
  ))}
+ <p className="text-right text-xs text-warn-300">Redondeado al entero</p>
  {taxPreview.taxedTotal !== taxPreview.baseTotal && (
  <div className="flex items-center justify-between text-xs text-fg-subtle">
  <span>Impuestos en esta venta</span>
