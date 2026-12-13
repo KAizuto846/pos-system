@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-13 — Diagnóstico de arranque en Windows (v0.9.18)
+**Contexto**: con 0.9.17 el cliente seguía viendo la pantalla vacía. El log del servidor no mostraba errores porque la ventana no reportaba nada: ni fallos de carga, ni errores de JavaScript, ni assets faltantes.
+**El arreglo**: la ventana ahora (1) carga `http://127.0.0.1:puerto` en vez de `localhost` —en Windows `localhost` resuelve primero a IPv6 `::1` y el servidor escucha en IPv4—; (2) escribe en `server.log` cada fallo de carga con su código, los mensajes de consola del renderer, las caídas del proceso de render y un diagnóstico de la página (URL, título, texto y HTML); y (3) verifica los chunks que referencia el HTML y anota cuántos dan 404, que es la firma de una instalación a medias.
+**Verificado** (Electron bajo Xvfb): `[load] OK http://127.0.0.1:3002/` y `[ui] Assets: 12 referenciados · 0 con problema`.
+
 ### 2026-12-13 — Pantalla en blanco en Windows: `sharp` tumbaba el servidor (v0.9.17)
 **El fallo** (log del cliente): `Could not load the "sharp" module using the win32-x64 runtime · ERR_DLOPEN_FAILED error 126` sobre `@img/sharp-win32-x64`. `order-email.ts` y `shift-report-email.ts` hacían `import sharp from "sharp"` **estático**; al evaluar el chunk del servidor, el binario nativo fallaba y arrastraba consigo todo el grafo de módulos: el servidor arrancaba, respondía, pero la página quedaba vacía.
 **El arreglo**: nuevo `src/lib/optional-sharp.ts` que carga sharp en tiempo de ejecución dentro de `try/catch` y devuelve `null` si no está. Los correos salen igual con HTML + CSV; el PNG de la tabla es opcional. El diagnóstico de la ventana ya lleva `<meta charset="utf-8">` (el texto salía como «respondiÃ³»).

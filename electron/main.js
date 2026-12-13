@@ -62,7 +62,7 @@ function showFirstRunSetup(callback) {
     // Guardar relay config en la DB del servidor (via API local)
     try {
       if (relayUrl && relayUrl.trim()) {
-        await fetch(`http://localhost:${config.serverPort || 3000}/api/sync/relay/config`, {
+        await fetch(`http://127.0.0.1:${config.serverPort || 3000}/api/sync/relay/config`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ relayUrl, syncSecret: relaySecret || '' }),
@@ -340,7 +340,7 @@ function ensureEnv() {
     const envContent = [
       `DATABASE_URL="${dbUrl}"`,
       `AUTH_SECRET="pos-system-secret"`,
-      `NEXT_PUBLIC_APP_URL="http://localhost:${config.serverPort || 3000}"`,
+      `NEXT_PUBLIC_APP_URL="http://127.0.0.1:${config.serverPort || 3000}"`,
     ].join('\n');
     fs.writeFileSync(userEnv, envContent, 'utf8');
     console.log('[env] Created default .env in userData');
@@ -357,7 +357,7 @@ function getServerEnv() {
   HOSTNAME: '0.0.0.0',
   DATABASE_URL: `file:${DB_PATH}`,
   AUTH_SECRET: 'pos-system-secret',
-  NEXT_PUBLIC_APP_URL: `http://localhost:${port}`,
+  NEXT_PUBLIC_APP_URL: `http://127.0.0.1:${port}`,
   ELECTRON_RUN_AS_NODE: '1',
   DEVICE_ID: config.deviceName || os.hostname(),
   // Carpeta de datos del usuario (AppData en Windows): la usa el sistema de
@@ -541,7 +541,7 @@ async function syncWithPeer(peerUrl) {
       pullData = await pullRes.json();
       if (pullData.changes && pullData.changes.length > 0) {
         // Push received changes to our local server
-        await fetch(`http://localhost:${config.serverPort}/api/sync/push`, {
+        await fetch(`http://127.0.0.1:${config.serverPort}/api/sync/push`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ deviceId: pullData.deviceId, changes: pullData.changes }),
@@ -557,7 +557,7 @@ async function syncWithPeer(peerUrl) {
 
     // Push our changes to peer (only new ones since last cursor)
     const pushSince = getPeerCursor(peerUrl, 'pushSince');
-    const pushRes = await fetch(`http://localhost:${config.serverPort}/api/sync/pull`, {
+    const pushRes = await fetch(`http://127.0.0.1:${config.serverPort}/api/sync/pull`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ deviceId: myDeviceId, since: pushSince }),
@@ -575,7 +575,7 @@ async function syncWithPeer(peerUrl) {
           console.log(`[p2p] Pushed ${pushed} changes to ${peerUrl}`);
           // Acknowledge our local log so we don't resend
           const ids = pushData.changes.map((c) => c.id);
-          await fetch(`http://localhost:${config.serverPort}/api/sync/ack`, {
+          await fetch(`http://127.0.0.1:${config.serverPort}/api/sync/ack`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ deviceId: myDeviceId, ids }),
@@ -791,7 +791,7 @@ function initializeApp(mode) {
   startP2PSync();
   }, 5000);
 
-  const url = `http://localhost:${portActual}`;
+  const url = `http://127.0.0.1:${portActual}`;
   await waitForServer(url);
   mainWindow.loadURL(url);
 
@@ -799,7 +799,35 @@ function initializeApp(mode) {
     // corrupta o servidor a medias), se muestra un diagnóstico en vez de una
     // ventana en blanco imposible de depurar en la máquina del cliente.
     setTimeout(async () => {
+    // Antes de mirar la ventana, se comprueba que los chunks que pide el HTML
+    // existan en disco/servidor. Un install a medias (archivos viejos mezclados
+    // con nuevos) deja el HTML servido pero sin JS: pantalla en blanco.
     try {
+    const base = `http://127.0.0.1:${portActual}`;
+    const res = await fetch(base + "/login");
+    const html = await res.text();
+    const refs = [...new Set((html.match(/\/_next\/static\/[^"'\s\\]+/g) || []))];
+    const faltan = [];
+    for (const ref of refs) {
+    try {
+    const r = await fetch(base + ref, { method: "GET" });
+    if (!r.ok) faltan.push(`${ref} → ${r.status}`);
+    } catch (e) { faltan.push(`${ref} → error`); }
+    }
+    try {
+    fs.appendFileSync(
+    LOG_PATH,
+    `[ui] Assets: ${refs.length} referenciados · ${faltan.length} con problema${faltan.length ? " → " + faltan.slice(0, 8).join(", ") : ""}\n`
+    );
+    } catch (e) {}
+    } catch (e) {
+    try { fs.appendFileSync(LOG_PATH, "[ui] No se pudo verificar assets: " + e.message + "\n"); } catch (e2) {}
+    }
+    try {
+    const diag = await mainWindow.webContents.executeJavaScript(
+    "JSON.stringify({url: location.href, title: document.title, text: (document.body?document.body.innerText:'').slice(0,300), html: (document.documentElement?document.documentElement.outerHTML:'').slice(0,1500)})"
+    );
+    try { fs.appendFileSync(LOG_PATH, "[ui] Diagnóstico: " + diag + "\n"); } catch (e) {}
     const empty = await mainWindow.webContents.executeJavaScript(
     "(document.body && document.body.innerText.trim().length < 20 && !document.querySelector('input'))"
     );
@@ -813,6 +841,7 @@ function initializeApp(mode) {
     "<li>Cierra la app y vuelve a abrirla.</li>" +
     "<li>Si sigue igual, cierra cualquier otra ventana de POS System que tengas abierta (dos instancias comparten el puerto " + port + ").</li>" +
     "<li>Revisa el archivo de registro: <code>" + LOG_PATH.replace(/&/g,'&amp;').replace(/</g,'&lt;') + "</code></li>" +
+ "<li>Si nada de eso funciona, desinstala la app y vuelve a instalarla: puede haber archivos de una versión anterior mezclados con los nuevos.</li>" +
     "</ol><p>Puerto: " + port + " · Base de datos: <code>" + String(DB_PATH).replace(/&/g,'&amp;').replace(/</g,'&lt;') + "</code></p>" +
     "</body></html>"
     )
@@ -823,13 +852,28 @@ function initializeApp(mode) {
     })();
 
   mainWindow.webContents.on('did-fail-load', (event, code, desc, url, isMainFrame) => {
-    if (isMainFrame) {
-      console.log('[load] Failed:', desc, '— retrying in 2s');
-      setTimeout(() => {
-        const port = config.serverPort || 3000;
-        mainWindow.loadURL(`http://localhost:${port}`);
-      }, 2000);
-    }
+  if (isMainFrame) {
+  console.log('[load] Failed:', desc, '— retrying in 2s');
+  try { fs.appendFileSync(LOG_PATH, `[load] Falló (${code}) ${desc} · ${url}\n`); } catch (e) {}
+  setTimeout(() => {
+  const port = config.serverPort || 3000;
+  mainWindow.loadURL(`http://127.0.0.1:${port}`);
+  }, 2000);
+  }
+  });
+
+  // Diagnóstico del renderer: sin esto, un error de JavaScript en la ventana no
+  // deja rastro y solo se ve una pantalla en blanco.
+  mainWindow.webContents.on('console-message', (event, level, message, line, sourceId) => {
+  if (level >= 2) {
+  try { fs.appendFileSync(LOG_PATH, `[ui:${level}] ${message} (${sourceId}:${line})\n`); } catch (e) {}
+  }
+  });
+  mainWindow.webContents.on('render-process-gone', (event, details) => {
+  try { fs.appendFileSync(LOG_PATH, `[ui] Proceso de render caído: ${details.reason} (${details.exitCode})\n`); } catch (e) {}
+  });
+  mainWindow.webContents.on('did-finish-load', () => {
+  try { fs.appendFileSync(LOG_PATH, `[load] OK ${mainWindow.webContents.getURL()}\n`); } catch (e) {}
   });
 
   mainWindow.webContents.on('did-finish-load', () => {
@@ -1082,7 +1126,7 @@ ipcMain.handle('copy-full-db', async (e, peerUrl) => {
     if (!res.ok) return { ok: false, error: `El equipo respondió con estado ${res.status}` };
     const dump = await res.json();
     if (!dump?.data) return { ok: false, error: 'El equipo no devolvió datos válidos' };
-    const restoreRes = await fetch(`http://localhost:${config.serverPort}/api/sync/restore-db`, {
+    const restoreRes = await fetch(`http://127.0.0.1:${config.serverPort}/api/sync/restore-db`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(dump),
