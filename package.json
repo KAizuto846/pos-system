@@ -1,6 +1,6 @@
 {
   "name": "pos-system-new",
-  "version": "0.9.7",
+  "version": "0.9.8",
   "description": "Sistema de Punto de Venta — POS System",
   "author": "KAizuto846",
   "private": false,
@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "postbuild": "node scripts/clean-standalone-db.js",
+    "postbuild": "node scripts/clean-standalone-db.js && node scripts/prepare-standalone.js",
     "start": "next start",
     "lint": "eslint",
     "electron:dev": "concurrently \"next dev\" \"wait-on http://localhost:3000 && electron .\"",

@@ -49,11 +49,36 @@ export default function AccountPage() {
  }
  setSaving(true);
  try {
+ // Se redimensiona en el navegador (canvas) a 256x256 JPEG. Así no se
+ // depende de `sharp` en el servidor, que en Windows empaquetado no
+ // encontraba su binario nativo y hacía fallar la subida.
  const dataUrl = await new Promise<string>((resolve, reject) => {
- const reader = new FileReader();
- reader.onload = () => resolve(String(reader.result));
- reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
- reader.readAsDataURL(file);
+ const url = URL.createObjectURL(file);
+ const img = new Image();
+ img.onload = () => {
+ try {
+ const S = 256;
+ const canvas = document.createElement('canvas');
+ canvas.width = S;
+ canvas.height = S;
+ const ctx = canvas.getContext('2d');
+ if (!ctx) throw new Error('sin canvas');
+ const scale = Math.max(S / img.width, S / img.height);
+ const w = img.width * scale;
+ const h = img.height * scale;
+ ctx.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+ resolve(canvas.toDataURL('image/jpeg', 0.82));
+ } catch (err) {
+ reject(err instanceof Error ? err : new Error('No se pudo procesar la imagen'));
+ } finally {
+ URL.revokeObjectURL(url);
+ }
+ };
+ img.onerror = () => {
+ URL.revokeObjectURL(url);
+ reject(new Error('No se pudo leer la imagen'));
+ };
+ img.src = url;
  });
  const res = await fetch('/api/me/avatar', {
  method: 'POST',

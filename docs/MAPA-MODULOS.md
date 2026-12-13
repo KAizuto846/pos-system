@@ -295,6 +295,20 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-12 — Causa raíz: el instalador viajaba sin JS/CSS + auditoría completa (v0.9.8)
+**Causa raíz de la cascada de fallos**: `next build` con `output: "standalone"` dejó `.next/static` **fuera** de `.next/standalone/pos-system/`, y el instalador empaqueta esa carpeta. El .exe servía el HTML pero los chunks JS/CSS daban 404: la pantalla se veía, y botones, diálogos y formularios no hacían nada (ajustar stock, subir foto, cobrar, importar). Por eso los errores «dejaron de funcionar» en bloque.
+- `scripts/prepare-standalone.js` copia `.next/static` y `public/` al standalone; corre en `postbuild`. Verificado: 54 chunks presentes y `0` errores de consola en el servidor empaquetado.
+
+**Auditoría de todas las rutas (84) y pantallas**
+- **Barrido GET completo**: sin 500. Solo 404/400 esperados (cliente/venta inexistente, parámetros requeridos).
+- **Mutaciones probadas**: productos, usuarios, departamentos, proveedores, clientes, métodos de pago, pedidos (crear/editar/recibir/borrar), ventas, reembolsos, turnos, finanzas, gastos fijos, importación (CSV/XLSX/DBF), respaldo, lotes, caducidades, notificaciones, calendario, visitas de proveedor, impuestos, ajustes, email de reportes. Todo 2xx salvo validaciones esperadas.
+- **Impresión**: `/api/print/ticket` responde 500 si no hay impresora (`lp` código 1). En Windows la impresión va por Electron, no por esta ruta.
+
+**Fallos corregidos**
+1. **Foto de perfil**: usaba `sharp` en el servidor; en el .exe de Windows el binario nativo no existe y fallaba siempre. Ahora se redimensiona a 256×256 con canvas en el navegador y el servidor valida firma y tamaño (≤1 MB) sin dependencias nativas. Probado subiendo un PNG desde la interfaz: se guarda y se muestra.
+2. **Ajuste de stock con negativos**: si el negativo superaba el stock, la API devolvía 400 y la interfaz **no mostraba nada** (parecía que el botón no hacía nada). Ahora: se deja en 0, se muestra el resultado, y hay casilla «Dar de baja también las piezas en lotes» para descontar lotes (FIFO por caducidad) cuando el stock está comprometido. Probado: 20 → 18 con −2; 18 → 0 con −999 y casilla marcada.
+3. **Importación DBF/XLSX/CSV**: `dbffile`, `xlsx` y `papaparse` se cargan con `import()` dinámico y no entraban al standalone (`Cannot find module`). Añadidos con `outputFileTracingIncludes`; verificado previsualizando un .xlsx y un .dbf reales en el servidor empaquetado.
+
 ### 2026-12-12 — Reconciliación genérica del esquema (v0.9.7)
 - **Por qué**: la reparación de 0.9.6 cubría una lista fija de columnas. Una base creada con `db push` en versiones viejas puede tener tablas con columnas faltantes que ninguna migración agrega (`CREATE TABLE IF NOT EXISTS` no altera tablas existentes), y cualquier consulta a esa tabla falla con P2022.
 - **Ahora**: al arrancar se compara **todo** el esquema del cliente Prisma (DMMF, 31 modelos) contra la base: cada columna escalar faltante en una tabla existente se agrega con su tipo y default (`TEXT`, `INTEGER`, `REAL`, `DATETIME`, `CURRENT_TIMESTAMP`, literales). Solo agrega; nunca borra ni cambia datos.

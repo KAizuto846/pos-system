@@ -205,6 +205,7 @@ export default function ProductsPage() {
 
   // Stock adjust
   const [stockAdjust, setStockAdjust] = useState('');
+  const [stockWithBatches, setStockWithBatches] = useState(false);
 
   // Gestión de cajas (pedidos por cajas, sin producto en inventario)
   const [boxProducts, setBoxProducts] = useState<BoxProduct[]>([]);
@@ -599,16 +600,24 @@ export default function ProductsPage() {
     const res = await fetch(`/api/products/${selectedProduct.id}/stock`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ quantity: parseInt(stockAdjust) }),
+      body: JSON.stringify({ quantity: parseInt(stockAdjust, 10), withBatches: stockWithBatches }),
     });
+    const data = await res.json().catch(() => ({}));
     setFormLoading(false);
-    if (res.ok) {
-      setStockOpen(false);
-      setStockAdjust('');
-      setSelectedProduct(null);
-      fetchProducts(1);
-      fetchBoxes();
+    if (!res.ok) {
+      toast.error(data.error || 'No se pudo ajustar el stock');
+      return;
     }
+    if (data._clamped) {
+      toast.success(`Stock en 0 (se aplicaron ${data._aplicado})`);
+    } else {
+      toast.success(`Stock actualizado: ${data.stock}`);
+    }
+    setStockOpen(false);
+    setStockAdjust('');
+    setSelectedProduct(null);
+    fetchProducts(1);
+    fetchBoxes();
   };
 
   const fetchBoxes = useCallback(() => {
@@ -1220,7 +1229,7 @@ export default function ProductsPage() {
                                  <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                    <Button
                                      variant="ghost" size="icon"
-                                     onClick={() => { setSelectedProduct(product); setStockAdjust('0'); setStockOpen(true); }}
+                                     onClick={() => { setSelectedProduct(product); setStockAdjust('0'); setStockWithBatches(false); setStockOpen(true); }}
                                      title="Ajustar stock"
                                    >
                                      <PackageOpen className="h-4 w-4 text-warn-400" />
@@ -1504,6 +1513,15 @@ export default function ProductsPage() {
                 <Label>Ajuste (usa negativo para reducir)</Label>
                 <Input type="number" value={stockAdjust} onChange={(e) => setStockAdjust(e.target.value)} placeholder="ej. 10 o -5" required />
               </div>
+              <label className="flex items-start gap-2 text-xs text-fg-muted">
+                <input
+                  type="checkbox"
+                  checked={stockWithBatches}
+                  onChange={(e) => setStockWithBatches(e.target.checked)}
+                  className="mt-0.5 h-4 w-4"
+                />
+                <span>Dar de baja también las piezas en lotes (necesario si el stock está comprometido en lotes)</span>
+              </label>
             </div>
             <DialogFooter>
               <DialogClose asChild><Button variant="secondary">Cancelar</Button></DialogClose>

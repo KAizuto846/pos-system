@@ -28,6 +28,7 @@ export async function POST(
 
     const body = await request.json();
     const { quantity } = body;
+    const withBatches = body?.withBatches === true;
 
     if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity === 0) {
       return Response.json(
@@ -38,39 +39,70 @@ export async function POST(
 
     await initializePrisma();
     const result = await prisma.$transaction(async (tx) => {
-      // El stock no puede quedar por debajo de la suma de piezas en lotes
-      if (quantity < 0) {
-        const product = await tx.product.findUnique({
-          where: { id: productId },
-          include: { batches: true },
+      const product = await tx.product.findUnique({
+        where: { id: productId },
+        include: { batches: true },
+      });
+      if (!product) return { error: "not_found" as const };
+
+      const batchTotal = product.batches.reduce((s, b) => s + b.quantity, 0);
+      let delta = quantity;
+      let clamped = false;
+
+      // "Dar de baja" con negativo: si se pide bajar más de lo que hay, se deja
+      // en 0. Si hay piezas en lotes, por defecto se rechaza (dejaría lotes con
+      // más piezas que el stock); con withBatches se descuentan los lotes
+      // empezando por los que caducan antes.
+      if (quantity < 0 && product.stock + quantity < batchTotal && withBatches) {
+        let porDescontar = product.stock + quantity < 0 ? batchTotal : batchTotal - (product.stock + quantity);
+        const ordenados = [...product.batches].sort((a, b) => {
+          const fa = a.expiresAt ? new Date(a.expiresAt).getTime() : Number.MAX_SAFE_INTEGER;
+          const fb = b.expiresAt ? new Date(b.expiresAt).getTime() : Number.MAX_SAFE_INTEGER;
+          return fa - fb;
         });
-        if (!product) return { error: "not_found" as const };
-        const batchTotal = product.batches.reduce((s, b) => s + b.quantity, 0);
-        if (product.stock + quantity < batchTotal) {
-          return { error: "batch_limit" as const, batchTotal };
+        for (const lote of ordenados) {
+          if (porDescontar <= 0) break;
+          const quitar = Math.min(lote.quantity, porDescontar);
+          if (quitar >= lote.quantity) {
+            await tx.productBatch.delete({ where: { id: lote.id } });
+          } else {
+            await tx.productBatch.update({ where: { id: lote.id }, data: { quantity: lote.quantity - quitar } });
+          }
+          porDescontar -= quitar;
         }
       }
 
-      const changed = quantity < 0
+      if (quantity < 0 && product.stock + quantity < 0) {
+        if (batchTotal > 0 && !withBatches) {
+          return { error: "batch_limit" as const, batchTotal };
+        }
+        delta = -product.stock;
+        clamped = true;
+      }
+
+      if (delta < 0 && product.stock + delta < batchTotal && !withBatches) {
+        return { error: "batch_limit" as const, batchTotal };
+      }
+
+      const changed = delta < 0
         ? await tx.$executeRaw`
-            UPDATE products SET stock = stock + ${quantity}
-            WHERE id = ${productId} AND stock >= ${-quantity}
+            UPDATE products SET stock = stock + ${delta}
+            WHERE id = ${productId} AND stock >= ${-delta}
           `
         : await tx.$executeRaw`
-            UPDATE products SET stock = stock + ${quantity}
+            UPDATE products SET stock = stock + ${delta}
             WHERE id = ${productId}
           `;
 
       if (changed === 0) {
-        const exists = await tx.product.count({ where: { id: productId } });
-        return { error: exists === 0 ? "not_found" as const : "insufficient" as const };
+        return { error: "insufficient" as const };
       }
 
       const updated = await tx.product.findUnique({
         where: { id: productId },
         include: { department: true, supplier: true },
       });
-      return { updated };
+      return { updated, clamped, delta };
     });
 
     if ("error" in result) {
@@ -96,6 +128,7 @@ export async function POST(
 
     broadcast("product:stock", { id: productId, stock: result.updated.stock });
     void logChange(getDeviceId(), "UPDATE", "product", productId, { stock: result.updated.stock });
+    const ajusteReal = typeof result.delta === "number" ? result.delta : quantity;
     void logAudit({
       userId: parseInt(session.user.id, 10),
       userName: session.user.name,
@@ -103,16 +136,16 @@ export async function POST(
       action: "stock",
       entity: "product",
       entityId: productId,
-      description: `Ajuste de stock: ${quantity >= 0 ? '+' : ''}${quantity} (${result.updated.name || '#' + productId})`,
+      description: `Ajuste de stock: ${ajusteReal >= 0 ? '+' : ''}${ajusteReal} (${result.updated.name || '#' + productId})`,
       details: {
-        cambios: { stock: { antes: result.updated.stock - quantity, despues: result.updated.stock } },
-        ajuste: quantity,
+        cambios: { stock: { antes: result.updated.stock - ajusteReal, despues: result.updated.stock } },
+        ajuste: ajusteReal,
       },
-      before: { stock: result.updated.stock - quantity },
+      before: { stock: result.updated.stock - ajusteReal },
       after: { stock: result.updated.stock },
       ip: getClientIp(request),
     });
-    return Response.json(result.updated);
+    return Response.json({ ...result.updated, _clamped: result.clamped === true, _aplicado: ajusteReal });
   } catch (error) {
     console.error("Error adjusting stock:", error);
     return Response.json({ error: "Error al ajustar stock" }, { status: 500 });

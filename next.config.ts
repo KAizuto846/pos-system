@@ -19,6 +19,24 @@ const nextConfig: NextConfig = {
  outputFileTracingExcludes: {
  "*": ["prisma/**/*.db", "prisma/**/*.db-wal", "prisma/**/*.db-shm", "backups/**"],
  },
+ // Paquetes que se cargan con import() dinámico: el trazador de Next no los
+ // incluye solo, y sin ellos la importación de DBF/XLSX/CSV falla en el .exe
+ // con "Cannot find module".
+ outputFileTracingIncludes: {
+ "/api/import/**": [
+ "./node_modules/dbffile/**",
+ "./node_modules/xlsx/**",
+ "./node_modules/papaparse/**",
+ "./node_modules/cfb/**",
+ "./node_modules/codepage/**",
+ "./node_modules/ssf/**",
+ "./node_modules/wmf/**",
+ "./node_modules/word/**",
+ "./node_modules/adler-32/**",
+ "./node_modules/crc-32/**",
+ "./node_modules/frac/**",
+ ],
+ },
 };
 
 export default nextConfig;
