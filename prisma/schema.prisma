@@ -147,6 +147,7 @@ model PaymentMethod {
 }
 
 model Product {
+ stockMovements StockMovement[]
   id              Int      @id @default(autoincrement())
   name            String
   barcode         String   @default("")
@@ -699,3 +700,26 @@ model Notification {
   @@index([originalDate])
   @@map("supplier_visit_overrides")
   }
+
+// Movimiento de inventario append-only (punto 1). Stock de producto = suma de
+// deltas; la columna Product.stock es caché. Único escritor: applyStockMovements.
+// delta va en UNIDAD MÍNIMA (piezas). idempotencyKey evita duplicar al reintentar.
+model StockMovement {
+  id             String   @id @default(uuid())
+  productId      Int      @map("product_id")
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  batchId        Int?     @map("batch_id")
+  delta          Int
+  reason         String
+  refType        String?  @map("ref_type")
+  refId          String?  @map("ref_id")
+  actorId        Int?     @map("actor_id")
+  deviceId       String   @default("") @map("device_id")
+  idempotencyKey String   @unique @map("idempotency_key")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([productId])
+  @@index([batchId])
+  @@index([refType, refId])
+  @@map("stock_movements")
+}
