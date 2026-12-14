@@ -58,12 +58,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }),
         ],
         callbacks: {
-        jwt({ token, user, trigger }) {
+        jwt({ token, user }) {
         if (user) {
         token.id = user.id;
         token.role = (user as { role: string }).role;
-        token.avatar = (user as { avatar?: string | null }).avatar ?? null;
+        // El avatar NUNCA viaja en el token: vive dentro de la cookie de sesión
+        // (~4KB máx) y una foto de apenas 19KB en base64 la revienta. Sucedido en
+        // producción: el login de ESE usuario moría para siempre y "rompía la
+        // página" al entrar. El session callback de abajo lo trae fresco del DB
+        // en cada request — el token no lo necesita.
         }
+        // Auto-sanación de sesiones viejas cuyo token sí traía el avatar: al
+        // re-firmarse el token la cookie se encoge sola y el login se recupera
+        // sin borrar cookies a mano.
+        if ("avatar" in token) delete (token as Record<string, unknown>).avatar;
         return token;
         },
         async session({ session, token }) {

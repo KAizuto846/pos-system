@@ -880,6 +880,9 @@ function initializeApp(mode) {
     // Red de seguridad: si la página carga pero queda vacía (JS roto, sesión
     // corrupta o servidor a medias), se muestra un diagnóstico en vez de una
     // ventana en blanco imposible de depurar en la máquina del cliente.
+    // Antes: 12s. En máquinas lentas (GPU vieja, HDD) el shell de la app aún
+    // no pintaba a los 12s y este chequeo REEMPLAZABA una app que funcionaba
+    // — falso positivo que dejaba al POS "muerto" sin que lo estuviera.
     setTimeout(async () => {
     // Antes de mirar la ventana, se comprueba que los chunks que pide el HTML
     // existan en disco/servidor. Un install a medias (archivos viejos mezclados
@@ -930,7 +933,7 @@ function initializeApp(mode) {
     );
     }
     } catch (e) { console.error('[ui] verificación de pantalla falló:', e.message); }
-    }, 12000);
+    }, 45000);
     })();
 
   mainWindow.webContents.on('did-fail-load', (event, code, desc, url, isMainFrame) => {
