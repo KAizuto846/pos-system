@@ -43,6 +43,9 @@ function parseRuleBody(body: Record<string, unknown>, fallbackSortOrder: number)
  else if (scope === "SUPPLIER" || scope === "DEPARTMENT") scopeValue = Number(body.scopeValue) || null;
  const id = Number(body.id);
  const sortOrder = Number.isFinite(Number(body.sortOrder)) && body.sortOrder != null && body.sortOrder !== "" ? Number(body.sortOrder) : fallbackSortOrder;
+ // Redondeo: default true (ceil al entero, comportamiento histórico).
+ // roundAmount === false => precio con impuesto exacto a 2 decimales.
+ const roundAmount = body.roundAmount === undefined ? true : Boolean(body.roundAmount);
  return {
  id: Number.isFinite(id) && id > 0 ? id : null,
  name: String(body.name || "").trim(),
@@ -52,6 +55,7 @@ function parseRuleBody(body: Record<string, unknown>, fallbackSortOrder: number)
  scope,
  scopeValue,
  durationHours,
+ roundAmount,
  taxConditions: JSON.stringify(cleanConditions(body.taxConditions)),
  active: Boolean(body.active),
  sortOrder,
@@ -79,6 +83,7 @@ export async function GET() {
  scope: rule.scope,
  scopeValue: rule.scopeValue,
  durationHours: rule.durationHours,
+ roundAmount: rule.roundAmount,
  forcedUntil: rule.forcedUntil,
  taxConditions: rule.taxConditions,
  active: rule.active,

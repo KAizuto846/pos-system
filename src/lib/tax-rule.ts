@@ -28,6 +28,7 @@ export interface TaxRuleData {
  durationHours: number | null;
  forcedUntil: string | null;
  taxConditions: string;
+ roundAmount: boolean; // false = NO redondear (precio exacto); true = ceil al entero
  active: boolean;
  status: string;
  // Momento del último "Revertir" manual (TaxLog). El revert cubre solo la
@@ -49,6 +50,7 @@ export function toRuleData(row: TaxRule | null): TaxRuleData | null {
  durationHours: row.durationHours ?? null,
  forcedUntil: row.forcedUntil ? row.forcedUntil.toISOString() : null,
  taxConditions: row.taxConditions || "[]",
+ roundAmount: (row as { roundAmount?: boolean }).roundAmount !== false,
  active: row.active,
  status: row.status,
  sortOrder: row.sortOrder ?? row.id,
@@ -72,6 +74,7 @@ export interface TaxState {
  durationHours?: number | null;
  forcedUntil?: string | null;
  taxConditions?: string;
+ roundAmount?: boolean;
  status: string;
  nextChange: string | null;
  // Multi-impuesto: estado de todas las reglas ordenadas por prioridad.
@@ -91,6 +94,7 @@ export interface TaxRuleState {
  durationHours: number | null;
  forcedUntil: string | null;
  taxConditions: string;
+ roundAmount: boolean;
  nextChange: string | null;
 }
 
@@ -147,11 +151,14 @@ export function isTaxActive(
 ): boolean {
  if (!rule?.active) return false;
  if (rule.status === "forced_on") {
- // Expiración por duración: si venció, ya no está activa (la persistencia
- // al status "schedule" la hace el primer flujo que la consulte y escriba).
+ // Expiración por duración: si venció NO se devuelve falso directamente —
+ // antes eso dejaba la regla trabada en "forced_on" vencido y el horario
+ // programado (ej. 20:00) nunca volvía a aplicar. Ahora cae al horario.
  if (rule.forcedUntil) {
  const until = new Date(rule.forcedUntil);
- if (!Number.isNaN(until.getTime()) && now.getTime() >= until.getTime()) return false;
+ if (!Number.isNaN(until.getTime()) && now.getTime() >= until.getTime()) {
+ return isScheduleActive(rule, now);
+ }
  }
  return true;
  }
@@ -175,9 +182,15 @@ export function isTaxActive(
  return isScheduleActive(rule, now);
 }
 
-export function applyTaxToPrice(rule: { active: boolean; percentage: number }, base: number): number {
-  if (!rule?.active || !rule.percentage || base <= 0) return base;
-  return Math.ceil(base * (1 + rule.percentage / 100));
+export function applyTaxToPrice(
+ rule: { active: boolean; percentage: number; roundAmount?: boolean },
+ base: number
+): number {
+ if (!rule?.active || !rule.percentage || base <= 0) return base;
+ const raw = base * (1 + rule.percentage / 100);
+ // Redondeo configurable por regla (v0.9.24): por defecto ceil al entero
+ // (comportamiento histórico). roundAmount === false => precio exacto a 2 decimales.
+ return rule.roundAmount === false ? Math.round(raw * 100) / 100 : Math.ceil(raw);
 }
 
 export interface TaxMatchInput {
@@ -261,6 +274,7 @@ export function computeTaxStates(rules: TaxRuleData[], now = new Date()): TaxSta
  durationHours: rule.durationHours,
  forcedUntil: states[i].forcedUntil ?? null,
  taxConditions: rule.taxConditions,
+ roundAmount: rule.roundAmount,
  nextChange: states[i].nextChange,
  }));
  const nextChanges = ruleStates.map((r) => r.nextChange).filter((v): v is string => Boolean(v)).sort();
@@ -391,6 +405,7 @@ export function computeTaxState(rule: TaxRuleData | null, now = new Date()): Tax
   durationHours: rule.durationHours,
   forcedUntil,
   taxConditions: rule.taxConditions,
+  roundAmount: rule.roundAmount,
   status: rule.status,
   nextChange,
   };

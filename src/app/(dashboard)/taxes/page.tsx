@@ -49,6 +49,7 @@ interface TaxRuleDraft {
   scope: string;
   scopeValue: string;
   durationHours: string;
+  roundAmount: boolean;
   active: boolean;
   sortOrder: number;
   conditions: TaxConditionDraft[];
@@ -116,6 +117,7 @@ function emptyRule(sortOrder: number): TaxRuleDraft {
     scope: 'ALL',
     scopeValue: '',
     durationHours: '',
+    roundAmount: true,
     active: true,
     sortOrder,
     conditions: [],
@@ -215,6 +217,7 @@ export default function TaxesPage() {
           scope: String(r.scope || 'ALL'),
           scopeValue: r.scopeValue != null ? String(r.scopeValue) : '',
           durationHours: r.durationHours != null ? String(r.durationHours) : '',
+ roundAmount: r.roundAmount !== false,
           active: Boolean(r.active),
           sortOrder: Number(r.sortOrder ?? i + 1),
           conditions: parseConditions(r.taxConditions),
@@ -291,6 +294,7 @@ export default function TaxesPage() {
           scope: r.scope,
           scopeValue: r.scope === 'MIN_PRICE' ? Number(r.scopeValue) || 0 : r.scopeValue ? Number(r.scopeValue) : null,
           durationHours: r.durationHours === '' ? null : Number(r.durationHours) || null,
+          roundAmount: r.roundAmount,
           taxConditions: r.conditions.filter((c) => c.value !== ''),
           active: r.active,
           sortOrder: i + 1,
@@ -456,7 +460,7 @@ export default function TaxesPage() {
                     <div className="space-y-2">
                       <Label htmlFor={`pct-${key}`}>Aumento (%)</Label>
                       <Input id={`pct-${key}`} type="number" min="0" max="1000" step="0.5" value={rule.percentage} onChange={(e) => updateRule(index, { percentage: e.target.value })} />
-                      <p className="text-[11px] text-fg-subtle">{formatCurrency(100)} → <span className="font-medium text-fg">{formatCurrency(Math.ceil(100 * (1 + pct / 100)))}</span> de ejemplo</p>
+                      <p className="text-[11px] text-fg-subtle">{formatCurrency(100)} → <span className="font-medium text-fg">{formatCurrency(rule.roundAmount ? Math.ceil(100 * (1 + pct / 100)) : Math.round(100 * (1 + pct / 100) * 100) / 100)}</span> de ejemplo</p>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor={`time-${key}`}>Desde</Label>
@@ -482,13 +486,25 @@ export default function TaxesPage() {
                       <p className="text-[11px] text-fg-subtle">Solo aplica con “Aplicar ahora”: el impuesto expira solo tras esas horas.</p>
                     </div>
                     <div className="flex items-end justify-between gap-3 rounded-lg border border-line bg-canvas px-4 py-3">
-                      <div>
-                        <p className="text-sm font-medium text-fg">Regla habilitada</p>
-                        <p className="text-xs text-fg-muted">Apagada no cobra nunca, aunque el horario llegue.</p>
-                      </div>
-                      <Switch checked={rule.active} onCheckedChange={(v) => updateRule(index, { active: v })} aria-label="Regla habilitada" />
+                    <div>
+                    <p className="text-sm font-medium text-fg">Regla habilitada</p>
+                    <p className="text-xs text-fg-muted">Apagada no cobra nunca, aunque el horario llegue.</p>
                     </div>
-                  </div>
+                    <Switch checked={rule.active} onCheckedChange={(v) => updateRule(index, { active: v })} aria-label="Regla habilitada" />
+                    </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-canvas px-4 py-3">
+                    <div>
+                    <p className="text-sm font-medium text-fg">Redondear cantidad</p>
+                    <p className="text-xs text-fg-muted">
+                    {rule.roundAmount
+                    ? 'El precio con impuesto se redondea hacia arriba al peso completo.'
+                    : 'El precio con impuesto se cobra exacto a 2 decimales, sin redondear.'}
+                    </p>
+                    </div>
+                    <Switch checked={rule.roundAmount} onCheckedChange={(v) => updateRule(index, { roundAmount: v })} aria-label="Redondear cantidad" />
+                    </div>
 
                   <div className="space-y-2">
                     <Label>Se aplica a estos productos</Label>

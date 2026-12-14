@@ -11,6 +11,7 @@ export interface PricingRule {
   scope: string;
   scopeValue: number | null;
   conditions: { type: string; value: string }[];
+ roundAmount?: boolean; // false = NO redondear (precio exacto a 2 decimales)
 }
 
 export interface PricingLine {
@@ -27,9 +28,10 @@ export interface PricingContext {
   isRuleActiveNow: (rule: PricingRule) => boolean;
 }
 
-export function taxedUnitPrice(percentage: number, base: number): number {
-  if (percentage <= 0 || base <= 0) return base;
-  return Math.ceil(base * (1 + percentage / 100));
+export function taxedUnitPrice(percentage: number, base: number, round = true): number {
+ if (percentage <= 0 || base <= 0) return base;
+ const raw = base * (1 + percentage / 100);
+ return round ? Math.ceil(raw) : Math.round(raw * 100) / 100;
 }
 
 function hourInRange(range: string, nowMin: number): boolean {
@@ -93,7 +95,7 @@ export function priceWithTaxes(
     if (!conditionsMet(rule, lines, ctx, cartTotal)) continue;
     for (const l of lines) {
       if (!scopeMatches(rule, l)) continue;
-      prices.set(l.productId, taxedUnitPrice(rule.percentage, prices.get(l.productId) ?? l.basePrice));
+      prices.set(l.productId, taxedUnitPrice(rule.percentage, prices.get(l.productId) ?? l.basePrice, rule.roundAmount !== false));
     }
   }
   return prices;

@@ -497,6 +497,7 @@ model TaxRule {
  scope String @default("ALL") // ALL | SUPPLIER | DEPARTMENT | MIN_PRICE
  scopeValue Int? @map("scope_value")
  durationHours Float? @map("duration_hours") // "aplicar durante N horas" (null = clásico por endTime)
+ roundAmount Boolean @default(true) @map("round_amount") // false = precio con impuesto EXACTO (sin ceil)
  sortOrder Int @default(0) @map("sort_order") // orden de aplicación (multi-impuesto)
  forcedUntil DateTime? @map("forced_until") // expiración de "Aplicar ahora" con duración
  taxConditions String @default("[]") @map("tax_conditions") // JSON: condiciones adicionales
