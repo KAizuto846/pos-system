@@ -90,6 +90,11 @@ function setupAutoUpdater(win) {
   autoUpdater.allowDowngrade = false;
   autoUpdater.forceDevUpdateConfig = false;
   autoUpdater.disableWebInstaller = true;
+  // NUNCA descargar parches diferenciales (blockmap): corrompen los chunks del
+  // standalone y el servidor muere con "Internal server error" hasta reinstalar
+  // el instalador completo (sucedió en producción con 0.9.23 → 0.9.24). El
+  // instalador completo va verificado por sha512 y no puede quedar a medias.
+  autoUpdater.disableDifferentialDownload = true;
 
   autoUpdater.on('checking-for-update', () => {
     lastReportedError = null;
