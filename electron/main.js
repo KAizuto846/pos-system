@@ -122,6 +122,27 @@ const SERVER_DIR = isPackaged
 
 const SERVER_SCRIPT = path.join(SERVER_DIR, 'server.js');
 
+// Autocuración: una actualización diferencial interrumpida puede dejar en
+// node_modules paquetes @prisma/client-<hash> A MEDIAS (index.js sin su
+// package.json) que ni la desinstalación NSIS conoce — al arrancar, Node los
+// resuelve y muere con "SyntaxError: Unexpected token '.'" y TODO responde
+// Internal Server Error (sucedido en producción). Antes de lanzar el servidor
+// se eliminan los paquetes con nombre de hash que no estén completos.
+function scrubPrismaLeftovers() {
+ try {
+ const nm = path.join(SERVER_DIR, 'node_modules', '@prisma');
+ if (!fs.existsSync(nm)) return;
+ for (const entry of fs.readdirSync(nm)) {
+ if (!/^client-[0-9a-f]{6,}$/.test(entry)) continue;
+ const dir = path.join(nm, entry);
+ if (!fs.existsSync(path.join(dir, 'package.json'))) {
+ fs.rmSync(dir, { recursive: true, force: true });
+ console.log('[scrub] paquete prisma incompleto eliminado:', entry);
+ }
+ }
+ } catch (e) { console.error('[scrub] limpieza falló:', e.message); }
+}
+
 // ─── Updater ────────────────────────────────────────────────
 const { setupAutoUpdater, checkForUpdates, installUpdate } = require('./updater');
 
@@ -473,10 +494,12 @@ function runPrismaMigrate() {
 async function startServer() {
   if (serverProcess) return;
   if (!fs.existsSync(SERVER_SCRIPT)) {
-    dialog.showErrorBox('Error', 'No se encontro el servidor.\nReinstale la aplicacion.');
-    app.quit();
-    return;
+  dialog.showErrorBox('Error', 'No se encontro el servidor.\nReinstale la aplicacion.');
+  app.quit();
+  return;
   }
+
+  scrubPrismaLeftovers();
 
   ensureEnv();
 
