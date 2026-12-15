@@ -431,14 +431,25 @@ export default function PosPage() {
           handleBarcodeScan(products[0]);
         }
       }
-      if (e.key === 'Escape') {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+ if (!tag || (tag !== 'INPUT' && tag !== 'TEXTAREA') ) {
+  if ((e.key === 'n' || e.key === 'N') && !checkoutOpen && !receiptOpen) {
+   e.preventDefault();
+   if (count > 0) {
+    if (window.confirm('¿Empezar una venta nueva? Se vaciará el carrito.')) clearCart();
+   } else {
+    searchRef.current?.focus();
+   }
+  }
+ }
+ if (e.key === 'Escape') {
         setSearchTerm('');
         searchRef.current?.focus();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [products, searchTerm, handleBarcodeScan, count, checkoutOpen, receiptOpen, finalTotal]);
+  }, [products, searchTerm, handleBarcodeScan, count, checkoutOpen, receiptOpen, finalTotal, clearCart]);
 
   const handleAddItem = (product: Product) => {
     if (product.stock <= 0) {
@@ -691,6 +702,15 @@ export default function PosPage() {
 
   return (
     <div className="relative -m-4 flex min-h-[calc(100vh-4rem)] flex-col gap-0 overflow-hidden lg:-m-6 lg:h-[calc(100vh-4rem)]">
+ {/* Barra de pistas de teclado (idea 13) */}
+ <div className="pointer-events-none absolute inset-x-0 bottom-1 z-20 flex justify-center px-3">
+ <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-line bg-surface-2/90 px-3 py-1 text-[11px] text-fg-subtle shadow">
+ <span><span className="font-mono text-fg">F2</span> buscar</span>
+ <span><span className="font-mono text-fg">F3</span> cobrar</span>
+ <span><span className="font-mono text-fg">N</span> nueva venta</span>
+ <span><span className="font-mono text-fg">Esc</span> limpiar búsqueda</span>
+ </div>
+ </div>
       {/* Floating Search Island */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center px-4 lg:top-5">
         <div className="pointer-events-auto w-full max-w-2xl">

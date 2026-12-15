@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — POS: `N` nueva venta y barra de pistas (idea 13, en main; sin release)
+**Qué**: en `/pos`, `N` (fuera de campos de texto, sin cobro ni ticket abiertos) inicia una venta nueva con confirmación si hay carrito, o enfoca la búsqueda si está vacío. Al pie del POS se añadió la barra de pistas `F2 buscar · F3 cobrar · N nueva venta · Esc limpiar búsqueda`.
+**Pendiente del doc**: `Ctrl+S`, `Del` (quitar línea seleccionada), `+`/`−` sobre la línea seleccionada y `F8` (cierre de turno: no existe aún la ventana/API de cierre en el repo); acciones de productos/clientes en la paleta.
+**Verificado**: `tsc` limpio, build; humo con sesión: `/pos`, `/products`, `/descuentos`, `/mensajes` responden 200 y el log del servidor no trae errores.
+
 ### 2026-12-15 — Descuentos: casilla `cashierAllowed` y previo con rol (idea 9, en main; sin release)
 **Qué**: en `/descuentos`, el alta de regla gana la casilla «Cajeros pueden aplicarla» (viaja como `cashierAllowed`) y la lista marca «· solo admin» cuando está desmarcada. `POST /api/pricing/preview` pasa el rol de la sesión al motor, así que el previo del POS ya coincide con lo que se cobra (antes un cajero veía el descuento de una regla que el cobro le iba a omitir).
 **Pendiente del doc**: `requireAdminPin` real, simulador con margen y generador de códigos en la UI.
