@@ -35,7 +35,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       const isCashier = role === 'CASHIER' || isHelper;
       if (
       isCashier &&
-      (pathname.startsWith('/users') || pathname.startsWith('/importar') || pathname.startsWith('/taxes') || pathname.startsWith('/sync') || pathname.startsWith('/reports') || pathname.startsWith('/admin'))
+      (pathname.startsWith('/users') || pathname.startsWith('/importar') || pathname.startsWith('/taxes') || pathname.startsWith('/sync') || pathname.startsWith('/reports') || pathname.startsWith('/admin') || pathname.startsWith('/niveles'))
       ) {
       router.push('/');
       return;

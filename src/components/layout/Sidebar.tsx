@@ -27,8 +27,7 @@ import {
  CheckCircle2,
  Loader2,
  ShieldCheck,
- CalendarDays,
-} from 'lucide-react';
+ CalendarDays, Award } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
 import toast from 'react-hot-toast';
 import { cn, formatCurrency } from '@/lib/utils';
@@ -116,6 +115,7 @@ const adminLinks = [
  { href: '/taxes', label: 'Impuestos', icon: Percent },
  { href: '/audit', label: 'Registro de Auditoría', icon: ShieldCheck },
  { href: '/admin', label: 'Administración', icon: Settings2 },
+ { href: '/niveles', label: 'Niveles de cliente', icon: Award },
 ];
 
 const extraLinks = [

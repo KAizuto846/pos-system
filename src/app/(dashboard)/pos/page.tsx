@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/dialog';
 import { usePosStore } from '@/store/pos-store';
 import { formatCurrency, cn } from '@/lib/utils';
+import { maxDiscountFor, defaultTier, type LoyaltyTierConfig } from '@/lib/loyalty-rules';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
 
 interface Product {
@@ -285,14 +286,28 @@ export default function PosPage() {
 
   // Fetch departments for the filter chips
   useEffect(() => {
-    fetch('/api/departments')
-      .then((res) => res.json())
-      .then((data: Department[]) => {
-        if (Array.isArray(data)) {
-          setDepartments(data.filter((d) => d.name));
-        }
-      })
-      .catch(() => {});
+  fetch('/api/departments')
+  .then((res) => res.json())
+  .then((data: Department[]) => {
+  if (Array.isArray(data)) {
+  setDepartments(data.filter((d) => d.name));
+  }
+  })
+  .catch(() => {});
+  }, []);
+
+  // Niveles de cliente (DISENO-MEJORAS-13 §10): la configuración vive en la BD;
+  // el POS ya no repite porcentajes ni umbrales escritos a mano.
+  const [loyaltyTiers, setLoyaltyTiers] = useState<LoyaltyTierConfig[]>([]);
+  useEffect(() => {
+  let alive = true;
+  fetch('/api/loyalty/tiers')
+  .then((res) => (res.ok ? res.json() : null))
+  .then((data) => {
+  if (alive && data && Array.isArray(data.tiers)) setLoyaltyTiers(data.tiers);
+  })
+  .catch(() => {});
+  return () => { alive = false; };
   }, []);
 
   // Escaneo de código de barras: agrega el producto y limpia el campo
@@ -378,13 +393,10 @@ export default function PosPage() {
 
   // Loyalty: calculate discounts per product
   const getCustomerDiscount = (product: Product): number => {
-    if (!selectedCustomer || !product.loyaltyDiscount) return 0;
-    const margin = product.price - (product.cost || 0);
-    if (margin <= 0) return 0;
-    const tierPct = selectedCustomer.tier === 'gold' ? 33.33 : selectedCustomer.tier === 'silver' ? 20 : 10;
-    const tierLimit = (margin * tierPct) / 100;
-    const absoluteLimit = margin / 3;
-    return Math.round((Math.min(tierLimit, absoluteLimit)) * 100) / 100;
+  if (!selectedCustomer || !product.loyaltyDiscount) return 0;
+  const tier = loyaltyTiers.find((t) => t.key === selectedCustomer.tier) ?? defaultTier(loyaltyTiers);
+  if (!tier) return 0;
+  return maxDiscountFor(product.price, product.cost || 0, tier);
   };
 
   // Loyalty: calculate total discount

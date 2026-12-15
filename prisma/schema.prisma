@@ -236,13 +236,17 @@ model Customer {
   totalSpent      Float     @default(0) @map("total_spent")
   purchaseCount   Int       @default(0) @map("purchase_count")
   lastPurchaseAt  DateTime? @map("last_purchase_at")
-  tier            String    @default("bronze")
-  active          Boolean   @default(true)
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  tier String @default("bronze")
+  // Nivel forzado a mano por un ADMIN (con motivo, auditado): gana hasta que se
+  // limpia. tierSince guarda desde cuándo tiene el nivel actual.
+  tierOverride String? @map("tier_override")
+  tierSince DateTime? @map("tier_since")
+  active Boolean @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
-  sales           Sale[]
-  wishlistItems   CustomerWishlistItem[]
+  sales Sale[]
+  wishlistItems CustomerWishlistItem[]
   deliveryNotices DeliveryNotice[]
 
   @@index([name])
@@ -279,11 +283,14 @@ model Sale {
   change          Float?         @map("change")
   paymentMethodId Int?           @map("payment_method_id")
   paymentMethod   PaymentMethod? @relation(fields: [paymentMethodId], references: [id])
-  userId          Int            @map("user_id")
-  user            User           @relation(fields: [userId], references: [id])
-  customerId      Int?           @map("customer_id")
-  customer        Customer?      @relation(fields: [customerId], references: [id])
-  createdAt       DateTime       @default(now()) @map("created_at")
+  userId Int @map("user_id")
+  user User @relation(fields: [userId], references: [id])
+  customerId Int? @map("customer_id")
+  customer Customer? @relation(fields: [customerId], references: [id])
+  // Nivel de cliente con el que se cobró esta venta (congelado, §10.2): cambiar
+  // los niveles mañana no reescribe ayer.
+  customerTier String? @map("customer_tier")
+  createdAt DateTime @default(now()) @map("created_at")
 
   items       SaleItem[]
   refunds     Refund[]
@@ -754,6 +761,29 @@ model DomainEvent {
   @@index([processedAt])
   @@index([name, createdAt])
   @@map("domain_events")
+}
+
+// Niveles de cliente configurables (DISENO-MEJORAS-13 §10). Sustituyen los
+// umbrales/porcentajes que estaban escritos a mano en POS, ventas y clientes.
+// key sigue siendo el valor guardado en Customer.tier ("bronze"|"silver"|"gold").
+model LoyaltyTier {
+  id Int @id @default(autoincrement())
+  key String @unique
+  label String
+  minSpent Float? @map("min_spent")
+  minPurchases Int? @map("min_purchases")
+  discountPercent Float @default(10) @map("discount_percent")
+  // Tope: el descuento nunca pasa de este % del margen (antes margen/3 fijo).
+  marginFloorPct Float @default(33.33) @map("margin_floor_pct")
+  color String @default("")
+  sortOrder Int @default(0) @map("sort_order")
+  active Boolean @default(true)
+  isDefault Boolean @default(false) @map("is_default")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([sortOrder])
+  @@map("loyalty_tiers")
 }
 
 // Regla de notificación: qué evento sale por qué canal (inapp|email|whatsapp)

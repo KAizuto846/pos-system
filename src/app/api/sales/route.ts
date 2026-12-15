@@ -396,18 +396,28 @@ const saleProductMap = new Map(saleProducts.map((prod) => [prod.id, prod]));
         });
 
         // Update tier based on new purchase count
-        const newCount = customer.purchaseCount;
-        let newTier = "bronze";
-        if (newCount >= 30) newTier = "gold";
-        else if (newCount >= 10) newTier = "silver";
+        // Niveles configurables (§10): el umbral sale de loyalty_tiers, no de
+        // umbrales escritos a mano aquí.
+        const { getLoyaltyTiers, resolveTierKey } = await import("@/lib/loyalty");
+        const loyaltyTiers = await getLoyaltyTiers();
+        const newTier = resolveTierKey(loyaltyTiers, {
+          purchaseCount: customer.purchaseCount,
+          totalSpent: customer.totalSpent,
+          tierOverride: customer.tierOverride,
+        });
 
         if (newTier !== customer.tier) {
-          await tx.customer.update({
-            where: { id: data.customerId },
-            data: { tier: newTier },
-          });
+        await tx.customer.update({
+        where: { id: data.customerId },
+        data: { tier: newTier, tierSince: new Date() },
+        });
         }
-      }
+        // Nivel con el que se cobró la venta (el que tenía antes de esta compra).
+        await tx.sale.update({
+        where: { id: newSale.id },
+        data: { customerTier: customer.tier },
+        });
+        }
 
       // Auto-create cash entry for this sale
       // OJO: amount debe ser el total REAL cobrado de la venta (newSale.total,
