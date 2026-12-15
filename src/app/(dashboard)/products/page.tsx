@@ -189,6 +189,12 @@ export default function ProductsPage() {
   const [retireReason, setRetireReason] = useState('unsold');
   const [retireNote, setRetireNote] = useState('');
   const [retireLoading, setRetireLoading] = useState(false);
+ const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+ const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+ const [suggestions, setSuggestions] = useState<Array<{
+ productId: number; name: string; reason: string; score: number; verdict: string; stock: number;
+ penalties: Array<{ reason: string; points: number }>;
+}>>([]);
   const [stockOpen, setStockOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
@@ -625,6 +631,39 @@ export default function ProductsPage() {
  );
  };
 
+ const loadSuggestions = async () => {
+ setSuggestionsOpen(true);
+ setSuggestionsLoading(true);
+ try {
+ const res = await fetch('/api/products/retire-suggestions?days=180');
+ const data = await res.json().catch(() => ({}));
+ if (!res.ok) throw new Error(data.error || 'No se pudieron calcular las sugerencias');
+ setSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []);
+ } catch (e) {
+ toast.error(e instanceof Error ? e.message : 'No se pudieron calcular las sugerencias');
+ setSuggestions([]);
+ } finally {
+ setSuggestionsLoading(false);
+ }
+ };
+
+ const retireSuggestion = async (productId: number, name: string) => {
+ const res = await fetch(`/api/products/${productId}/retire`, {
+ method: 'POST',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({ reason: 'unsold', note: 'Sugerencia de retiro' }),
+ });
+ const data = await res.json().catch(() => ({}));
+ if (!res.ok) {
+ toast.error(data.error || 'No se pudo retirar');
+ return;
+ }
+ toast.success(`Retirado: ${name}`);
+ setSuggestions((prev) => prev.filter((s) => s.productId !== productId));
+ fetchProducts(1);
+ fetchBoxes();
+ };
+
  const handleStockAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedProduct) return;
@@ -913,7 +952,11 @@ export default function ProductsPage() {
           <p className="text-sm text-fg-muted mt-1">Administra tu inventario de productos</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExportCsv} className="border-brand-strong/50 text-brand hover:bg-brand/10">
+          <Button variant="outline" onClick={loadSuggestions} className="border-warn-500/50 text-warn-700 hover:bg-warn-100">
+ <Archive className="mr-2 h-4 w-4" />
+ Sugerencias de retiro
+ </Button>
+ <Button variant="outline" onClick={handleExportCsv} className="border-brand-strong/50 text-brand hover:bg-brand/10">
             <Download className="mr-2 h-4 w-4" />
             Exportar CSV
           </Button>
@@ -1630,6 +1673,50 @@ export default function ProductsPage() {
  <Button variant="destructive" onClick={handleRetire} disabled={retireLoading}>
  {retireLoading ? 'Retirando...' : 'Retirar'}
  </Button>
+ </DialogFooter>
+ </DialogContent>
+ </Dialog>
+
+ {/* Sugerencias de retiro: explica cada candidato con sus números */}
+ <Dialog open={suggestionsOpen} onOpenChange={setSuggestionsOpen}>
+ <DialogContent className="max-w-2xl">
+ <DialogHeader>
+ <DialogTitle>Sugerencias de retiro</DialogTitle>
+ <DialogDescription>
+ Productos activos con stock parado o sin ventas en 180 días. Solo sugiere: nada se retira sin que lo confirmes.
+ </DialogDescription>
+ </DialogHeader>
+ <div className="max-h-[420px] space-y-2 overflow-y-auto py-2">
+ {suggestionsLoading ? (
+ <p className="py-6 text-center text-[15px] text-fg-muted">Calculando…</p>
+ ) : suggestions.length === 0 ? (
+ <p className="py-6 text-center text-[15px] text-fg-muted">Sin candidatos a retiro.</p>
+ ) : (
+ suggestions.map((s) => (
+ <div key={s.productId} className="flex flex-col gap-2 rounded-md border border-line p-3 sm:flex-row sm:items-center sm:justify-between">
+ <div className="min-w-0">
+ <p className="truncate text-[15px] font-medium text-fg">
+ {s.name}{' '}
+ <span className={s.verdict === 'retire' ? 'text-danger-600' : 'text-warn-700'}>
+ · {s.score} ({s.verdict === 'retire' ? 'retirar' : 'revisar'})
+ </span>
+ </p>
+ <p className="text-[13px] text-fg-muted">{s.reason}</p>
+ {s.penalties.length > 0 && (
+ <p className="text-[12px] text-fg-subtle">
+ Penalizaciones: {s.penalties.map((p) => `${p.reason} (${p.points})`).join(' · ')}
+ </p>
+ )}
+ </div>
+ <Button variant="destructive" size="sm" onClick={() => retireSuggestion(s.productId, s.name)}>
+ Retirar
+ </Button>
+ </div>
+ ))
+ )}
+ </div>
+ <DialogFooter>
+ <DialogClose asChild><Button variant="secondary">Cerrar</Button></DialogClose>
  </DialogFooter>
  </DialogContent>
  </Dialog>
