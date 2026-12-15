@@ -1,0 +1,254 @@
+'use client';
+
+// Atajos globales + paleta de comandos (DISENO-MEJORAS-13 §13).
+// - Ctrl/Cmd+K abre la paleta (también dentro de inputs, como en editores).
+// - G y luego una letra navega a la ventana.
+// - «?» abre la hoja de atajos.
+// Los atajos de una sola tecla se ignoran al escribir en un campo.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Search } from 'lucide-react';
+import {
+  SHORTCUTS,
+  NAV_PAGES,
+  isEditableTarget,
+  isPaletteShortcut,
+  pageForLetter,
+  filterCommands,
+} from '@/lib/shortcuts';
+
+const RECENT_KEY = 'pos.commandPalette.recent';
+
+export default function GlobalShortcuts({ isAdmin }: { isAdmin: boolean }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const [recent, setRecent] = useState<string[]>([]);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const gAt = useRef(0);
+
+  const commands = useMemo(
+    () =>
+      NAV_PAGES.filter((p) => !p.adminOnly || isAdmin).map((p) => ({
+        id: p.href,
+        label: p.label,
+        hint: p.href,
+        href: p.href,
+      })),
+    [isAdmin]
+  );
+
+  const results = useMemo(() => {
+    const base = query.trim()
+      ? filterCommands(query, commands)
+      : [...commands].sort((a, b) => {
+          const ra = recent.indexOf(a.id);
+          const rb = recent.indexOf(b.id);
+          if (ra === -1 && rb === -1) return 0;
+          if (ra === -1) return 1;
+          if (rb === -1) return -1;
+          return ra - rb;
+        });
+    return base.slice(0, 12);
+  }, [query, commands, recent]);
+
+  const closeAll = useCallback(() => {
+    setOpen(false);
+    setHelpOpen(false);
+    setQuery('');
+    setActive(0);
+  }, []);
+
+  const go = useCallback(
+    (href: string, id: string) => {
+      try {
+        const next = [id, ...recent.filter((r) => r !== id)].slice(0, 5);
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+        setRecent(next);
+      } catch {
+        // localStorage puede estar bloqueado; no es crítico
+      }
+      closeAll();
+      router.push(href);
+    },
+    [recent, router, closeAll]
+  );
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(RECENT_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setRecent(parsed.filter((x): x is string => typeof x === 'string'));
+      }
+    } catch {
+      // ignora
+    }
+  }, []);
+
+  useEffect(() => {
+    if (open) {
+      // el foco va al buscador al abrir
+      setTimeout(() => inputRef.current?.focus(), 0);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isPaletteShortcut(e)) {
+        e.preventDefault();
+        setHelpOpen(false);
+        setQuery('');
+        setActive(0);
+        setOpen((v) => !v);
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (open || helpOpen) {
+          e.preventDefault();
+          closeAll();
+        }
+        return;
+      }
+      // A partir de aquí solo atajos de una tecla: nada dentro de campos.
+      if (isEditableTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === '?' && !open) {
+        e.preventDefault();
+        setHelpOpen(true);
+        return;
+      }
+
+      if (e.key.toLowerCase() === 'g') {
+        gAt.current = Date.now();
+        return;
+      }
+
+      if (gAt.current && Date.now() - gAt.current < 1500) {
+        const page = pageForLetter(e.key, isAdmin);
+        gAt.current = 0;
+        if (page) {
+          e.preventDefault();
+          closeAll();
+          router.push(page.href);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, helpOpen, isAdmin, router, closeAll]);
+
+  if (!open && !helpOpen) return null;
+
+  return (
+    <>
+      {open && (
+        <div
+          className="fixed inset-0 z-[120] flex items-start justify-center bg-black/60 p-4 pt-[12vh]"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closeAll();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Paleta de comandos"
+            className="w-full max-w-lg overflow-hidden rounded-xl border border-line bg-surface shadow-2xl"
+          >
+            <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+              <Search className="h-4 w-4 shrink-0 text-fg-subtle" />
+              <input
+                ref={inputRef}
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setActive(0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setActive((a) => Math.min(results.length - 1, a + 1));
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setActive((a) => Math.max(0, a - 1));
+                  } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const item = results[active];
+                    if (item?.href) go(item.href, item.id);
+                  }
+                }}
+                placeholder="Ir a una ventana…"
+                aria-label="Buscar ventana"
+                className="w-full bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-subtle"
+              />
+              <kbd className="hidden rounded border border-line px-1.5 py-0.5 text-[11px] text-fg-subtle sm:block">Esc</kbd>
+            </div>
+            <ul className="max-h-[50vh] overflow-y-auto py-1" role="listbox" aria-label="Resultados">
+              {results.length === 0 ? (
+                <li className="px-4 py-6 text-center text-[14px] text-fg-muted">Sin resultados</li>
+              ) : (
+                results.map((item, index) => (
+                  <li key={item.id} role="option" aria-selected={index === active}>
+                    <button
+                      type="button"
+                      onMouseEnter={() => setActive(index)}
+                      onClick={() => item.href && go(item.href, item.id)}
+                      className={`flex w-full items-center justify-between gap-3 px-4 py-2 text-left text-[15px] ${
+                        index === active ? 'bg-brand-strong/15 text-fg' : 'text-fg-muted hover:bg-surface-2'
+                      }`}
+                    >
+                      <span className="truncate">{item.label}</span>
+                      <span className="shrink-0 font-mono text-[12px] text-fg-subtle">{item.hint}</span>
+                    </button>
+                  </li>
+                ))
+              )}
+            </ul>
+            <div className="border-t border-line px-4 py-2 text-[12px] text-fg-subtle">
+              ↑↓ moverse · Enter abrir · Ctrl+K o Esc cerrar · «?» para ver todos los atajos
+            </div>
+          </div>
+        </div>
+      )}
+
+      {helpOpen && (
+        <div
+          className="fixed inset-0 z-[120] flex items-start justify-center bg-black/60 p-4 pt-[12vh]"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closeAll();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Atajos de teclado"
+            className="w-full max-w-md overflow-hidden rounded-xl border border-line bg-surface shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+              <p className="text-[15px] font-semibold text-fg">Atajos de teclado</p>
+              <button type="button" onClick={closeAll} className="text-[13px] text-fg-muted hover:text-fg">
+                Cerrar
+              </button>
+            </div>
+            <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto">
+              {SHORTCUTS.map((s) => (
+                <li key={s.keys} className="flex items-center justify-between gap-3 px-4 py-2 text-[14px]">
+                  <span className="text-fg-muted">{s.label}</span>
+                  <kbd className="shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[12px] text-fg">
+                    {s.keys}
+                  </kbd>
+                </li>
+              ))}
+            </ul>
+            <div className="border-t border-line px-4 py-2 text-[12px] text-fg-subtle">
+              Los atajos de una tecla no se activan mientras escribes en un campo.
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

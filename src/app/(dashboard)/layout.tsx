@@ -7,7 +7,8 @@ import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
 import DeliveryNoticeBanner from '@/components/DeliveryNoticeBanner';
 import StockAlertBanner from '@/components/StockAlertBanner';
-import CashOpeningModal from '@/components/CashOpeningModal';
+import CashOpeningModal from "@/components/CashOpeningModal";
+import GlobalShortcuts from "@/components/GlobalShortcuts";
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
@@ -93,6 +94,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         </main>
         </div>
         <CashOpeningModal onRequiredChange={setCashLocked} />
+        <GlobalShortcuts isAdmin={session?.user?.role === "ADMIN"} />
         </div>
         );
         }

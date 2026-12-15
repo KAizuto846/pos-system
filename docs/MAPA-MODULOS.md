@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — Paleta de comandos y atajos globales (idea 13, v0.9.30)
+**Qué**: `src/lib/shortcuts.ts` con la tabla única de atajos (`SHORTCUTS`), páginas y su letra (`NAV_PAGES`), `isEditableTarget` (ignora atajos de una tecla dentro de inputs/textarea/select/contenteditable), `isPaletteShortcut` (Ctrl/Cmd+K), `pageForLetter` (respeta rol: un cajero no puede saltar a Rentabilidad) y búsqueda difusa por subsecuencia. `src/components/GlobalShortcuts.tsx` montado en el layout del dashboard: paleta con Ctrl+K (Entrada/↑↓/Esc, recientes en localStorage, `role=dialog`/`listbox`), navegación «G luego letra» con ventana de 1.5 s y hoja de atajos con «?».
+**Pendiente del doc**: `N` (nuevo), `Ctrl+S`, `Del`, `F2` en POS y `F8` (cierre de turno), acciones de productos/clientes dentro de la paleta.
+**Verificado**: `tsc` limpio; 4 pruebas nuevas (66 en total) para detección de campo activo, Ctrl+K, G+letra con rol y búsqueda difusa; build standalone con el componente en el chunk del layout.
+
 ### 2026-12-15 — Rentabilidad y recomendaciones (idea 12, v0.9.29)
 **Qué**: `src/lib/analytics/rentability.ts` (puras: margen bruto, punto de equilibrio, cobertura, rotación, matriz día×hora, afinidad con lift, LTV, simulador de precio; denominador 0 → null) y `src/lib/analytics/rentability-server.ts` (agregados de ventas/reembolsos/`unitCost`, gastos fijos, top de capital inmovilizado, reposición con cobertura < 7 días, clientes inactivos del top 20 % de gasto, horas valle < 0.6× la media, pares con lift > 1.3 y ≥ 3 tickets, retención observada). `GET /api/analytics/rentability?from&to` (ADMIN; CASHIER 403; rango inválido 400). Ventana `/rentabilidad` en el sidebar con gate ADMIN: KPIs, barra del punto de equilibrio del mes, tablas de capital inmovilizado y reposición, mapa de calor día×hora, pares que se venden juntos, clientes inactivos y simulador de precio (supuesto explícito, no toca precios reales).
 **Pendiente del doc**: tarjeta automática «subir precio si |e| < 1», `DailyMetric` materializada y botones «aplicar» (el simulador solo calcula).
