@@ -27,7 +27,7 @@ import {
  CheckCircle2,
  Loader2,
  ShieldCheck,
- CalendarDays, Award, TrendingUp, Tag, Workflow } from 'lucide-react';
+ CalendarDays, Award, TrendingUp, Tag, Workflow, Bot } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
 import toast from 'react-hot-toast';
 import { cn, formatCurrency } from '@/lib/utils';
@@ -115,6 +115,7 @@ const adminLinks = [
  { href: '/taxes', label: 'Impuestos', icon: Percent },
  { href: '/audit', label: 'Registro de Auditoría', icon: ShieldCheck },
  { href: '/admin', label: 'Administración', icon: Settings2 },
+ { href: '/admin/ia', label: 'Agente de IA', icon: Bot },
  { href: '/niveles', label: 'Niveles de cliente', icon: Award },
  { href: '/rentabilidad', label: 'Rentabilidad', icon: TrendingUp },
  { href: '/descuentos', label: 'Descuentos', icon: Tag },

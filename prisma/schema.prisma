@@ -945,3 +945,38 @@ model OrderAutomationRun {
   @@index([automationId, triggeredAt])
   @@map("order_automation_runs")
 }
+
+// Agente de IA propio del POS (§5.2): conversaciones y mensajes. El agente
+// solo lee (tools de solo lectura) y registra aquí lo que consultó.
+model AgentConversation {
+  id Int @id @default(autoincrement())
+  userId Int @map("user_id")
+  // app (ventana del POS) | whatsapp | api
+  channel String @default("app")
+  phoneHash String @default("") @map("phone_hash")
+  title String @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  messages AgentMessage[]
+
+  @@index([userId, updatedAt])
+  @@map("agent_conversations")
+}
+
+model AgentMessage {
+  id Int @id @default(autoincrement())
+  conversationId Int @map("conversation_id")
+  conversation AgentConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  // system | user | assistant | tool
+  role String
+  content String @default("")
+  toolName String @default("") @map("tool_name")
+  toolArgs String @default("") @map("tool_args")
+  toolResultSummary String @default("") @map("tool_result_summary")
+  tokens Int @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([conversationId, createdAt])
+  @@map("agent_messages")
+}
