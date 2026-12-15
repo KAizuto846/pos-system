@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — Filtros y detalle en la bitácora de Mensajes (idea 8.6, en main; sin release)
+**Qué**: `GET /api/messages` acepta `channel` (whatsapp|email) y `result` (ok|error) y devuelve además `total` y `errors`. En `/mensajes` → Mensajes hay chips Todos / Enviados / Con error / WhatsApp / Correo que recargan con el filtro, y al pulsar un mensaje se despliega el texto completo (con aviso «No hay mensajes con este filtro» cuando queda vacío).
+**Pendiente del doc**: «reintentar fallidos» desde la bitácora (hoy los reintentos son por campaña) y panel lateral con conexión del puente y cuota; los mensajes de campaña no guardan `recipientId` para saber a quién reenviar.
+**Verificado**: `tsc` limpio, build; E2E con 4 filas insertadas: sin filtro `total 4, errors 1`; `?result=error` → 1; `?result=ok` → 3; `?channel=email` → 1; `?channel=whatsapp&result=ok` → 2.
+
 ### 2026-12-15 — Cola de 24 h para avisos de WhatsApp si el puente está caído (§5.4, en main; sin release)
 **Qué**: modelo `NotificationQueue` (migración `20261215230000_notification_queue`) y `src/lib/notify-queue.ts`: `enqueueNotification(event, phone, text)` (caduca a las 24 h) y `flushNotificationQueue` (borra caducados, máx. 20 por ciclo, máx. 10 intentos, corta el lote si el puente no está conectado). `notify()` encola cada teléfono cuyo `bridgeSend` falla; bucle `startNotifyQueueLoop` cada 60 s desde `instrumentation.ts`.
 **Pendiente del doc**: avisar en la UI que hay avisos en cola (hoy solo se ve en la tabla) y reintentar también los de campañas si se quiere la misma garantía.

@@ -61,6 +61,8 @@ export default function MensajesPage() {
   const [creating, setCreating] = useState<string | null>(null);
   const [audiences, setAudiences] = useState<Record<number, Audience>>({});
   const [busyCampaign, setBusyCampaign] = useState<number | null>(null);
+  const [msgFilter, setMsgFilter] = useState<'todos' | 'ok' | 'error' | 'whatsapp' | 'email'>('todos');
+  const [expandedMsg, setExpandedMsg] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -156,6 +158,13 @@ export default function MensajesPage() {
     } finally {
       setBusyCampaign(null);
     }
+  };
+
+  const loadMessages = async (f: 'todos' | 'ok' | 'error' | 'whatsapp' | 'email') => {
+    setMsgFilter(f);
+    const q = f === 'todos' ? '' : f === 'ok' || f === 'error' ? `&result=${f}` : `&channel=${f}`;
+    const r = await fetch(`/api/messages?limit=100${q}`, { cache: 'no-store' });
+    if (r.ok) setMessages((await r.json()).messages ?? []);
   };
 
   const createCampaign = async (s: Suggestion) => {
@@ -298,22 +307,32 @@ export default function MensajesPage() {
             })}
           </div>
         )
-      ) : messages.length === 0 ? (
-        <Card><CardContent className="py-8 text-center text-[14px] text-fg-muted">La bitácora está vacía: todavía no se ha enviado ningún mensaje.</CardContent></Card>
       ) : (
-        <div className="space-y-2">
-          {messages.map((m) => (
-            <Card key={m.id}>
-              <CardContent className="flex flex-wrap items-center gap-2 py-2 text-[13px]">
-                <Badge>{m.channel}</Badge>
-                <span className="text-fg-subtle">{new Date(m.createdAt).toLocaleString('es-MX')}</span>
-                <span className="text-fg-muted">{m.phoneMasked || '—'}</span>
-                <span className="text-fg">{m.text.slice(0, 90)}</span>
-                <Badge className={m.result === 'ok' ? 'bg-ok-600 text-white' : 'bg-danger-600 text-white'}>{m.result}</Badge>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+      <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+      {([['todos', 'Todos'], ['ok', 'Enviados'], ['error', 'Con error'], ['whatsapp', 'WhatsApp'], ['email', 'Correo']] as const).map(([k, label]) => (
+      <Button key={k} size="sm" variant={msgFilter === k ? 'default' : 'secondary'} onClick={() => void loadMessages(k)}>{label}</Button>
+      ))}
+      </div>
+      {messages.length === 0 ? (
+      <Card><CardContent className="py-6 text-center text-[13px] text-fg-muted">No hay mensajes con este filtro.</CardContent></Card>
+      ) : messages.map((m) => (
+      <Card key={m.id}>
+      <CardContent className="space-y-1 py-2 text-[13px]">
+      <button type="button" className="flex w-full flex-wrap items-center gap-2 text-left" onClick={() => setExpandedMsg(expandedMsg === m.id ? null : m.id)}>
+      <Badge>{m.channel}</Badge>
+      <span className="text-fg-subtle">{new Date(m.createdAt).toLocaleString('es-MX')}</span>
+      <span className="text-fg-muted">{m.phoneMasked || '—'}</span>
+      <span className="text-fg">{m.text.slice(0, 90)}{m.text.length > 90 ? '…' : ''}</span>
+      <Badge className={m.result === 'ok' ? 'bg-ok-600 text-white' : 'bg-danger-600 text-white'}>{m.result}</Badge>
+      </button>
+      {expandedMsg === m.id && (
+      <p className="whitespace-pre-wrap rounded bg-surface-2 p-2 text-fg-muted">{m.text}</p>
+      )}
+      </CardContent>
+      </Card>
+      ))}
+      </div>
       )}
     </div>
   );
