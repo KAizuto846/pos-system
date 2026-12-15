@@ -24,6 +24,9 @@ export async function register() {
  const { startCampaignLoop } = await import('@/lib/campaigns');
  startCampaignLoop();
 
+ const { startNotifyQueueLoop } = await import('@/lib/notify-queue');
+ startNotifyQueueLoop();
+
   if (!process.env.ELECTRON_RUN_AS_NODE) {
     const { startLanDiscovery, announceLanServer } = await import('@/lib/lan-discovery');
     const { startLanSyncLoop } = await import('@/lib/lan-sync');

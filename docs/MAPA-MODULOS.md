@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — Cola de 24 h para avisos de WhatsApp si el puente está caído (§5.4, en main; sin release)
+**Qué**: modelo `NotificationQueue` (migración `20261215230000_notification_queue`) y `src/lib/notify-queue.ts`: `enqueueNotification(event, phone, text)` (caduca a las 24 h) y `flushNotificationQueue` (borra caducados, máx. 20 por ciclo, máx. 10 intentos, corta el lote si el puente no está conectado). `notify()` encola cada teléfono cuyo `bridgeSend` falla; bucle `startNotifyQueueLoop` cada 60 s desde `instrumentation.ts`.
+**Pendiente del doc**: avisar en la UI que hay avisos en cola (hoy solo se ve en la tabla) y reintentar también los de campañas si se quiere la misma garantía.
+**Verificado**: `tsc` limpio; build; E2E: regla `order.created → whatsapp`, canal activo sin sesión vinculada, pedido creado → `notification_queue (1,'order.created','5215533333333',0,'🧾 Pedido #1 — Prov Cola…',None)`; tras un ciclo de 60 s `attempts=1, last_error='WhatsApp no conectado'`; al forzar `expires_at=1`, el siguiente ciclo la borra (`count=0`).
+
 ### 2026-12-15 — Guardia de arranque para los módulos externos de Prisma en Electron (en main; sin release)
 **Qué**: `verifyStandaloneIntegrity()` en `electron/main.js` ahora lee los chunks (`.next/static/chunks` y `.next/server/chunks`), extrae los `@prisma/client-<hash>` que el servidor pide y comprueba que existan en `node_modules/@prisma/<hash>/package.json`; si faltan, la app muestra el mensaje claro de instalación incompleta en vez de abrirse en blanco. El `postbuild` ya corre `prepare-standalone.js`, así que CI incluirá los externos y romperá el build si faltan.
 **Verificado**: con el standalone copiado a `/tmp/testapp2`: `{ok:true,problems:[]}`; al quitar a mano `node_modules/@prisma/client-2b073d25a559b8be` → `{ok:false,problems:["Faltan módulos externos de Prisma en el paquete (client-2b073d25a559b8be)."]}`; `node --check electron/main.js` OK.

@@ -105,7 +105,12 @@ export async function notify(
       for (const phone of phones) {
       const r = await bridgeSend(phone, text);
       if (r.ok) sent++;
-      else lastError = r.error || 'puente no disponible';
+      else {
+      lastError = r.error || 'puente no disponible';
+      // Puente caído: el aviso se guarda y se reintenta hasta 24 h (§5.4).
+      const { enqueueNotification } = await import('@/lib/notify-queue');
+      await enqueueNotification(event, phone, text);
+      }
       }
       results.push(
       sent > 0

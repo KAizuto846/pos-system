@@ -1077,3 +1077,20 @@ model MessageLog {
   @@index([campaignId])
   @@map("message_logs")
 }
+
+// Cola de avisos de WhatsApp (§5.4): si el puente está caído, el aviso se
+// guarda y se reintenta cada minuto durante 24 h; después caduca.
+model NotificationQueue {
+  id Int @id @default(autoincrement())
+  event String
+  phone String
+  text String
+  attempts Int @default(0)
+  lastError String @default("") @map("last_error")
+  createdAt DateTime @default(now()) @map("created_at")
+  expiresAt DateTime @map("expires_at")
+  sentAt DateTime? @map("sent_at")
+
+  @@index([sentAt, expiresAt])
+  @@map("notification_queue")
+}
