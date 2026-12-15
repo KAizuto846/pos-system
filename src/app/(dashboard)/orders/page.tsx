@@ -290,6 +290,9 @@ export default function OrdersPage() {
   const [timeTo, setTimeTo] = useState(() => nowTimeStr());
   const [soldProducts, setSoldProducts] = useState<SoldProduct[]>([]);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
+ // Clientes pidiendo (§7.3.2): wishlist de los últimos 90 días con productos de este proveedor.
+ const [demands, setDemands] = useState<Array<{ customerId: number; name: string; phone: string; items: Array<{ wishlistId: number; productId: number; name: string; quantity: number; stock: number }> }>>([]);
+ const [demandsOpen, setDemandsOpen] = useState(false);
   const [hiddenRows, setHiddenRows] = useState<Set<number>>(new Set());
   const [formError, setFormError] = useState('');
   const [formLoading, setFormLoading] = useState(false);
@@ -387,7 +390,26 @@ export default function OrdersPage() {
   // Al elegir un proveedor, busca el rango de fechas/horas usado en su último
   // pedido y prellenar el "desde" del nuevo pedido con el "hasta" del anterior.
   const [lastRangeNote, setLastRangeNote] = useState<string | null>(null);
-  const loadLastRange = async (supplierId: string) => {
+  useEffect(() => {
+ if (!formSupplierId) { setDemands([]); return; }
+ const ctrl = new AbortController();
+ fetch(`/api/orders/customer-demands?supplierId=${encodeURIComponent(formSupplierId)}`, { signal: ctrl.signal })
+ .then((r) => (r.ok ? r.json() : { customers: [] }))
+ .then((d) => setDemands(d.customers ?? []))
+ .catch(() => undefined);
+ return () => ctrl.abort();
+ }, [formSupplierId]);
+
+ const addDemandToOrder = (productId: number, qty: number, customerName: string) => {
+ setQuantities((prev) => ({ ...prev, [String(productId)]: (prev[String(productId)] || 0) + qty }));
+ setFormNotes((prev) => {
+ const line = `Cliente: ${customerName} (avisar)`;
+ return prev.includes(line) ? prev : prev ? `${prev}\n${line}` : line;
+ });
+ toast.success('Sumado al pedido');
+ };
+
+ const loadLastRange = async (supplierId: string) => {
     setLastRangeNote(null);
     if (!supplierId) return;
     try {
@@ -1553,7 +1575,32 @@ export default function OrdersPage() {
                   </div>
                 </div>
 
-                {/* Resultados */}
+                {/* Clientes pidiendo (§7.3.2) */}
+ {formSupplierId && demands.length > 0 && (
+ <div className="rounded-md border border-warn-600/40 bg-warn-600/10 px-3 py-2 text-xs">
+ <button type="button" className="flex w-full items-center justify-between text-left font-medium text-warn-400" onClick={() => setDemandsOpen((v) => !v)}>
+ <span>Clientes pidiendo estos productos ({demands.length})</span>
+ <span>{demandsOpen ? 'Ocultar' : 'Ver'}</span>
+ </button>
+ {demandsOpen && (
+ <div className="mt-2 space-y-2 text-fg-muted">
+ {demands.map((c) => (
+ <div key={c.customerId} className="flex flex-wrap items-center gap-2">
+ <span className="font-medium text-fg">{c.name}</span>
+ <span className="text-fg-subtle">{c.phone}</span>
+ {c.items.map((it) => (
+ <button key={it.wishlistId} type="button" className="rounded border border-line bg-surface px-2 py-0.5 text-[11px] hover:border-brand-strong" onClick={() => addDemandToOrder(it.productId, it.quantity, c.name)}>
+ {it.name} ×{it.quantity} · sumar
+ </button>
+ ))}
+ </div>
+ ))}
+ </div>
+ )}
+ </div>
+ )}
+
+ {/* Resultados */}
                 {salesInfo && (
                   <div className="flex items-center justify-between text-sm bg-line/30 rounded-md px-4 py-2">
                     <div className="flex items-center gap-4">
