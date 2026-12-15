@@ -350,18 +350,22 @@ async function applyEntityChange(
       break;
 
     case "stockalert":
-      if (operation === "DELETE") {
-        await prisma.stockAlert.deleteMany({ where: { id: entityId } });
-      } else {
-        await prisma.stockAlert.upsert({
-          where: { id: entityId },
-          create: { ...entityData, id: entityId } as Prisma.StockAlertUncheckedCreateInput,
-          update: entityData as Prisma.StockAlertUncheckedUpdateInput,
-        });
-      }
-      break;
-  }
-}
+    if (operation === "DELETE") {
+    await prisma.stockAlert.deleteMany({ where: { id: entityId } });
+    } else {
+    await prisma.stockAlert.upsert({
+    where: { id: entityId },
+    create: { ...entityData, id: entityId } as Prisma.StockAlertUncheckedCreateInput,
+    update: entityData as Prisma.StockAlertUncheckedUpdateInput,
+    });
+    }
+    break;
+
+    // local-only: DomainEvent (bus interno de eventos, DISENO-MEJORAS-13 §0.2).
+    // Cada equipo procesa sus propios eventos; no se replican por LAN/relay.
+    // local-only: NotificationRule (reglas de canal de cada equipo).
+    }
+    }
 
 // Get latest sync version
 export async function getLatestSyncVersion(): Promise<number> {

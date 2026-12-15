@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Plus, Pencil, Trash2, PackageOpen, Search, Download, X, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, History, ScanLine } from 'lucide-react';
+import { Plus, Pencil, Trash2, PackageOpen, Search, Download, X, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, History, ScanLine, Archive } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -185,6 +185,10 @@ export default function ProductsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [retireOpen, setRetireOpen] = useState(false);
+  const [retireReason, setRetireReason] = useState('unsold');
+  const [retireNote, setRetireNote] = useState('');
+  const [retireLoading, setRetireLoading] = useState(false);
   const [stockOpen, setStockOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
@@ -593,7 +597,35 @@ export default function ProductsPage() {
     }
   };
 
-  const handleStockAdjust = async (e: React.FormEvent) => {
+  const handleRetire = async () => {
+ if (!selectedProduct) return;
+ setRetireLoading(true);
+ const res = await fetch(`/api/products/${selectedProduct.id}/retire`, {
+ method: 'POST',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({ reason: retireReason, note: retireNote }),
+ });
+ const data = await res.json().catch(() => ({}));
+ setRetireLoading(false);
+ if (!res.ok) {
+ toast.error(data.error || 'No se pudo retirar el producto');
+ return;
+ }
+ setRetireOpen(false);
+ setSelectedProduct(null);
+ setRetireNote('');
+ fetchProducts(1);
+ fetchBoxes();
+ toast.success(
+ data.alreadyRetired
+ ? 'El producto ya estaba retirado'
+ : data.children && data.children.length > 0
+ ? `Producto retirado (junto con ${data.children.length} pieza(s) hija(s)). El historial se conserva.`
+ : 'Producto retirado. El historial se conserva.'
+ );
+ };
+
+ const handleStockAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedProduct) return;
     setFormLoading(true);
@@ -1235,7 +1267,14 @@ export default function ProductsPage() {
                                      <PackageOpen className="h-4 w-4 text-warn-400" />
                                    </Button>
                                    <Button variant="ghost" size="icon" onClick={() => openEdit(product)}>
-                                     <Pencil className="h-4 w-4 text-fg-muted" />
+                                   <Pencil className="h-4 w-4 text-fg-muted" />
+                                   </Button>
+                                   <Button variant="ghost" size="icon"
+                                   onClick={() => { setSelectedProduct(product); setRetireReason('unsold'); setRetireNote(''); setRetireOpen(true); }}
+                                   title="Retirar (conserva el historial)"
+                                   disabled={!product.active}
+                                   >
+                                   <Archive className="h-4 w-4 text-warn-400" />
                                    </Button>
                                    <Button variant="ghost" size="icon" onClick={() => { setSelectedProduct(product); setDeleteOpen(true); }}>
                                      <Trash2 className="h-4 w-4 text-danger-400" />
@@ -1551,7 +1590,51 @@ export default function ProductsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Camera barcode scanner */}
+      {/* Retire Dialog: conserva la fila y el historial, libera el código de barras */}
+ <Dialog open={retireOpen} onOpenChange={setRetireOpen}>
+ <DialogContent>
+ <DialogHeader>
+ <DialogTitle>Retirar producto</DialogTitle>
+ <DialogDescription>
+ {selectedProduct?.name} deja de venderse y de aparecer en el POS. NO se borra:
+ sus ventas, pedidos y tickets se conservan, y el historial lo sigue mostrando.
+ </DialogDescription>
+ </DialogHeader>
+ <div className="space-y-4 py-2">
+ <div className="space-y-2">
+ <Label>Motivo</Label>
+ <select
+ className="h-11 w-full rounded-md border border-line bg-surface px-3 text-[15px] text-fg"
+ value={retireReason}
+ onChange={(e) => setRetireReason(e.target.value)}
+ >
+ <option value="unsold">No se surte</option>
+ <option value="duplicate">Duplicado</option>
+ <option value="error">Error de captura</option>
+ <option value="discontinued">Descontinuado</option>
+ <option value="other">Otro</option>
+ </select>
+ </div>
+ <div className="space-y-2">
+ <Label>Nota (opcional)</Label>
+ <Input
+ value={retireNote}
+ onChange={(e) => setRetireNote(e.target.value)}
+ placeholder="ej. el proveedor lo descontinuó"
+ maxLength={500}
+ />
+ </div>
+ </div>
+ <DialogFooter>
+ <DialogClose asChild><Button variant="secondary">Cancelar</Button></DialogClose>
+ <Button variant="destructive" onClick={handleRetire} disabled={retireLoading}>
+ {retireLoading ? 'Retirando...' : 'Retirar'}
+ </Button>
+ </DialogFooter>
+ </DialogContent>
+ </Dialog>
+
+ {/* Camera barcode scanner */}
       <BarcodeScanner
         open={scannerOpen}
         onOpenChange={setScannerOpen}

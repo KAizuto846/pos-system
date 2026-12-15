@@ -502,7 +502,16 @@ export async function DELETE(
         // Se libera el código de barras: un producto dado de baja no debe
         // poder seguir cobrándose (el escáner encontraba este registro viejo
         // antes que el producto nuevo y cobraba el precio anterior).
-        data: { active: false, barcode: "" },
+        // También se marca como retirado (§1.2) para que "baja" y "retiro"
+        // sean el mismo estado: active=false y retiredAt != null.
+        data: {
+          active: false,
+          barcode: "",
+          retiredAt: new Date(),
+          retiredBy: parseInt(session.user.id, 10),
+          retireReason: "other",
+          retireNote: "Baja desde Eliminar",
+        },
       });
       broadcast("product:update", { id: productId });
       void logChange(getDeviceId(), "UPDATE", "product", productId, { active: false });

@@ -133,7 +133,6 @@ jobs:
             *Generado automaticamente por GitHub Actions*
           files: |
             dist-electron/*.exe
-            dist-electron/*.blockmap
             dist-electron/latest.yml
           draft: false
           prerelease: false

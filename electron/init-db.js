@@ -161,16 +161,30 @@ async function initDB(dbUrl) {
               continue;
             }
 
-            const createTable = stmt.match(/^CREATE TABLE (?!IF NOT EXISTS)"?([\w]+)"?/i);
+            const createTable = stmt.match(/^CREATE TABLE (?:IF NOT EXISTS\s+)?"?([\w]+)"?/i);
             if (createTable) {
-              const name = createTable[1];
-              if (/^new_|^_new_/i.test(name)) continue; // tablas temporales de rebuild
-              await exec(stmt.replace(/^CREATE TABLE\s+/i, 'CREATE TABLE IF NOT EXISTS '));
-              continue;
+            const name = createTable[1];
+            if (/^new_|^_new_/i.test(name)) continue; // tablas temporales de rebuild
+            // Las migraciones nuevas usan CREATE TABLE IF NOT EXISTS: el filtro
+            // anterior (regex con (?!IF NOT EXISTS)) las ignoraba en BD existente y
+            // la tabla nunca se creaba. Si ya existe no se toca; si falta, se crea.
+            if (await tableExists(name)) continue;
+            const withIf = /^CREATE TABLE IF NOT EXISTS/i.test(stmt)
+            ? stmt
+            : stmt.replace(/^CREATE TABLE\s+/i, 'CREATE TABLE IF NOT EXISTS ');
+            await exec(withIf);
+            continue;
             }
 
             if (/^CREATE (UNIQUE )?INDEX/i.test(stmt)) {
-              await exec(stmt.replace(/^CREATE (UNIQUE )?INDEX\s+/i, 'CREATE $1INDEX IF NOT EXISTS '));
+              // No duplicar "IF NOT EXISTS": las migraciones nuevas ya lo traen y el
+              // reemplazo a ciegas producía "CREATE INDEX IF NOT EXISTS IF NOT EXISTS",
+              // un error de sintaxis que dejaba la migración pendiente y el arranque
+              // marcado como fallido (diálogo "No se pudo preparar la base de datos").
+              const withIf = /^CREATE (UNIQUE )?INDEX\s+IF NOT EXISTS/i.test(stmt)
+                ? stmt
+                : stmt.replace(/^CREATE (UNIQUE )?INDEX\s+/i, 'CREATE $1INDEX IF NOT EXISTS ');
+              await exec(withIf);
               continue;
             }
 

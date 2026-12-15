@@ -7,6 +7,7 @@ import { getDeviceId } from "@/lib/sync-utils";
 import { consumeBatch } from "@/lib/stock";
 import { logAudit, getClientIp } from "@/lib/audit";
 import { parseLocalDate } from "@/lib/date-range";
+import { emitDomainEvent } from "@/lib/domain-events";
 import type { Prisma } from "@prisma/client";
 
 function positiveInt(value: string | null, fallback: number) {
@@ -285,11 +286,19 @@ export async function POST(request: Request) {
  );
  const saleProducts = await tx.product.findMany({
  where: { id: { in: data.items.map((i: { productId: number }) => i.productId) } },
- select: { id: true, supplierId: true, departmentId: true, price: true, cost: true },
+ select: { id: true, supplierId: true, departmentId: true, price: true, cost: true, name: true, barcode: true },
 });
 const saleProductMap = new Map(saleProducts.map((prod) => [prod.id, prod]));
  const productCosts: Record<number, number> = {};
  for (const prod of saleProducts) productCosts[prod.id] = prod.cost;
+ // Snapshot de identidad para que el ticket se pueda reimprimir aunque el
+ // producto cambie de nombre o se retire (DISENO-MEJORAS-13 §1.5).
+ const productNames: Record<number, string> = {};
+ const productBarcodes: Record<number, string> = {};
+ for (const prod of saleProducts) {
+   productNames[prod.id] = prod.name;
+   productBarcodes[prod.id] = prod.barcode;
+ }
 
  taxesApplied = [];
  taxBase = 0;
@@ -357,6 +366,10 @@ const saleProductMap = new Map(saleProducts.map((prod) => [prod.id, prod]));
           // Congelar el costo al momento de la venta: la ganancia histórica
           // no debe cambiar cuando se actualice Product.cost después.
           unitCost: productCosts[item.productId] ?? 0,
+          // Nombre/código congelados (§1.5): el ticket reimpreso no depende
+          // de que el producto siga igual.
+          productName: productNames[item.productId] ?? "",
+          productBarcode: productBarcodes[item.productId] ?? "",
           })),
           },
         },
@@ -415,6 +428,19 @@ const saleProductMap = new Map(saleProducts.map((prod) => [prod.id, prod]));
     });
 
     broadcast("sale:create", { id: sale.id, total: sale.total });
+ // Bus de dominio (§0.2): alimenta avisos, reportes y automatizaciones sin
+ // acoplar la venta a sus consumidores. Si el bus falla, la venta ya está hecha.
+ void emitDomainEvent("sale.created", {
+   saleId: sale.id,
+   total: sale.total,
+   userId,
+   customerId: data.customerId ?? null,
+   items: sale.items.map((i) => ({
+     productId: i.productId,
+     quantity: i.quantity,
+     price: i.price,
+   })),
+ });
     void logAudit({
       userId,
       userName: session.user.name,

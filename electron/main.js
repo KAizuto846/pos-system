@@ -143,6 +143,37 @@ function scrubPrismaLeftovers() {
  } catch (e) { console.error('[scrub] limpieza falló:', e.message); }
 }
 
+// Integridad de la instalación: un update diferencial interrumpido (o un
+// instalador desactualizado) puede dejar el standalone sin chunks de la
+// interfaz o sin el cliente Prisma. Sin esto la app abre en blanco / con
+// "Internal Server Error" y no hay forma de saberlo desde el cliente.
+// Se verifica antes de arrancar el servidor: si falta algo esencial se muestra
+// un mensaje claro (reinstalar el instalador completo) en vez de una ventana vacía.
+function verifyStandaloneIntegrity() {
+ const problems = [];
+ try {
+ if (!fs.existsSync(SERVER_SCRIPT)) {
+ problems.push('Falta el servidor (standalone/server.js).');
+ }
+ const chunksDir = path.join(SERVER_DIR, '.next', 'static', 'chunks');
+ const chunkCount = fs.existsSync(chunksDir) ? fs.readdirSync(chunksDir).length : 0;
+ if (chunkCount === 0) {
+ problems.push('Faltan los archivos JS/CSS de la interfaz (.next/static/chunks).');
+ }
+ const prismaPkg = path.join(SERVER_DIR, 'node_modules', '@prisma', 'client', 'package.json');
+ if (!fs.existsSync(prismaPkg)) {
+ problems.push('Falta @prisma/client en node_modules.');
+ }
+ const prismaGenerated = path.join(SERVER_DIR, 'node_modules', '.prisma', 'client', 'index.js');
+ if (!fs.existsSync(prismaGenerated)) {
+ problems.push('Falta el cliente Prisma generado (.prisma/client).');
+ }
+ } catch (e) {
+ problems.push('No se pudo verificar la instalación: ' + (e && e.message ? e.message : e));
+ }
+ return { ok: problems.length === 0, problems };
+}
+
 // ─── Updater ────────────────────────────────────────────────
 const { setupAutoUpdater, checkForUpdates, installUpdate } = require('./updater');
 
@@ -500,6 +531,23 @@ async function startServer() {
   }
 
   scrubPrismaLeftovers();
+
+  const integrity = verifyStandaloneIntegrity();
+  try {
+  fs.appendFileSync(LOG_PATH, `[integrity] ${integrity.ok ? 'OK' : 'PROBLEMAS: ' + integrity.problems.join(' | ')}\n`);
+  } catch (e) {}
+  if (!integrity.ok) {
+  console.error('[integrity] Instalación incompleta:', integrity.problems.join(' | '));
+  dialog.showErrorBox(
+  'Instalación incompleta',
+  'POS System no se puede abrir porque la instalación quedó incompleta:\n\n• ' +
+  integrity.problems.join('\n• ') +
+  '\n\nEsto lo deja una actualización interrumpida. Descarga e instala el instalador completo ' +
+  '(POS-System-Setup) desde la página de descargas; tus datos NO se borran.\n\nRegistro: ' + LOG_PATH
+  );
+  app.quit();
+  return;
+  }
 
   ensureEnv();
 

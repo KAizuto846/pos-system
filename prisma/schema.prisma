@@ -155,9 +155,17 @@ model Product {
   cost            Float    @default(0)
   stock           Int      @default(0)
   minStock        Int      @default(5) @map("min_stock")
-  active          Boolean  @default(true)
-  loyaltyDiscount Boolean  @default(false) @map("loyalty_discount")
-  createdAt       DateTime @default(now()) @map("created_at")
+  active Boolean @default(true)
+  loyaltyDiscount Boolean @default(false) @map("loyalty_discount")
+  // Retiro con motivo (DISENO-MEJORAS-13 §1.2): un producto "retirado" conserva
+  // la fila para no romper tickets e historial. Retirado = active=false y
+  // retiredAt != null. archived solo lo oculta de reportes de catálogo.
+  retiredAt DateTime? @map("retired_at")
+  retiredBy Int? @map("retired_by")
+  retireReason String @default("") @map("retire_reason")
+  retireNote String @default("") @map("retire_note")
+  archived Boolean @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
   departmentId Int?        @map("department_id")
@@ -199,6 +207,7 @@ model Product {
   @@index([name])
   @@index([createdAt])
   @@index([pieceOfProductId])
+  @@index([active, retiredAt])
   @@map("products")
 }
 
@@ -299,9 +308,14 @@ model SaleItem {
  product Product @relation(fields: [productId], references: [id])
  quantity Int
  price Float
- // Costo del producto AL MOMENTO de la venta (congelado): sin esto la
- // ganancia histórica "se mueve" cuando se actualiza el costo actual.
+ // Congelar el costo al momento de la venta: la ganancia histórica
+ // no debe cambiar cuando se actualice Product.cost después.
  unitCost Float @default(0) @map("unit_cost")
+ // Snapshot de identidad (DISENO-MEJORAS-13 §1.5): un ticket reimpreso en
+ // 2028 muestra el nombre y el código tal como se vendieron, aunque el
+ // producto cambie de nombre o se retire.
+ productName String @default("") @map("product_name")
+ productBarcode String @default("") @map("product_barcode")
 
  @@index([saleId, productId])
  @@index([productId, saleId])
@@ -723,4 +737,37 @@ model StockMovement {
   @@index([batchId])
   @@index([refType, refId])
   @@map("stock_movements")
+}
+
+// Bus interno de eventos de dominio (DISENO-MEJORAS-13 §0.2). Se persiste
+// para que un aviso no se pierda si el equipo estaba apagado: el loop de
+// instrumentation.ts reprocesa lo pendiente al arrancar. Local al equipo.
+model DomainEvent {
+  id Int @id @default(autoincrement())
+  name String
+  payload String @default("{}")
+  createdAt DateTime @default(now()) @map("created_at")
+  processedAt DateTime? @map("processed_at")
+  attempts Int @default(0)
+  lastError String @default("") @map("last_error")
+
+  @@index([processedAt])
+  @@index([name, createdAt])
+  @@map("domain_events")
+}
+
+// Regla de notificación: qué evento sale por qué canal (inapp|email|whatsapp)
+// y a quién. La fachada src/lib/notify.ts la consulta; si no hay reglas, el
+// evento solo se registra como inapp (comportamiento por defecto).
+model NotificationRule {
+  id Int @id @default(autoincrement())
+  event String
+  channel String @default("inapp")
+  target String @default("")
+  active Boolean @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([event, channel, target])
+  @@map("notification_rules")
 }
