@@ -41,6 +41,7 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import toast from 'react-hot-toast';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
+import { ProductThumb, ProductImageEditor } from '@/components/ProductImageEditor';
 
 interface Department {
   id: number;
@@ -91,6 +92,8 @@ interface Product {
   soldByBox: boolean;
   unitsPerBox: number | null;
   boxRemainder: number;
+  imagePath?: string | null;
+  imageUpdatedAt?: string | null;
   pieceChildren: Array<{
     id: number;
     name: string;
@@ -192,6 +195,8 @@ export default function ProductsPage() {
  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
  // Stock dudoso (§1.4): ids con señal de descuadre + panel de movimientos.
  const [suspectIds, setSuspectIds] = useState<Set<number>>(new Set());
+ // Versión de la imagen por producto (para refrescar la miniatura tras subir).
+ const [imageVersions, setImageVersions] = useState<Record<number, string | null>>({});
  const [movementsOpen, setMovementsOpen] = useState(false);
  const [movementsProduct, setMovementsProduct] = useState<{ id: number; name: string } | null>(null);
  const [movementsLoading, setMovementsLoading] = useState(false);
@@ -1331,7 +1336,16 @@ export default function ProductsPage() {
                          ) : (
                            products.map((product) => (
                              <TableRow key={product.id} className="group">
-                               <TableCell className="font-medium text-fg">{product.name}</TableCell>
+                               <TableCell className="font-medium text-fg">
+ <div className="flex items-center gap-2">
+ <ProductThumb
+ productId={product.id}
+ version={imageVersions[product.id] ?? product.imageUpdatedAt ?? null}
+ size={32}
+ />
+ <span className="truncate">{product.name}</span>
+ </div>
+ </TableCell>
                                <TableCell className="text-fg-muted font-mono text-xs">{product.barcode || '—'}</TableCell>
                                <TableCell className="text-fg">${product.price.toFixed(2)}</TableCell>
                                <TableCell className="text-danger-400/80 font-mono text-xs">${product.cost.toFixed(2)}</TableCell>
@@ -1498,7 +1512,15 @@ export default function ProductsPage() {
           <form onSubmit={handleEdit}>
             <div className="grid gap-4 py-4">
               {formError && (
-                <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">{formError}</div>
+              <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">{formError}</div>
+              )}
+              {selectedProduct && (
+              <ProductImageEditor
+              productId={selectedProduct.id}
+              name={selectedProduct.name}
+              version={imageVersions[selectedProduct.id] ?? selectedProduct.imageUpdatedAt ?? null}
+              onChanged={(iso) => setImageVersions((prev) => ({ ...prev, [selectedProduct.id]: iso }))}
+              />
               )}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">

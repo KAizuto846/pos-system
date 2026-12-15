@@ -135,6 +135,7 @@ export async function GET(request: Request) {
             supplierId: true,
             loyaltyDiscount: true,
             soldByBox: true,
+            imageUpdatedAt: true,
             unitsPerBox: true,
             boxRemainder: true,
           },

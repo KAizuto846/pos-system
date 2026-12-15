@@ -165,6 +165,11 @@ model Product {
   retireReason String @default("") @map("retire_reason")
   retireNote String @default("") @map("retire_note")
   archived Boolean @default(false)
+  // Imagen del producto (DISENO-MEJORAS-13 §2): el archivo vive en
+  // %POS_USER_DATA%/uploads/products/<id>.webp y se sirve por
+  // /api/products/[id]/image. imageUpdatedAt sirve de versión para la caché.
+  imagePath String? @map("image_path")
+  imageUpdatedAt DateTime? @map("image_updated_at")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
