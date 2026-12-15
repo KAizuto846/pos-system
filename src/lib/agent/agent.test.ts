@@ -52,3 +52,18 @@ describe('canal WhatsApp: lista de permitidos', () => {
     expect(typeof cfg.allowedPhones).toBe('string');
   });
 });
+
+import { formatNotifyText } from "@/lib/notify";
+
+describe('avisos por WhatsApp (§5.4)', () => {
+  it('formatea pedido y corte con cifras en pesos', () => {
+    const t = formatNotifyText('order.created', { orderId: 12, supplier: 'Proveedor Uno', items: 4, total: 1250.5 });
+    expect(t).toContain('Pedido #12');
+    expect(t).toContain('Proveedor Uno');
+    expect(t).toContain('$1,250.50');
+    expect(t).toContain('\n');
+    const c = formatNotifyText('shift.closed', { userName: 'Ana', sales: 7, total: 890, difference: -12.5 });
+    expect(c).toContain('Corte de turno — Ana');
+    expect(c).toContain('-12.50');
+  });
+});

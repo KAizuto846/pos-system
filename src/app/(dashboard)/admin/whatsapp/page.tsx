@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface Cfg { enabled: boolean; mode: 'bot' | 'self-chat'; allowedPhones: string; autoReply: boolean }
+interface RuleRow { id: number; event: string; channel: string; target: string; active: boolean }
 interface Status { connected: boolean; user?: string | null; name?: string | null; lastError?: string | null; hasQr?: boolean; pending?: number; error?: string }
 
 export default function WhatsAppPage() {
@@ -23,6 +24,7 @@ export default function WhatsAppPage() {
   const [testTo, setTestTo] = useState('');
   const [testText, setTestText] = useState('Prueba desde el POS ✅');
   const [busy, setBusy] = useState(false);
+  const [rules, setRules] = useState<Record<string, { active: boolean; target: string }>>({});
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const load = useCallback(async (withQr: boolean) => {
@@ -40,6 +42,17 @@ export default function WhatsAppPage() {
 
   useEffect(() => {
     void load(true);
+    void fetch('/api/notifications/rules', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d?.rules) return;
+        const map: Record<string, { active: boolean; target: string }> = {};
+        for (const r of d.rules as RuleRow[]) {
+          if (r.channel === 'whatsapp') map[r.event] = { active: r.active, target: r.target || '' };
+        }
+        setRules(map);
+      })
+      .catch(() => undefined);
     // El QR de WhatsApp caduca: se refresca cada 20 s mientras no haya sesión.
     timer.current = setInterval(() => void load(true), 20_000);
     return () => { if (timer.current) clearInterval(timer.current); };
@@ -84,6 +97,21 @@ export default function WhatsAppPage() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const saveRule = async (event: string) => {
+    const cur = rules[event] ?? { active: false, target: '' };
+    const res = await fetch('/api/notifications/rules', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event, channel: 'whatsapp', target: cur.target, active: cur.active }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast.error(d.error || 'No se pudo guardar el aviso');
+      return;
+    }
+    toast.success('Aviso guardado');
   };
 
   const unlink = async () => {
@@ -199,6 +227,38 @@ export default function WhatsAppPage() {
           </CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-[17px]">Avisos por WhatsApp</CardTitle>
+          <CardDescription>Si el número destino queda vacío se usan los teléfonos permitidos. El aviso nunca bloquea el pedido ni el corte.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {([['order.created', 'Pedido creado'], ['shift.closed', 'Corte de turno']] as Array<[string, string]>).map(([ev, label]) => {
+            const cur = rules[ev] ?? { active: false, target: '' };
+            return (
+              <div key={ev} className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4"
+                    checked={cur.active}
+                    onChange={(e) => setRules({ ...rules, [ev]: { ...cur, active: e.target.checked } })}
+                  />
+                  {label}
+                </label>
+                <Input
+                  className="max-w-[260px]"
+                  value={cur.target}
+                  onChange={(e) => setRules({ ...rules, [ev]: { ...cur, target: e.target.value } })}
+                  placeholder="Número destino (opcional)"
+                />
+                <Button size="sm" variant="secondary" onClick={() => void saveRule(ev)}>Guardar</Button>
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

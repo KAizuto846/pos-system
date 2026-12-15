@@ -6,6 +6,7 @@ import { logChange } from "@/lib/sync-engine";
 import { getDeviceId } from "@/lib/sync-utils";
 import { logAudit, getClientIp } from "@/lib/audit";
 import { sendOrderEmail } from "@/lib/order-email";
+import { notify } from "@/lib/notify";
 import type { Prisma } from "@prisma/client";
 
 function positiveInt(value: string | null, fallback: number) {
@@ -220,6 +221,16 @@ export async function POST(request: Request) {
     };
     void (async () => {
     const emailResult = await sendOrderEmail(orderEmailData);
+    // Aviso por WhatsApp si hay regla activa (§5.4). No bloquea: si el puente
+    // no está, se reporta skipped en el resultado y el pedido sigue creado.
+    const waItems = orderEmailData.items.reduce((s, i) => s + i.quantity, 0);
+    const notifyResult = await notify("order.created", {
+    orderId: order.newOrder.id,
+    supplier: orderEmailData.supplierName,
+    items: waItems,
+    total: orderEmailData.items.reduce((s, i) => s + (i.costPrice || 0) * i.quantity, 0),
+    emailNote: emailResult.ok ? "Nota de pedido enviada por correo" : undefined,
+    });
     await logAudit({
     userId: parseInt(session.user.id, 10),
     userName: session.user.name,
@@ -230,7 +241,7 @@ export async function POST(request: Request) {
     description: emailResult.ok
     ? `Correo de registro del pedido #${order.newOrder.id} enviado`
     : `No se pudo enviar el correo del pedido #${order.newOrder.id}: ${emailResult.error}`,
-    details: emailResult,
+    details: { ...emailResult, notify: notifyResult.channels },
     ip: getClientIp(request),
     });
     })();

@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getCurrentShiftRange } from "@/lib/shift";
 import { sendShiftSummaryEmail } from "@/lib/shift-summary-send";
+import { notify } from "@/lib/notify";
 import { Prisma } from "@prisma/client";
 
 export async function GET(request: Request) {
@@ -353,7 +354,18 @@ export async function POST(request: Request) {
  }
  }
 
- return Response.json({ ...report, emailResult }, { status: 201 });
+ // Aviso por WhatsApp al cerrar el corte (§5.4): solo si hay regla activa.
+ // Si el puente no está, se reporta skipped y el corte ya quedó guardado.
+ const notifyResult = await notify("shift.closed", {
+ userName: session.user.name || "caja",
+ sales: report.totalSales,
+ total: report.totalAmount,
+ difference: report.cashDelivered != null && report.cashLeft != null
+ ? Math.round((report.cashDelivered - report.cashLeft) * 100) / 100
+ : null,
+ });
+
+ return Response.json({ ...report, emailResult, notifyResult }, { status: 201 });
   } catch (error) {
     console.error("Error creating shift report:", error);
     return Response.json(

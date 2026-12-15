@@ -10,6 +10,20 @@
 //   whatsapp → se conecta en la Fase 3 con el puente Baileys.
 import { prisma } from '@/lib/prisma';
 import { broadcast } from '@/lib/broadcast';
+import { getWhatsAppConfig, parsePhones } from '@/lib/whatsapp/config';
+import { bridgeSend } from '@/lib/whatsapp/bridge';
+
+/** Texto legible del aviso según el evento (§5.4). */
+export function formatNotifyText(event: string, payload: Record<string, unknown>): string {
+ const money = (n: unknown) => '$' + (Number(n) || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+ if (event === 'order.created') {
+ return `🧾 Pedido #${payload.orderId ?? '?'} — ${payload.supplier ?? 'proveedor'}\n${payload.items ?? 0} producto(s) · total ${money(payload.total)}${payload.emailNote ? `\n${payload.emailNote}` : ''}`;
+ }
+ if (event === 'shift.closed') {
+ return `🔒 Corte de turno — ${payload.userName ?? 'caja'}\nVentas: ${payload.sales ?? 0} · total ${money(payload.total)}${payload.difference != null ? ` · diferencia en caja ${money(payload.difference)}` : ''}`;
+ }
+ return `🔔 ${event}\n${JSON.stringify(payload).slice(0, 800)}`;
+}
 
 export type NotifyChannel = 'inapp' | 'email' | 'whatsapp';
 
@@ -68,17 +82,41 @@ export async function notify(
   for (const { channel, target } of resolved) {
     try {
       if (channel === 'inapp') {
-        broadcast('notify', { event, payload, at: new Date().toISOString() });
-        results.push({ channel, status: 'sent' });
-        continue;
+      broadcast('notify', { event, payload, at: new Date().toISOString() });
+      results.push({ channel, status: 'sent' });
+      continue;
       }
-      // email / whatsapp: fuera de la Fase 0. Se reporta skipped con motivo
-      // explícito para que la UI pueda mostrarlo ("falta configurar SMTP").
-      results.push({
-        channel,
-        status: 'skipped',
-        reason: channel === 'email' ? 'Canal de correo pendiente de configurar' : 'Puente de WhatsApp no disponible',
-      });
+      if (channel === 'whatsapp') {
+      // §5.4: se envía por el puente si hay destinatario (regla o allowlist).
+      // Nunca bloquea: si el puente no está, queda 'skipped' con el motivo.
+      const cfg = await getWhatsAppConfig();
+      if (!cfg.enabled) {
+      results.push({ channel, status: 'skipped', reason: 'Canal WhatsApp desactivado' });
+      continue;
+      }
+      const phones = target ? parsePhones(target) : parsePhones(cfg.allowedPhones);
+      if (phones.length === 0) {
+      results.push({ channel, status: 'skipped', reason: 'Sin destinatario de WhatsApp' });
+      continue;
+      }
+      const text = formatNotifyText(event, payload);
+      let sent = 0;
+      let lastError = '';
+      for (const phone of phones) {
+      const r = await bridgeSend(phone, text);
+      if (r.ok) sent++;
+      else lastError = r.error || 'puente no disponible';
+      }
+      results.push(
+      sent > 0
+      ? { channel, status: 'sent', ...(lastError ? { reason: `Enviado a ${sent}/${phones.length}; ${lastError}` } : {}) }
+      : { channel, status: 'skipped', reason: lastError || 'Puente de WhatsApp no disponible' }
+      );
+      continue;
+      }
+      // email: se reutiliza el envío de cada flujo (sendOrderEmail / sendShiftReportEmail);
+      // aquí solo se reporta que no hay un remitente genérico configurado.
+      results.push({ channel, status: 'skipped', reason: 'Canal de correo lo envía el flujo que originó el evento' });
       void target;
     } catch (e) {
       results.push({ channel, status: 'failed', reason: e instanceof Error ? e.message : 'Error al notificar' });
