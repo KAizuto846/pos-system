@@ -161,6 +161,22 @@ export default function ProductsPage() {
   const [filterMinStockMin, setFilterMinStockMin] = useState('');
   const [filterMinStockMax, setFilterMinStockMax] = useState('');
  const [lowStockOnly, setLowStockOnly] = useState(false);
+  // Chips de vista (§11): aplican filtros y los reflejan en ?vista= para que
+  // el enlace se pueda compartir/recargar.
+  const applyQuick = (k: 'all' | 'active' | 'inactive' | 'low' | 'out') => {
+    setLowStockOnly(k === 'low');
+    setFilterActive(k === 'all' ? 'all' : k === 'inactive' ? 'false' : 'true');
+    setFilterStockMin(k === 'out' ? '0' : '');
+    setFilterStockMax(k === 'out' ? '0' : '');
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.set('vista', k);
+      window.history.replaceState(null, '', u.toString());
+    } catch {
+      // sin URL disponible: solo queda el estado local
+    }
+  };
+
  const [counts, setCounts] = useState<{ total: number; active: number; inactive: number; lowStock: number; outOfStock: number } | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -329,7 +345,13 @@ export default function ProductsPage() {
   };
 
   useEffect(() => {
-  fetchDepartments();
+  try {
+  const v = new URL(window.location.href).searchParams.get('vista');
+  if (v && ['all', 'active', 'inactive', 'low', 'out'].includes(v)) applyQuick(v as 'all' | 'active' | 'inactive' | 'low' | 'out');
+ } catch {
+  // sin URL disponible
+ }
+ fetchDepartments();
   fetchSuppliers();
   fetchBoxes();
   fetch('/api/products/counts')
@@ -1123,12 +1145,7 @@ export default function ProductsPage() {
     type="button"
     size="sm"
     variant={on ? 'default' : 'secondary'}
-    onClick={() => {
-     setLowStockOnly(k === 'low');
-     setFilterActive(k === 'all' ? 'all' : k === 'inactive' ? 'false' : 'true');
-     setFilterStockMin(k === 'out' ? '0' : '');
-     setFilterStockMax(k === 'out' ? '0' : '');
-    }}
+    onClick={() => applyQuick(k)}
    >
     {label}{typeof n === 'number' ? ` (${n})` : ''}
    </Button>

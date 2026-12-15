@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — Inventario: el chip de vista queda en la URL (`?vista=`) (idea 11, en main; sin release)
+**Qué**: en `/products`, los chips llaman a `applyQuick(k)`, que aplica los filtros y escribe `?vista=all|active|inactive|low|out` con `history.replaceState`; al montar la página se lee ese parámetro y se aplican los mismos filtros, así que recargar o compartir el enlace conserva la vista.
+**Pendiente del doc**: panel lateral por producto con pestañas, selección múltiple en la tabla y columna de rotación.
+**Verificado**: `tsc` limpio, build; suite completa `222 passed` (222).
+
 ### 2026-12-15 — Inventario: chips de filtro con contador (idea 11, en main; sin release)
 **Qué**: `GET /api/products/counts` devuelve `total`, `active`, `inactive`, `lowStock` (activos con `stock <= minStock`) y `outOfStock` (activos con `stock <= 0`). En `/products` hay una fila de chips Todos / Activos / Inactivos / Stock bajo / Sin stock con su contador, que ajustan los filtros existentes (`active`, `lowStock`, `stockMin=stockMax=0`) y recargan la lista.
 **Pendiente del doc**: escribir el filtro en la URL (hoy solo estado local), panel lateral por producto con pestañas, selección múltiple y columna de rotación.
