@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface Cfg { enabled: boolean; mode: 'bot' | 'self-chat'; allowedPhones: string; autoReply: boolean }
+interface UserRow { id: number; name: string; username: string; role: string; whatsappPhone: string | null }
 interface RuleRow { id: number; event: string; channel: string; target: string; active: boolean }
 interface Status { connected: boolean; user?: string | null; name?: string | null; lastError?: string | null; hasQr?: boolean; pending?: number; error?: string }
 
@@ -25,6 +26,7 @@ export default function WhatsAppPage() {
   const [testText, setTestText] = useState('Prueba desde el POS ✅');
   const [busy, setBusy] = useState(false);
   const [rules, setRules] = useState<Record<string, { active: boolean; target: string }>>({});
+  const [users, setUsers] = useState<UserRow[]>([]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const load = useCallback(async (withQr: boolean) => {
@@ -35,6 +37,7 @@ export default function WhatsAppPage() {
       setCfg(d.config);
       setStatus(d.status);
       if (d.qr) setQrPng(d.qr.png || null);
+      if (Array.isArray(d.users)) setUsers(d.users as UserRow[]);
     } catch {
       /* silencioso: se reintenta */
     }
@@ -112,6 +115,21 @@ export default function WhatsAppPage() {
       return;
     }
     toast.success('Aviso guardado');
+  };
+
+  const bindUser = async (u: UserRow, phone: string) => {
+    const res = await fetch('/api/whatsapp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'bind', userId: u.id, phone }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast.error(d.error || 'No se pudo vincular');
+      return;
+    }
+    setUsers(d.users || []);
+    toast.success('Número vinculado');
   };
 
   const unlink = async () => {
@@ -257,6 +275,29 @@ export default function WhatsAppPage() {
               </div>
             );
           })}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-[17px]">Vincular números a usuarios</CardTitle>
+          <CardDescription>El número vinculado define con qué rol responde el agente (un cajero solo ve sus ventas; un administrador, todo).</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {users.map((u) => (
+            <div key={u.id} className="flex flex-wrap items-center gap-3">
+              <span className="min-w-[180px] text-[13px] text-fg">{u.name || u.username} <span className="text-fg-subtle">({u.role})</span></span>
+              <Input
+                className="max-w-[220px]"
+                defaultValue={u.whatsappPhone || ''}
+                placeholder="52155..."
+                onBlur={(e) => {
+                  const v = e.target.value.replace(/[^\d]/g, '');
+                  if (v && v !== (u.whatsappPhone || '')) void bindUser(u, v);
+                }}
+              />
+            </div>
+          ))}
         </CardContent>
       </Card>
 

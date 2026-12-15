@@ -67,3 +67,35 @@ describe('avisos por WhatsApp (§5.4)', () => {
     expect(c).toContain('-12.50');
   });
 });
+
+import { isAllowedPhone, parseCommand, RateLimiter } from "@/lib/whatsapp/inbound";
+
+describe('entrantes de WhatsApp: allowlist, comandos y límite', () => {
+  it('allowlist acepta el número exacto o con lada de país', () => {
+    expect(isAllowedPhone('5215512345678', '5215512345678')).toBe(true);
+    expect(isAllowedPhone('5512345678', '5215512345678')).toBe(true);
+    expect(isAllowedPhone('5219999999999', '5215512345678')).toBe(false);
+    expect(isAllowedPhone('', '5215512345678')).toBe(false);
+  });
+
+  it('comandos sin IA', () => {
+    expect(parseCommand('/ayuda')).toEqual({ cmd: 'ayuda' });
+    expect(parseCommand('/p 7501234567890')).toEqual({ cmd: 'producto', arg: '7501234567890' });
+    expect(parseCommand('/PRODUCTO jabon')).toEqual({ cmd: 'producto', arg: 'jabon' });
+    expect(parseCommand('/stock')).toEqual({ cmd: 'stock' });
+    expect(parseCommand('/reporte semana')).toEqual({ cmd: 'reporte', range: 'semana' });
+    expect(parseCommand('/reporte')).toEqual({ cmd: 'reporte', range: 'hoy' });
+    expect(parseCommand('¿cuánto vendí hoy?')).toBeNull();
+  });
+
+  it('rate limit: 20 por hora por número y 300 por día global', () => {
+    const rl = new RateLimiter(20, 300);
+    const t0 = new Date(2026, 11, 15, 10, 0).getTime();
+    for (let i = 0; i < 20; i++) expect(rl.check('521', t0 + i).ok).toBe(true);
+    expect(rl.check('521', t0 + 30).ok).toBe(false);
+    expect(rl.check('521', t0 + 3600_001).ok).toBe(true);
+    const rl2 = new RateLimiter(100, 300);
+    for (let i = 0; i < 300; i++) rl2.check('num' + i, t0 + i);
+    expect(rl2.check('nuevo', t0 + 500).reason).toBe('rate-limit-dia');
+  });
+});

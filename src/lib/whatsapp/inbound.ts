@@ -1,0 +1,238 @@
+// Mensajes entrantes de WhatsApp (§5.3): allowlist, comandos sin IA, rate
+// limit y (si está activo) respuesta con el agente. Nunca lanza hacia el
+// llamador: un fallo aquí no debe tumbar el POS.
+import { createHash } from "node:crypto";
+import { prisma } from "@/lib/db";
+import { bridgeIncoming, bridgeSend } from "@/lib/whatsapp/bridge";
+import { getWhatsAppConfig, parsePhones } from "@/lib/whatsapp/config";
+import { getAiConfig } from "@/lib/agent/config";
+import { runAgent } from "@/lib/agent/loop";
+import { normalizeRole, type ToolContext } from "@/lib/agent/permissions";
+
+const CURSOR_KEY = "whatsapp.cursor";
+
+// ---- Utilidades puras (con pruebas) ----------------------------------------
+
+export function isAllowedPhone(phone: string, allowedCsv: string): boolean {
+  const clean = phone.replace(/[^\d]/g, "");
+  if (!clean) return false;
+  const list = parsePhones(allowedCsv);
+  return list.some((p) => p === clean || p.endsWith(clean) || clean.endsWith(p));
+}
+
+export type WaCommand =
+  | { cmd: "ayuda" }
+  | { cmd: "producto"; arg: string }
+  | { cmd: "stock" }
+  | { cmd: "reporte"; range: string };
+
+/** Comandos rápidos que NO pasan por el modelo (§5.3). */
+export function parseCommand(text: string): WaCommand | null {
+  const t = text.trim();
+  if (!t.startsWith("/")) return null;
+  const [head, ...rest] = t.toLowerCase().split(/\s+/);
+  const arg = rest.join(" ").trim();
+  if (head === "/ayuda" || head === "/help") return { cmd: "ayuda" };
+  if (head === "/stock") return { cmd: "stock" };
+  if (head === "/p" || head === "/producto") return { cmd: "producto", arg };
+  if (head === "/reporte" || head === "/report") {
+    const range = ["hoy", "ayer", "semana", "mes"].includes(arg) ? arg : "hoy";
+    return { cmd: "reporte", range };
+  }
+  return null;
+}
+
+/** Límite por número (20/h) y global (300/día). Ventana deslizante. */
+export class RateLimiter {
+  private perPhone = new Map<string, number[]>();
+  private global: number[] = [];
+  constructor(private perHour = 20, private perDay = 300) {}
+
+  check(phone: string, now = Date.now()): { ok: boolean; reason?: string } {
+    const hourAgo = now - 3600_000;
+    const dayAgo = now - 86_400_000;
+    const recent = (this.perPhone.get(phone) ?? []).filter((t) => t > hourAgo);
+    this.perPhone.set(phone, recent);
+    this.global = this.global.filter((t) => t > dayAgo);
+    if (recent.length >= this.perHour) return { ok: false, reason: "rate-limit-hora" };
+    if (this.global.length >= this.perDay) return { ok: false, reason: "rate-limit-dia" };
+    recent.push(now);
+    this.global.push(now);
+    return { ok: true };
+  }
+}
+
+const g = globalThis as unknown as { __posWaInbound?: { limiter: RateLimiter; running: boolean; cursor: number; started: boolean } };
+function state() {
+  if (!g.__posWaInbound) g.__posWaInbound = { limiter: new RateLimiter(), running: false, cursor: -1, started: false };
+  return g.__posWaInbound;
+}
+
+function phoneHash(phone: string): string {
+  return createHash("sha256").update(phone).digest("hex").slice(0, 16);
+}
+
+// ---- Comandos --------------------------------------------------------------
+
+async function runCommand(cmd: WaCommand, ctx: ToolContext): Promise<string> {
+  if (cmd.cmd === "ayuda") {
+    return [
+      "Comandos rápidos:",
+      "/producto CODIGO — busca un producto por código de barras",
+      "/stock — productos bajo mínimo",
+      "/reporte hoy|ayer|semana|mes — ventas del periodo",
+      "Cualquier otra pregunta la contesto con datos del POS.",
+    ].join("\n");
+  }
+  if (cmd.cmd === "producto") {
+    if (!cmd.arg) return "Uso: /producto 7501234567890";
+    const p = await prisma.product.findFirst({
+      where: { OR: [{ barcode: cmd.arg }, { name: { contains: cmd.arg } }] },
+      select: { name: true, barcode: true, price: true, stock: true, minStock: true, active: true },
+    });
+    if (!p) return `No encontré «${cmd.arg}».`;
+    return `${p.name}\nCódigo: ${p.barcode}\nPrecio: $${p.price.toFixed(2)}\nStock: ${p.stock} (mínimo ${p.minStock})${p.active ? "" : "\n⚠️ Retirado"}`;
+  }
+  if (cmd.cmd === "stock") {
+    const low = await prisma.product.findMany({
+      where: { active: true, stock: { lte: prisma.product.fields.minStock } },
+      select: { name: true, stock: true, minStock: true },
+      orderBy: { stock: "asc" },
+      take: 8,
+    });
+    if (low.length === 0) return "Nada está bajo mínimo.";
+    return `Bajo mínimo (${low.length}):\n` + low.map((p) => `• ${p.name}: ${p.stock}/${p.minStock}`).join("\n");
+  }
+  // reporte
+  const { resolveRange } = await import("@/lib/agent/tools");
+  const { from, to } = resolveRange(cmd.range, undefined);
+  const scope = ctx.role === "ADMIN" ? {} : { userId: ctx.userId };
+  const [agg, count] = await Promise.all([
+    prisma.sale.aggregate({ where: { ...scope, createdAt: { gte: from, lte: to } }, _sum: { total: true } }),
+    prisma.sale.count({ where: { ...scope, createdAt: { gte: from, lte: to } } }),
+  ]);
+  const total = agg._sum.total ?? 0;
+  return `Ventas ${cmd.range}${ctx.role === "ADMIN" ? "" : " (tuyas)"}: $${total.toFixed(2)} en ${count} ticket(s).`;
+}
+
+// ---- Procesar un mensaje ---------------------------------------------------
+
+export interface IncomingResult {
+  reply: string | null;
+  reason?: string;
+}
+
+export async function handleIncoming(raw: { from: string; text: string; pushName?: string }): Promise<IncomingResult> {
+  try {
+    const cfg = await getWhatsAppConfig();
+    if (!cfg.enabled) return { reply: null, reason: "canal-desactivado" };
+
+    const from = raw.from.replace(/[^\d]/g, "");
+    if (!isAllowedPhone(from, cfg.allowedPhones)) return { reply: null, reason: "no-permitido" };
+
+    const rl = state().limiter.check(from);
+    if (!rl.ok) return { reply: null, reason: rl.reason };
+
+    const user = await prisma.user.findUnique({ where: { whatsappPhone: from }, select: { id: true, name: true, role: true, active: true } });
+    const ctx: ToolContext = user
+      ? { userId: user.id, userName: user.name || "usuario", role: normalizeRole(user.role) }
+      : { userId: 0, userName: raw.pushName || "contacto", role: "CASHIER" };
+
+    const cmd = parseCommand(raw.text);
+    if (cmd) {
+      const reply = await runCommand(cmd, ctx);
+      return { reply };
+    }
+
+    if (!cfg.autoReply) return { reply: null, reason: "autoReply-desactivado" };
+    if (!user) {
+      return { reply: "Este número no está vinculado a un usuario del POS. Pide al administrador que lo registre en Administración → WhatsApp." };
+    }
+
+    const ai = await getAiConfig();
+    if (!ai.enabled || !ai.baseUrl || !ai.apiKey || !ai.model) {
+      return { reply: "El agente de IA no está configurado todavía." };
+    }
+
+    // Conversación por número (se guarda el hash del número, no el número).
+    const hash = phoneHash(from);
+    let conv = await prisma.agentConversation.findFirst({ where: { channel: "whatsapp", phoneHash: hash }, orderBy: { updatedAt: "desc" } });
+    if (!conv) {
+      conv = await prisma.agentConversation.create({ data: { userId: ctx.userId, channel: "whatsapp", phoneHash: hash, title: raw.text.slice(0, 80) } });
+    }
+    const prev = await prisma.agentMessage.findMany({
+      where: { conversationId: conv.id, role: { in: ["user", "assistant"] } },
+      orderBy: { createdAt: "desc" },
+      take: 6,
+      select: { role: true, content: true },
+    });
+    const history = prev.reverse() as Array<{ role: "user" | "assistant"; content: string }>;
+
+    const result = await runAgent({ cfg: ai, ctx, businessName: process.env.BUSINESS_NAME || "mi negocio", history, message: raw.text });
+
+    await prisma.agentMessage.create({ data: { conversationId: conv.id, role: "user", content: raw.text } });
+    for (const t of result.trace) {
+      await prisma.agentMessage.create({ data: { conversationId: conv.id, role: "tool", toolName: t.name, toolArgs: t.args, toolResultSummary: t.resultSummary } });
+    }
+    await prisma.agentMessage.create({ data: { conversationId: conv.id, role: "assistant", content: result.reply, tokens: result.tokens } });
+    await prisma.agentConversation.update({ where: { id: conv.id }, data: { updatedAt: new Date() } });
+
+    return { reply: result.reply.slice(0, 3500) };
+  } catch (e) {
+    console.error("[whatsapp] error procesando entrante:", e instanceof Error ? e.message : e);
+    return { reply: null, reason: "error" };
+  }
+}
+
+// ---- Bucle de entrada ------------------------------------------------------
+
+async function readCursor(): Promise<number> {
+  const s = state();
+  if (s.cursor >= 0) return s.cursor;
+  const row = await prisma.appSetting.findUnique({ where: { key: CURSOR_KEY } });
+  s.cursor = Number(row?.value || 0) || 0;
+  return s.cursor;
+}
+
+async function writeCursor(v: number): Promise<void> {
+  state().cursor = v;
+  await prisma.appSetting.upsert({ where: { key: CURSOR_KEY }, update: { value: String(v) }, create: { key: CURSOR_KEY, value: String(v) } });
+}
+
+/** Revisa los entrantes una vez (lo llama el bucle y también /api/whatsapp). */
+export async function pollIncomingOnce(): Promise<{ processed: number }> {
+  const cfg = await getWhatsAppConfig();
+  if (!cfg.enabled) return { processed: 0 };
+  const since = await readCursor();
+  const { messages, cursor } = await bridgeIncoming(since);
+  let processed = 0;
+  for (const m of messages) {
+    const res = await handleIncoming({ from: m.from, text: m.text, pushName: m.pushName });
+    if (res.reply) {
+      await bridgeSend(m.from, res.reply);
+    }
+    processed++;
+  }
+  if (cursor > since) await writeCursor(cursor);
+  return { processed };
+}
+
+export function startWhatsAppInboundLoop(): void {
+  const s = state();
+  if (s.started) return;
+  s.started = true;
+  const tick = async () => {
+    if (s.running) return;
+    s.running = true;
+    try {
+      await pollIncomingOnce();
+    } catch {
+      /* silencioso: se reintenta en el siguiente ciclo */
+    } finally {
+      s.running = false;
+    }
+  };
+  setTimeout(() => void tick(), 8000);
+  setInterval(() => void tick(), 6000);
+  console.log("[whatsapp] loop de entrantes iniciado (cada 6 s)");
+}
