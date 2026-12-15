@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getCurrentShiftRange } from "@/lib/shift";
+import { sendShiftSummaryEmail } from "@/lib/shift-summary-send";
 import { Prisma } from "@prisma/client";
 
 export async function GET(request: Request) {
@@ -340,7 +341,19 @@ export async function POST(request: Request) {
       }
     }
 
-    return Response.json(report, { status: 201 });
+    // Correo del resumen del corte (§6): si el cliente lo pidió en el cierre, se
+ // manda aquí mismo y el resultado viaja en la respuesta (no bloquea el corte
+ // si falla: el reporte ya quedó guardado).
+ let emailResult: { ok: boolean; error?: string; channels?: string; alreadySent?: boolean } | null = null;
+ if (body.sendEmail === true) {
+ try {
+ emailResult = await sendShiftSummaryEmail(report.id);
+ } catch (e) {
+ emailResult = { ok: false, error: e instanceof Error ? e.message : "Error al enviar el correo" };
+ }
+ }
+
+ return Response.json({ ...report, emailResult }, { status: 201 });
   } catch (error) {
     console.error("Error creating shift report:", error);
     return Response.json(

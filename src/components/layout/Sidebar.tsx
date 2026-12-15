@@ -139,6 +139,8 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [cashDeliveredInput, setCashDeliveredInput] = useState('');
   const [cashLeftInput, setCashLeftInput] = useState('');
+  // Resumen del corte por correo (§6): casilla del cierre, encendida por defecto.
+  const [sendSummaryEmail, setSendSummaryEmail] = useState(true);
   const [shiftResult, setShiftResult] = useState<ShiftResult | null>(null);
   const [shiftPreview, setShiftPreview] = useState<ShiftResult | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
@@ -471,6 +473,15 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                     <p className="text-[10px] text-fg-subtle">
                     El dinero que entregas + el que dejas en caja se comparan con lo que debería haber según tus ventas en efectivo.
                     </p>
+                    <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+                    <input
+                    type="checkbox"
+                    className="h-4 w-4"
+                    checked={sendSummaryEmail}
+                    onChange={(e) => setSendSummaryEmail(e.target.checked)}
+                    />
+                    Enviar el resumen del corte por correo (si falta configurar SMTP, solo se avisa)
+                    </label>
                     </>
                     )}
                     </div>
@@ -519,7 +530,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                   const res = await fetch('/api/shift-reports', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ ...buildShiftPayload(), cashDelivered: d, cashLeft: l }),
+                  body: JSON.stringify({ ...buildShiftPayload(), cashDelivered: d, cashLeft: l, sendEmail: sendSummaryEmail }),
                   });
 
                   if (!res.ok) {
@@ -528,8 +539,12 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                   return;
                   }
 
-                  const report: ShiftResult = await res.json();
+                  const report: ShiftResult & { emailResult?: { ok: boolean; error?: string } } = await res.json();
                   setShiftResult(report);
+                  if (sendSummaryEmail) {
+                  if (report.emailResult?.ok) toast.success('Resumen del corte enviado por correo');
+                  else if (report.emailResult) toast.error(report.emailResult.error || 'No se pudo enviar el resumen por correo');
+                  }
                   } catch (error) {
                   alert('Error de conexión al cerrar turno');
                   console.error('Error closing shift:', error);

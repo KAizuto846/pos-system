@@ -471,9 +471,13 @@ model ShiftReport {
   cashDelivered Float? @map("cash_delivered")
   cashLeft Float? @map("cash_left")
   byPaymentMethod String @default("{}") @map("by_payment_method")
-  details         String   @default("{}")
-  notes           String   @default("")
-  createdAt       DateTime @default(now()) @map("created_at")
+  details String @default("{}")
+  notes String @default("")
+  // Canales a los que ya se envió el resumen del corte (§6): "email" (y
+  // "whatsapp" cuando exista el puente). Evita reenvíos duplicados.
+  sentChannels String @default("") @map("sent_channels")
+  sentAt DateTime? @map("sent_at")
+  createdAt DateTime @default(now()) @map("created_at")
 
   @@unique([userId, startDate])
   @@index([userId])
