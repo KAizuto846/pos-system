@@ -23,6 +23,7 @@ interface RuleRow {
   scopeIds: string;
   conditions: string;
   autoApply: boolean;
+ cashierAllowed: boolean;
   couponCode: string | null;
   maxDiscountAmount: number | null;
   priority: number;
@@ -54,7 +55,7 @@ export default function DescuentosPage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ name: '', kind: 'percent', value: '10', scope: 'all', scopeIds: '', couponCode: '', priority: '0', autoApply: true, stackable: true });
+  const [form, setForm] = useState({ name: '', kind: 'percent', value: '10', scope: 'all', scopeIds: '', couponCode: '', priority: '0', autoApply: true, cashierAllowed: true, stackable: true });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -114,13 +115,14 @@ export default function DescuentosPage() {
           couponCode: form.couponCode || null,
           priority: Number(form.priority) || 0,
           autoApply: form.autoApply,
+ cashierAllowed: form.cashierAllowed,
           stackable: form.stackable,
         }),
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || 'No se pudo crear la regla');
       toast.success('Regla creada');
-      setForm({ name: '', kind: 'percent', value: '10', scope: 'all', scopeIds: '', couponCode: '', priority: '0', autoApply: true, stackable: true });
+      setForm({ name: '', kind: 'percent', value: '10', scope: 'all', scopeIds: '', couponCode: '', priority: '0', autoApply: true, cashierAllowed: true, stackable: true });
       setShowForm(false);
       void load();
     } catch (e) {
@@ -168,6 +170,7 @@ export default function DescuentosPage() {
             <div className="space-y-1"><Label>Prioridad</Label><Input type="number" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} /></div>
             <div className="flex items-end gap-4 sm:col-span-2">
               <label className="flex items-center gap-2 text-[13px] text-fg-muted"><input type="checkbox" className="h-4 w-4" checked={form.autoApply} onChange={(e) => setForm({ ...form, autoApply: e.target.checked })} />Se aplica sola</label>
+<label className="flex items-center gap-2 text-[13px] text-fg-muted"><input type="checkbox" className="h-4 w-4" checked={form.cashierAllowed} onChange={(e) => setForm({ ...form, cashierAllowed: e.target.checked })} />Cajeros pueden aplicarla</label>
               <label className="flex items-center gap-2 text-[13px] text-fg-muted"><input type="checkbox" className="h-4 w-4" checked={form.stackable} onChange={(e) => setForm({ ...form, stackable: e.target.checked })} />Acumulable</label>
             </div>
             <div className="flex items-end sm:col-span-3">
@@ -194,7 +197,7 @@ export default function DescuentosPage() {
                   </div>
                   <p className="text-[13px] text-fg-muted">
                     {KIND_LABEL[r.kind] ?? r.kind} · {r.value} · {SCOPE_LABEL[r.scope] ?? r.scope} · prioridad {r.priority}
-                    {r.autoApply ? ' · automática' : ' · manual'} · {r.stackable ? 'acumulable' : 'no acumulable'}
+                    {r.autoApply ? ' · automática' : ' · manual'}{r.cashierAllowed === false ? ' · solo admin' : ''} · {r.stackable ? 'acumulable' : 'no acumulable'}
                     {r.maxDiscountAmount != null ? ` · tope ${money(r.maxDiscountAmount)}` : ''}
                   </p>
                   <p className="text-[12px] text-fg-subtle">Este mes: {r.monthUses} veces · {money(r.monthAmount)}</p>

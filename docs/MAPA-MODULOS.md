@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — Descuentos: casilla `cashierAllowed` y previo con rol (idea 9, en main; sin release)
+**Qué**: en `/descuentos`, el alta de regla gana la casilla «Cajeros pueden aplicarla» (viaja como `cashierAllowed`) y la lista marca «· solo admin» cuando está desmarcada. `POST /api/pricing/preview` pasa el rol de la sesión al motor, así que el previo del POS ya coincide con lo que se cobra (antes un cajero veía el descuento de una regla que el cobro le iba a omitir).
+**Pendiente del doc**: `requireAdminPin` real, simulador con margen y generador de códigos en la UI.
+**Verificado**: `tsc` limpio, build; E2E: preview como ADMIN `subtotal 200, descuento 40, total 160, reglas ['20% solo admin']`; como CAJERA `descuento 0, total 200, reglas []`; las cuatro ventas de la prueba anterior siguen igual.
+
 ### 2026-12-15 — Descuentos por rol: `cashierAllowed` y tope de descuento manual (idea 9, en main; sin release)
 **Qué**: `DiscountRule.cashierAllowed` (migración `20261215233000_discount_cashier`; la columna debe ir en camelCase porque este modelo no usa `@map` y si no Prisma pide redefinir la tabla). `PricingContext.role`: un CASHIER no recibe reglas con `cashierAllowed=false`. `POST /api/sales` pasa el rol y aplica el tope global `pos.maxManualDiscountPercent` (AppSetting, 15 % por defecto) al descuento manual que no viene del motor: si un no-ADMIN manda un `discountTotal` mayor, responde 400 «descuento manual de $X supera el tope de 15 % ($Y) para tu rol; pide autorización a un administrador». La API de descuentos acepta y guarda `cashierAllowed` al crear y editar.
 **Pendiente del doc**: `requireAdminPin` real (hoy se rechaza, no se pide PIN), casilla en la UI de `/descuentos`, y pasar el rol a `/api/pricing/preview` para que el previo coincida con el cobro.

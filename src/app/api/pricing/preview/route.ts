@@ -49,7 +49,8 @@ export async function POST(request: Request) {
       paymentMethodName: typeof body.paymentMethodName === "string" ? body.paymentMethodName : null,
       couponCode: typeof body.couponCode === "string" && body.couponCode.trim() ? body.couponCode.trim().toUpperCase() : null,
       firstPurchase: body.firstPurchase === true,
-    });
+      role: session.user.role === "ADMIN" ? "ADMIN" : session.user.role === "CASHIER" ? "CASHIER" : "HELPER",
+      });
 
     // Explicación legible por regla aplicada (para «Ahorras $X» del checkout).
     const explanation = result.discounts.map((d) => ({
