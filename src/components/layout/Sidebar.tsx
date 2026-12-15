@@ -27,7 +27,7 @@ import {
  CheckCircle2,
  Loader2,
  ShieldCheck,
- CalendarDays, Award, TrendingUp, Tag, Workflow, Bot, MessageCircle } from 'lucide-react';
+ CalendarDays, Award, TrendingUp, Tag, Workflow, Bot, MessageCircle, Megaphone } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
 import toast from 'react-hot-toast';
 import { cn, formatCurrency } from '@/lib/utils';
@@ -121,6 +121,7 @@ const adminLinks = [
  { href: '/rentabilidad', label: 'Rentabilidad', icon: TrendingUp },
  { href: '/descuentos', label: 'Descuentos', icon: Tag },
  { href: '/automatizaciones', label: 'Automatizaciones', icon: Workflow },
+ { href: '/mensajes', label: 'Mensajes y anuncios', icon: Megaphone },
 ];
 
 const extraLinks = [

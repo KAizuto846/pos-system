@@ -249,6 +249,12 @@ model Customer {
   tierOverride String? @map("tier_override")
   tierSince DateTime? @map("tier_since")
   active Boolean @default(true)
+  // Consentimiento de marketing (§7.2): sin opt-in no se manda promoción.
+  marketingOptIn Boolean @default(false) @map("marketing_opt_in")
+  marketingOptInAt DateTime? @map("marketing_opt_in_at")
+  marketingOptInSource String @default("") @map("marketing_opt_in_source")
+  marketingOptOutAt DateTime? @map("marketing_opt_out_at")
+  whatsappVerifiedAt DateTime? @map("whatsapp_verified_at")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -282,6 +288,8 @@ model Sale {
  id Int @id @default(autoincrement())
  total Float
  discountTotal Float @default(0) @map("discount_total")
+ // Atribución de ingresos a una campaña (§8.2).
+ campaignId Int? @map("campaign_id")
  // Cupón capturado en el checkout (§9.2), si hubo.
  couponCode String? @map("coupon_code")
  // Desglose de reglas aplicadas (SaleDiscount). Ventas viejas sin filas se
@@ -593,8 +601,10 @@ model DeliveryNotice {
   customerId  Int           @map("customer_id")
   customer    Customer      @relation(fields: [customerId], references: [id])
   items       String        @default("[]") // JSON: [{ name, quantity }]
-  status      String        @default("pending") // pending | confirmed
-  confirmedBy Int?          @map("confirmed_by")
+  status String @default("pending") // pending | confirmed
+  channel String @default("") // whatsapp | (vacío = sin envío)
+  sentAt DateTime? @map("sent_at")
+  confirmedBy Int? @map("confirmed_by")
   confirmedAt DateTime?     @map("confirmed_at")
   createdAt   DateTime      @default(now()) @map("created_at")
 
@@ -981,4 +991,89 @@ model AgentMessage {
 
   @@index([conversationId, createdAt])
   @@map("agent_messages")
+}
+
+// Plantilla de mensaje (§8.2): texto con variables {{nombre}}, {{producto}}, {{precio}}.
+model MessageTemplate {
+  id Int @id @default(autoincrement())
+  name String
+  // promo | aviso_llegada | bienvenida | cobranza | intercambio
+  kind String @default("promo")
+  body String
+  active Boolean @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("message_templates")
+}
+
+// Campaña / anuncio (§8.2). No envía nada por sí sola: la ejecuta la ventana
+// de mensajes respetando consentimiento y límites.
+model Campaign {
+  id Int @id @default(autoincrement())
+  name String
+  // liquidar_stock | atraer_inactivos | dar_a_conocer | aclarar_vencimiento
+  goal String @default("dar_a_conocer")
+  // draft | scheduled | running | paused | done | cancelled
+  status String @default("draft")
+  // whatsapp | email | ambos
+  channel String @default("whatsapp")
+  segment String @default("{}")
+  templateId Int? @map("template_id")
+  body String @default("")
+  mediaPath String @default("") @map("media_path")
+  sendFrom String @default("09:00") @map("send_from")
+  sendTo String @default("20:00") @map("send_to")
+  dailyCap Int @default(50) @map("daily_cap")
+  scheduledAt DateTime? @map("scheduled_at")
+  startedAt DateTime? @map("started_at")
+  finishedAt DateTime? @map("finished_at")
+  stats String @default("{}")
+  createdById Int? @map("created_by_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  recipients CampaignRecipient[]
+
+  @@index([status])
+  @@map("campaigns")
+}
+
+// Destinatario de una campaña con su estado de envío (§8.2).
+model CampaignRecipient {
+  id Int @id @default(autoincrement())
+  campaignId Int @map("campaign_id")
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  customerId Int @map("customer_id")
+  // pending | sent | failed | opted_out
+  status String @default("pending")
+  messageId Int? @map("message_id")
+  sentAt DateTime? @map("sent_at")
+  error String @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([campaignId, customerId])
+  @@index([status])
+  @@map("campaign_recipients")
+}
+
+// Bitácora de mensajes enviados/recibidos (§8.2): retención 1 año.
+model MessageLog {
+  id Int @id @default(autoincrement())
+  // whatsapp | email
+  channel String
+  // out | in
+  direction String @default("out")
+  phoneMasked String @default("") @map("phone_masked")
+  text String @default("")
+  templateId Int? @map("template_id")
+  campaignId Int? @map("campaign_id")
+  // ok | error
+  result String @default("ok")
+  providerMessageId String @default("") @map("provider_message_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([campaignId])
+  @@map("message_logs")
 }
