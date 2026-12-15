@@ -96,6 +96,62 @@ if (fs.existsSync(path.join(bridgeSrc, "server.mjs"))) {
  console.log("[prepare-standalone] whatsapp-bridge no presente: se omite");
 }
 
+// Módulos externos con hash de Next: `.next/node_modules/@prisma/client-<hash>`
+// y `sharp-<hash>` son SYMLINKS que el servidor standalone requiere por nombre
+// y que no viven dentro de `.next/standalone`. Si no se copian al paquete, al
+// arrancar fuera del repo falla la carga del instrumentation hook
+// ("Cannot find module '@prisma/client-<hash>'") y la app no abre.
+// Se copian dereferenciados (contenido real) al node_modules del standalone.
+const nextModules = path.join(root, ".next", "node_modules");
+const standaloneModules = path.join(standaloneApp, "node_modules");
+if (fs.existsSync(nextModules)) {
+ let externals = 0;
+ const copySymlinkTarget = (linkPath, destPath) => {
+ try {
+ const real = fs.realpathSync(linkPath);
+ const st = fs.statSync(real);
+ if (st.isDirectory()) externals += copyDir(real, destPath);
+ else {
+ fs.mkdirSync(path.dirname(destPath), { recursive: true });
+ fs.copyFileSync(real, destPath);
+ externals++;
+ }
+ } catch (e) {
+ console.error(`[prepare-standalone] no se pudo copiar módulo externo ${linkPath}: ${e.message}`);
+ }
+ };
+ for (const entry of fs.readdirSync(nextModules, { withFileTypes: true })) {
+ const from = path.join(nextModules, entry.name);
+ if (entry.name.startsWith("@") && entry.isDirectory()) {
+ for (const sub of fs.readdirSync(from, { withFileTypes: true })) {
+ if (!sub.isSymbolicLink()) continue;
+ copySymlinkTarget(path.join(from, sub.name), path.join(standaloneModules, entry.name, sub.name));
+ }
+ } else if (entry.isSymbolicLink()) {
+ copySymlinkTarget(from, path.join(standaloneModules, entry.name));
+ }
+ }
+ console.log(`[prepare-standalone] módulos externos con hash: ${externals} archivos copiados desde .next/node_modules`);
+ // Guardia: si algún externo con hash no quedó en el standalone, el paquete no
+ // abriría fuera del repo. Mejor romper el build que publicar un .exe muerto.
+ let missing = 0;
+ for (const entry of fs.readdirSync(nextModules, { withFileTypes: true })) {
+ const rel = entry.name.startsWith("@") && entry.isDirectory()
+ ? fs.readdirSync(path.join(nextModules, entry.name)).map((n) => path.join(entry.name, n))
+ : [entry.name];
+ for (const r of rel) {
+ if (!fs.existsSync(path.join(standaloneModules, r))) {
+ console.error(`[prepare-standalone] FALTA el módulo externo ${r} en el standalone`);
+ missing++;
+ }
+ }
+ }
+ if (missing > 0) {
+ console.error(`[prepare-standalone] ERROR: ${missing} módulo(s) externo(s) sin copiar; el .exe no arrancaría.`);
+ process.exit(1);
+ }
+}
+
 if (count === 0) {
   console.error("[prepare-standalone] ERROR: no se copió ningún chunk; el instalador saldría en blanco.");
   process.exit(1);
