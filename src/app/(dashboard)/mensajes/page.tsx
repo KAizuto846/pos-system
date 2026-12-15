@@ -26,7 +26,7 @@ interface Suggestion {
   audienceHint: string;
   simulation?: Sim;
 }
-interface Campaign { id: number; name: string; goal: string; status: string; channel: string; body: string; dailyCap: number; createdAt: string; _count?: { recipients: number }; recipientStats?: Record<string, number> }
+interface Campaign { id: number; name: string; goal: string; status: string; channel: string; body: string; dailyCap: number; createdAt: string; mediaPath?: string; _count?: { recipients: number }; recipientStats?: Record<string, number> }
 interface Audience { reachable: number; withPhone: number; withOptIn: number; excludedByOptIn: number }
 interface Msg { id: number; channel: string; direction: string; phoneMasked: string; text: string; result: string; createdAt: string }
 
@@ -104,6 +104,58 @@ export default function MensajesPage() {
     const res = await fetch(`/api/campaigns/${c.id}`, { cache: 'no-store' });
     const d = await res.json().catch(() => ({}));
     if (res.ok && d.audience) setAudiences((prev) => ({ ...prev, [c.id]: d.audience as Audience }));
+  };
+
+  const drawCanvasPiece = (c: Campaign) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1080;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, 0, 1080, 1080);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, 0, 1080, 18);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 64px Arial';
+    ctx.fillText(c.name.slice(0, 26), 70, 200);
+    ctx.font = '40px Arial';
+    ctx.fillStyle = '#e5e7eb';
+    const words = c.body.replace(/\{\{[^}]+\}\}/g, '').split(' ');
+    let line = '';
+    let y = 300;
+    for (const w of words) {
+      if ((line + w).length > 34) { ctx.fillText(line, 70, y); line = w + ' '; y += 56; }
+      else line += w + ' ';
+    }
+    ctx.fillText(line, 70, y);
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = 'bold 46px Arial';
+    ctx.fillText('Te esperamos', 70, 980);
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `campana-${c.id}.png`;
+    a.click();
+  };
+
+  const generateImage = async (c: Campaign) => {
+    setBusyCampaign(c.id);
+    try {
+      const res = await fetch(`/api/campaigns/${c.id}/image`, { method: 'POST' });
+      const d = await res.json().catch(() => ({}));
+      if (res.status === 409 || d.needsCanvas) {
+        drawCanvasPiece(c);
+        toast('Sin modelo de imágenes: pieza descargada con canvas');
+        return;
+      }
+      if (!res.ok) throw new Error(d.error || 'No se pudo generar la imagen');
+      toast.success('Imagen generada');
+      void load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Error');
+    } finally {
+      setBusyCampaign(null);
+    }
   };
 
   const createCampaign = async (s: Suggestion) => {
@@ -226,6 +278,7 @@ export default function MensajesPage() {
                     <p className="text-[12px] text-fg-subtle">Objetivo: {c.goal} · {new Date(c.createdAt).toLocaleDateString('es-MX')}</p>
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="secondary" onClick={() => void loadAudience(c)}>Ver alcance</Button>
+                      <Button size="sm" variant="secondary" onClick={() => (c.mediaPath ? window.open(c.mediaPath, '_blank') : void generateImage(c))} disabled={busyCampaign === c.id}>{c.mediaPath ? 'Ver imagen' : 'Generar imagen'}</Button>
                       {c.status === 'draft' || c.status === 'paused' ? (
                         <Button size="sm" onClick={() => void campaignAction(c, c.status === 'paused' ? 'resume' : 'launch')} disabled={busyCampaign === c.id}>{c.status === 'paused' ? 'Reanudar' : 'Lanzar'}</Button>
                       ) : null}

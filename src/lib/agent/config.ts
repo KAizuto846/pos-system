@@ -41,7 +41,9 @@ export interface AiConfig {
   maxTokens: number;
   maxSteps: number;
   enabled: boolean;
-}
+  /** Modelo de imágenes (opcional) para las piezas de campaña (§8.5). */
+  imageModel: string;
+  }
 
 const DEFAULTS: AiConfig = {
   baseUrl: "",
@@ -51,7 +53,8 @@ const DEFAULTS: AiConfig = {
   maxTokens: 800,
   maxSteps: 6,
   enabled: false,
-};
+  imageModel: "",
+  };
 
 export function maskKey(key: string): string {
   if (!key) return "";
@@ -72,7 +75,8 @@ export async function getAiConfig(): Promise<AiConfig> {
       maxTokens: Number.isFinite(Number(raw.maxTokens)) ? Number(raw.maxTokens) : DEFAULTS.maxTokens,
       maxSteps: Number.isFinite(Number(raw.maxSteps)) ? Number(raw.maxSteps) : DEFAULTS.maxSteps,
       enabled: raw.enabled === true,
-    };
+      imageModel: String(raw.imageModel || ""),
+      };
   } catch {
     return { ...DEFAULTS };
   }

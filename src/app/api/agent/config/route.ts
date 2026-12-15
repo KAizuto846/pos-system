@@ -39,6 +39,7 @@ export async function POST(request: Request) {
       ...(body.maxTokens !== undefined ? { maxTokens: Number(body.maxTokens) } : {}),
       ...(body.maxSteps !== undefined ? { maxSteps: Number(body.maxSteps) } : {}),
       ...(body.enabled !== undefined ? { enabled: body.enabled === true } : {}),
+ ...(body.imageModel !== undefined ? { imageModel: String(body.imageModel).trim() } : {}),
     });
 
     void logAudit({

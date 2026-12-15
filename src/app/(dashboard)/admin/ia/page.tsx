@@ -18,6 +18,7 @@ interface Cfg {
   temperature: number;
   maxTokens: number;
   maxSteps: number;
+ imageModel: string;
   enabled: boolean;
   apiKeyMasked: string;
   hasKey: boolean;
@@ -61,6 +62,7 @@ export default function AgenteIaPage() {
           temperature: cfg.temperature,
           maxTokens: cfg.maxTokens,
           maxSteps: cfg.maxSteps,
+ imageModel: cfg.imageModel ?? '',
           enabled: cfg.enabled,
           test,
         }),
@@ -133,6 +135,7 @@ export default function AgenteIaPage() {
           <div className="space-y-1"><Label>Temperatura</Label><Input type="number" step="0.1" min={0} max={2} value={cfg.temperature} onChange={(e) => setCfg({ ...cfg, temperature: Number(e.target.value) })} /></div>
           <div className="space-y-1"><Label>Máx. tokens</Label><Input type="number" min={100} max={4000} value={cfg.maxTokens} onChange={(e) => setCfg({ ...cfg, maxTokens: Number(e.target.value) })} /></div>
           <div className="space-y-1"><Label>Máx. pasos (tools)</Label><Input type="number" min={1} max={10} value={cfg.maxSteps} onChange={(e) => setCfg({ ...cfg, maxSteps: Number(e.target.value) })} /></div>
+ <div className="space-y-1"><Label>Modelo de imágenes (opcional)</Label><Input value={cfg.imageModel ?? ''} onChange={(e) => setCfg({ ...cfg, imageModel: e.target.value })} placeholder="p. ej. flux-3.0-klein" /><p className="text-[11px] text-fg-subtle">Si queda vacío, las piezas de campaña se hacen con canvas en el navegador.</p></div>
           <div className="flex items-end">
             <label className="flex items-center gap-2 text-[13px] text-fg-muted">
               <input type="checkbox" className="h-4 w-4" checked={cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} />
