@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — POS: selección de línea en el carrito, `Supr` quita y `+`/`−` cambian cantidad (idea 13, en main; sin release)
+**Qué**: al pulsar una línea del carrito queda seleccionada (anillo del color de marca). Con una línea seleccionada y sin cobro/ticket abiertos: `Supr` la quita; `+` sube la cantidad (respeta el tope de stock igual que el botón) y `−` la baja o la quita si era 1. La barra de pistas añade `Supr quitar` y `+/− cantidad`.
+**Verificado**: `tsc` limpio, build; humo con sesión `/pos`, `/products`, `/descuentos`, `/mensajes` → 200. **No** se verificó con navegador automatizado (teclas reales sobre la línea); queda como comprobación manual.
+**Pendiente del doc**: `Ctrl+S`, `F8` (cierre de turno: falta ventana y API) y acciones de productos/clientes en la paleta.
+
 ### 2026-12-15 — Inventario: el chip de vista queda en la URL (`?vista=`) (idea 11, en main; sin release)
 **Qué**: en `/products`, los chips llaman a `applyQuick(k)`, que aplica los filtros y escribe `?vista=all|active|inactive|low|out` con `history.replaceState`; al montar la página se lee ese parámetro y se aplican los mismos filtros, así que recargar o compartir el enlace conserva la vista.
 **Pendiente del doc**: panel lateral por producto con pestañas, selección múltiple en la tabla y columna de rotación.

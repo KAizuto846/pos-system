@@ -411,6 +411,7 @@ export default function PosPage() {
 
   // Keyboard shortcuts
   const count = itemCount();
+ const [selectedPid, setSelectedPid] = useState<number | null>(null);
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'F2') {
@@ -433,6 +434,26 @@ export default function PosPage() {
       }
       const tag = (e.target as HTMLElement | null)?.tagName;
  if (!tag || (tag !== 'INPUT' && tag !== 'TEXTAREA') ) {
+  if (e.key === 'Delete' && selectedPid != null && !checkoutOpen && !receiptOpen) {
+   e.preventDefault();
+   removeItem(selectedPid);
+   setSelectedPid(null);
+   return;
+  }
+  if ((e.key === '+' || e.key === '-' ) && selectedPid != null && !checkoutOpen && !receiptOpen) {
+   const sel = cart.find((i) => i.productId === selectedPid);
+   if (sel) {
+    e.preventDefault();
+    if (e.key === '+') {
+     if (!(sel.quantity >= sel.stock && sel.stock > 0)) updateQuantity(sel.productId, sel.quantity + 1);
+    } else if (sel.quantity <= 1) {
+     removeItem(sel.productId);
+     setSelectedPid(null);
+    } else {
+     updateQuantity(sel.productId, sel.quantity - 1);
+    }
+   }
+  }
   if ((e.key === 'n' || e.key === 'N') && !checkoutOpen && !receiptOpen) {
    e.preventDefault();
    if (count > 0) {
@@ -449,7 +470,7 @@ export default function PosPage() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [products, searchTerm, handleBarcodeScan, count, checkoutOpen, receiptOpen, finalTotal, clearCart]);
+  }, [products, searchTerm, handleBarcodeScan, count, checkoutOpen, receiptOpen, finalTotal, clearCart, selectedPid, cart, removeItem, updateQuantity]);
 
   const handleAddItem = (product: Product) => {
     if (product.stock <= 0) {
@@ -708,6 +729,8 @@ export default function PosPage() {
  <span><span className="font-mono text-fg">F2</span> buscar</span>
  <span><span className="font-mono text-fg">F3</span> cobrar</span>
  <span><span className="font-mono text-fg">N</span> nueva venta</span>
+ <span><span className="font-mono text-fg">Supr</span> quitar</span>
+ <span><span className="font-mono text-fg">+/−</span> cantidad</span>
  <span><span className="font-mono text-fg">Esc</span> limpiar búsqueda</span>
  </div>
  </div>
@@ -924,7 +947,8 @@ export default function PosPage() {
               {cart.map((item) => (
                 <div
                   key={item.productId}
-                  className="flex items-center gap-2 rounded-lg border border-line bg-surface/50 px-3 py-2"
+ onClick={() => setSelectedPid(item.productId)}
+                  className={`flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface/50 px-3 py-2 ${selectedPid === item.productId ? "ring-2 ring-brand" : ""}`}
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-fg">
