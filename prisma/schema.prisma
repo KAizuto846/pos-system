@@ -367,8 +367,11 @@ model SupplierOrder {
   status     String    @default("pending")
   notes      String    @default("")
   createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime  @updatedAt @map("updated_at")
-  sentAt     DateTime? @map("sent_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  sentAt DateTime? @map("sent_at")
+  // Trazabilidad (§4.6): manual | automation, y qué automatización lo creó.
+  source String @default("manual")
+  automationId Int? @map("automation_id")
 
   // Historial de cajeros: quién levantó el pedido y quién lo recibió.
   createdById  Int?  @map("created_by_id")
@@ -896,4 +899,49 @@ model SaleDiscount {
   @@index([saleId])
   @@index([ruleId])
   @@map("sale_discounts")
+}
+
+// Automatización de pedidos (§4.2): disparador + filtros + acción. La lógica
+// de cantidades vive en src/lib/order-automation.ts (pura y con pruebas).
+model OrderAutomation {
+  id Int @id @default(autoincrement())
+  name String
+  active Boolean @default(true)
+  supplierIds String @default("[]")
+  // visit | low_stock | schedule
+  trigger String @default("low_stock")
+  // schedule: {"dayOfWeek":1,"time":"08:00"} · visit: {"offsetDays":0}
+  schedule String @default("{}")
+  // {leadDays,safetyDays,minMarginPct,excludeNoSales,departmentIds,productIds,action}
+  config String @default("{}")
+  lastRunAt DateTime? @map("last_run_at")
+  lastRunKey String? @map("last_run_key")
+  createdById Int?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  runs OrderAutomationRun[]
+
+  @@index([active])
+  @@map("order_automations")
+}
+
+// Ejecución de una automatización (§4.2 / §4.6): runKey único por
+// automatización y día para que «ejecutar» dos veces no duplique el pedido.
+model OrderAutomationRun {
+  id Int @id @default(autoincrement())
+  automationId Int @map("automation_id")
+  automation OrderAutomation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  runKey String @unique @map("run_key")
+  triggeredAt DateTime @default(now()) @map("triggered_at")
+  triggerRef String @default("") @map("trigger_ref")
+  // ok | skipped | needs_review | failed
+  status String @default("ok")
+  orderId Int? @map("order_id")
+  summary String @default("{}")
+  error String @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([automationId, triggeredAt])
+  @@map("order_automation_runs")
 }

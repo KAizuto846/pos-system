@@ -38,6 +38,9 @@ export async function GET(request: Request) {
           createdAt: true,
           updatedAt: true,
           sentAt: true,
+ // Trazabilidad de automatizaciones (§4.6): manual | automation
+ source: true,
+ automationId: true,
           createdBy: { select: { id: true, name: true } },
           receivedBy: { select: { id: true, name: true } },
           supplier: { select: { id: true, name: true, active: true } },
