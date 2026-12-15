@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { logAudit, getClientIp } from "@/lib/audit";
+import { validateRecurrence, type RecurrenceKind } from "@/lib/calendar-recurrence";
 
 // Calendario compartido: tareas y recordatorios de usuario a usuario.
 // - GET ?from=&to=&mine=1 → eventos en el rango (visibles para todos)
@@ -51,6 +52,13 @@ export async function POST(request: Request) {
  type?: string;
  assignedToId?: number | null;
  supplierId?: number | null;
+ recurrenceKind?: string;
+ recurrenceInterval?: number | null;
+ recurrenceWeekday?: number | null;
+ recurrenceDayOfMonth?: number | null;
+ recurrenceUntil?: string | null;
+ notifyUntilDone?: boolean;
+ notifyChannels?: string;
  } | null;
 
  const title = body?.title?.trim() || "";
@@ -61,6 +69,29 @@ export async function POST(request: Request) {
  }
  const type = body?.type === "task" ? "task" : "reminder";
 
+ // Recurrencia (§3.2): validar antes de crear la serie. Un intervalo 0 o una
+ // fecha pasada se rechazan con 400 y no se crea nada.
+ const recurrenceKind = (body?.recurrenceKind || "none") as RecurrenceKind;
+ const recurrenceInterval = body?.recurrenceInterval != null ? Number(body.recurrenceInterval) : null;
+ const recurrenceWeekday = body?.recurrenceWeekday != null ? Number(body.recurrenceWeekday) : null;
+ const recurrenceDayOfMonth = body?.recurrenceDayOfMonth != null ? Number(body.recurrenceDayOfMonth) : null;
+ const recurrenceUntil = body?.recurrenceUntil ? new Date(body.recurrenceUntil) : null;
+ const recurrenceError = validateRecurrence({
+ kind: recurrenceKind,
+ date,
+ interval: recurrenceInterval,
+ weekday: recurrenceWeekday,
+ dayOfMonth: recurrenceDayOfMonth,
+ until: recurrenceUntil,
+ });
+ if (recurrenceError) {
+ return Response.json({ error: recurrenceError }, { status: 400 });
+ }
+
+ // Un evento que no se repite también necesita su ocurrencia: es lo que
+ // sostiene el recordatorio insistente (§3.3) y el estado «hecho» por fecha.
+ const singleOccurrence = recurrenceKind === "none" ? [{ scheduledAt: date, originalScheduledAt: date }] : undefined;
+
  const created = await prisma.calendarEvent.create({
  data: {
  title,
@@ -70,6 +101,14 @@ export async function POST(request: Request) {
  createdById: Number(session.user.id),
  assignedToId: body?.assignedToId ? Number(body.assignedToId) : null,
  supplierId: body?.supplierId ? Number(body.supplierId) : null,
+ recurrenceKind,
+ recurrenceInterval,
+ recurrenceWeekday,
+ recurrenceDayOfMonth,
+ recurrenceUntil,
+ notifyUntilDone: body?.notifyUntilDone !== false,
+ notifyChannels: typeof body?.notifyChannels === "string" && body.notifyChannels.trim() ? body.notifyChannels.trim().slice(0, 60) : "inapp",
+ ...(singleOccurrence ? { occurrences: { create: singleOccurrence } } : {}),
  },
  include: {
  createdBy: { select: { id: true, name: true } },

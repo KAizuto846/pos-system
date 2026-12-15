@@ -9,6 +9,7 @@ import DeliveryNoticeBanner from '@/components/DeliveryNoticeBanner';
 import StockAlertBanner from '@/components/StockAlertBanner';
 import CashOpeningModal from "@/components/CashOpeningModal";
 import GlobalShortcuts from "@/components/GlobalShortcuts";
+import ReminderStack from "@/components/ReminderStack";
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
@@ -95,6 +96,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         </div>
         <CashOpeningModal onRequiredChange={setCashLocked} />
         <GlobalShortcuts isAdmin={session?.user?.role === "ADMIN"} />
+ <ReminderStack />
         </div>
         );
         }

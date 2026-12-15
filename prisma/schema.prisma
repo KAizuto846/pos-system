@@ -690,6 +690,18 @@ model Notification {
   createdById Int @map("created_by_id")
   assignedToId Int? @map("assigned_to_id")
   done Boolean @default(false)
+  // Recurrencia (§3.2): el evento padre guarda la regla; las ocurrencias se
+  // materializan en CalendarOccurrence y se pueden saltar/mover una por una.
+  recurrenceKind String @default("none") @map("recurrence_kind")
+  recurrenceInterval Int? @map("recurrence_interval")
+  recurrenceWeekday Int? @map("recurrence_weekday")
+  recurrenceDayOfMonth Int? @map("recurrence_day_of_month")
+  recurrenceUntil DateTime? @map("recurrence_until")
+  seriesId Int? @map("series_id")
+  // Recordatorio molesto (§3.3): no se va hasta marcar «Hecho».
+  notifyUntilDone Boolean @default(true) @map("notify_until_done")
+  notifyChannels String @default("inapp") @map("notify_channels")
+  completedAt DateTime? @map("completed_at")
   // Vinculación opcional con proveedor (eventos generados por su frecuencia)
   supplierId Int? @map("supplier_id")
   createdAt DateTime @default(now()) @map("created_at")
@@ -698,10 +710,31 @@ model Notification {
   createdBy User @relation("calendarEventsCreated", fields: [createdById], references: [id], onDelete: Cascade)
   assignedTo User? @relation("calendarEventsAssigned", fields: [assignedToId], references: [id], onDelete: SetNull)
   supplier Supplier? @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  occurrences CalendarOccurrence[]
 
   @@index([date])
   @@index([assignedToId])
   @@map("calendar_events")
+  }
+
+  // Ocurrencia concreta de un evento recurrente (§3.2). La regla vive en el
+  // evento padre; aquí se guarda solo lo que se decidió de ESA fecha
+  // (pending | done | skipped | moved). Único por (evento, fecha original).
+  model CalendarOccurrence {
+  id Int @id @default(autoincrement())
+  eventId Int @map("event_id")
+  event CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  scheduledAt DateTime @map("scheduled_at")
+  originalScheduledAt DateTime @map("original_scheduled_at")
+  status String @default("pending")
+  completedAt DateTime? @map("completed_at")
+  completedById Int? @map("completed_by_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([eventId, originalScheduledAt])
+  @@index([scheduledAt])
+  @@index([status, scheduledAt])
+  @@map("calendar_occurrences")
   }
 
   // Ajuste puntual sobre UNA ocurrencia de la frecuencia de un proveedor.

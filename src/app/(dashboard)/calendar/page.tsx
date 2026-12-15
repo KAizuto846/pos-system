@@ -128,7 +128,7 @@ export default function CalendarPage() {
  const [selected, setSelected] = useState<string>(() => dateKey(new Date()));
  const [loading, setLoading] = useState(true);
  const [formOpen, setFormOpen] = useState(false);
- const [form, setForm] = useState({ title: '', description: '', type: 'reminder', assignedToId: '' });
+ const [form, setForm] = useState({ title: '', description: '', type: 'reminder', assignedToId: '', recurrenceKind: 'none', recurrenceInterval: '7' });
  const [saving, setSaving] = useState(false);
  const [moveTarget, setMoveTarget] = useState<{ ev: CalEvent; date: string } | null>(null);
  const [visitBusy, setVisitBusy] = useState(false);
@@ -217,12 +217,14 @@ export default function CalendarPage() {
  type: form.type,
  date,
  assignedToId: form.assignedToId ? Number(form.assignedToId) : null,
+ recurrenceKind: form.recurrenceKind,
+ recurrenceInterval: form.recurrenceKind === 'interval' ? Number(form.recurrenceInterval) : null,
  }),
  });
  const data = await res.json();
  if (!res.ok) { toast.error(data.error || 'Error al crear'); return; }
- toast.success('Evento creado');
- setForm({ title: '', description: '', type: 'reminder', assignedToId: '' });
+ toast.success(form.recurrenceKind === 'none' ? 'Evento creado' : 'Evento recurrente creado');
+ setForm({ title: '', description: '', type: 'reminder', assignedToId: '', recurrenceKind: 'none', recurrenceInterval: '7' });
  setFormOpen(false);
  void load();
  } finally {
@@ -364,6 +366,28 @@ export default function CalendarPage() {
  <Label htmlFor="ev-desc">Descripción</Label>
  <Input id="ev-desc" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Detalles (opcional)" />
  </div>
+ <div className="space-y-1.5">
+ <Label htmlFor="ev-recur">Repetición</Label>
+ <select
+ id="ev-recur"
+ className="h-10 w-full rounded-md border border-line bg-surface px-3 text-[14px] text-fg"
+ value={form.recurrenceKind}
+ onChange={(e) => setForm({ ...form, recurrenceKind: e.target.value })}
+ >
+ <option value="none">No se repite</option>
+ <option value="daily">Cada día</option>
+ <option value="weekly">Cada semana (mismo día)</option>
+ <option value="monthly">Cada mes (mismo día)</option>
+ <option value="yearly">Cada año</option>
+ <option value="interval">Cada N días</option>
+ </select>
+ </div>
+ {form.recurrenceKind === 'interval' && (
+ <div className="space-y-1.5">
+ <Label htmlFor="ev-interval">Cada cuántos días</Label>
+ <Input id="ev-interval" type="number" min={1} value={form.recurrenceInterval} onChange={(e) => setForm({ ...form, recurrenceInterval: e.target.value })} />
+ </div>
+ )}
  <div className="flex items-center gap-2 sm:col-span-2">
  <Button onClick={createEvent} disabled={saving}>{saving ? 'Guardando…' : 'Crear evento'}</Button>
  <Button variant="outline" onClick={() => setFormOpen(false)}>Cancelar</Button>
