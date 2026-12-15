@@ -26,7 +26,8 @@ interface Suggestion {
   audienceHint: string;
   simulation?: Sim;
 }
-interface Campaign { id: number; name: string; goal: string; status: string; channel: string; body: string; dailyCap: number; createdAt: string; _count?: { recipients: number } }
+interface Campaign { id: number; name: string; goal: string; status: string; channel: string; body: string; dailyCap: number; createdAt: string; _count?: { recipients: number }; recipientStats?: Record<string, number> }
+interface Audience { reachable: number; withPhone: number; withOptIn: number; excludedByOptIn: number }
 interface Msg { id: number; channel: string; direction: string; phoneMasked: string; text: string; result: string; createdAt: string }
 
 const KIND_LABEL: Record<string, string> = {
@@ -58,6 +59,8 @@ export default function MensajesPage() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState<string | null>(null);
+  const [audiences, setAudiences] = useState<Record<number, Audience>>({});
+  const [busyCampaign, setBusyCampaign] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -76,6 +79,32 @@ export default function MensajesPage() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const campaignAction = async (c: Campaign, action: string) => {
+    if (action === 'launch' && !window.confirm(`¿Lanzar «${c.name}»? Se enviarán mensajes a los clientes del segmento con consentimiento (se puede pausar).`)) return;
+    setBusyCampaign(c.id);
+    try {
+      const res = await fetch(`/api/campaigns/${c.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'No se pudo completar la acción');
+      toast.success(action === 'launch' ? 'Campaña lanzada' : action === 'pause' ? 'Campaña pausada' : action === 'resume' ? 'Campaña reanudada' : action === 'retry' ? 'Fallidos devueltos a pendientes' : 'Campaña cancelada');
+      void load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Error');
+    } finally {
+      setBusyCampaign(null);
+    }
+  };
+
+  const loadAudience = async (c: Campaign) => {
+    const res = await fetch(`/api/campaigns/${c.id}`, { cache: 'no-store' });
+    const d = await res.json().catch(() => ({}));
+    if (res.ok && d.audience) setAudiences((prev) => ({ ...prev, [c.id]: d.audience as Audience }));
+  };
 
   const createCampaign = async (s: Suggestion) => {
     setCreating(s.title);
@@ -166,19 +195,54 @@ export default function MensajesPage() {
           <Card><CardContent className="py-8 text-center text-[14px] text-fg-muted">Aún no hay campañas. Convierte una propuesta en borrador desde la pestaña «Propuestas».</CardContent></Card>
         ) : (
           <div className="space-y-3">
-            {campaigns.map((c) => (
-              <Card key={c.id}>
-                <CardContent className="space-y-1 py-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[15px] font-medium text-fg">{c.name}</p>
-                    <Badge>{c.status === 'draft' ? 'Borrador' : c.status}</Badge>
-                    <Badge>{c.channel}</Badge>
-                  </div>
-                  <p className="text-[13px] text-fg-muted">{c.body}</p>
-                  <p className="text-[12px] text-fg-subtle">Objetivo: {c.goal} · tope diario {c.dailyCap} · {new Date(c.createdAt).toLocaleDateString('es-MX')} · no se ha enviado a nadie</p>
-                </CardContent>
-              </Card>
-            ))}
+            {campaigns.map((c) => {
+              const st = c.recipientStats ?? {};
+              const sent = st.sent ?? 0;
+              const failed = st.failed ?? 0;
+              const pending = st.pending ?? 0;
+              const optedOut = st.opted_out ?? 0;
+              const total = sent + failed + pending + optedOut;
+              const aud = audiences[c.id];
+              return (
+                <Card key={c.id}>
+                  <CardContent className="space-y-2 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-[15px] font-medium text-fg">{c.name}</p>
+                      <Badge>{c.status === 'draft' ? 'Borrador' : c.status === 'running' ? 'Enviando' : c.status === 'paused' ? 'Pausada' : c.status === 'done' ? 'Terminada' : c.status === 'cancelled' ? 'Cancelada' : c.status}</Badge>
+                      <Badge>{c.channel}</Badge>
+                    </div>
+                    <p className="text-[13px] text-fg-muted">{c.body}</p>
+                    {total > 0 && (
+                      <div className="space-y-1">
+                        <div className="h-2 w-full overflow-hidden rounded bg-surface-2">
+                          <div className="h-full bg-ok-600" style={{ width: `${Math.round((sent / total) * 100)}%` }} />
+                        </div>
+                        <p className="text-[12px] text-fg-subtle">Enviados {sent} · fallidos {failed} · pendientes {pending} · sin consentimiento {optedOut} (tope diario {c.dailyCap})</p>
+                      </div>
+                    )}
+                    {aud && (
+                      <p className="text-[12px] text-fg-muted">Alcance: {aud.reachable} clientes · con teléfono {aud.withPhone} · con consentimiento {aud.withOptIn} (excluidos {aud.excludedByOptIn})</p>
+                    )}
+                    <p className="text-[12px] text-fg-subtle">Objetivo: {c.goal} · {new Date(c.createdAt).toLocaleDateString('es-MX')}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" variant="secondary" onClick={() => void loadAudience(c)}>Ver alcance</Button>
+                      {c.status === 'draft' || c.status === 'paused' ? (
+                        <Button size="sm" onClick={() => void campaignAction(c, c.status === 'paused' ? 'resume' : 'launch')} disabled={busyCampaign === c.id}>{c.status === 'paused' ? 'Reanudar' : 'Lanzar'}</Button>
+                      ) : null}
+                      {c.status === 'running' && (
+                        <Button size="sm" variant="outline" onClick={() => void campaignAction(c, 'pause')} disabled={busyCampaign === c.id}>Pausar</Button>
+                      )}
+                      {failed > 0 && (
+                        <Button size="sm" variant="ghost" onClick={() => void campaignAction(c, 'retry')} disabled={busyCampaign === c.id}>Reintentar fallidos</Button>
+                      )}
+                      {c.status !== 'cancelled' && c.status !== 'done' && (
+                        <Button size="sm" variant="ghost" onClick={() => void campaignAction(c, 'cancel')} disabled={busyCampaign === c.id}>Cancelar</Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         )
       ) : messages.length === 0 ? (

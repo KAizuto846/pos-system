@@ -99,3 +99,20 @@ describe('entrantes de WhatsApp: allowlist, comandos y límite', () => {
     expect(rl2.check('nuevo', t0 + 500).reason).toBe('rate-limit-dia');
   });
 });
+
+import { inSendWindow, renderTemplate } from "@/lib/campaigns";
+
+describe('campañas: ventana horaria y plantilla', () => {
+  it('ventana 09:00–20:00 y ventana que cruza medianoche', () => {
+    expect(inSendWindow('09:00', '20:00', new Date(2026, 11, 15, 10, 0))).toBe(true);
+    expect(inSendWindow('09:00', '20:00', new Date(2026, 11, 15, 21, 0))).toBe(false);
+    expect(inSendWindow('09:00', '20:00', new Date(2026, 11, 15, 8, 59))).toBe(false);
+    expect(inSendWindow('22:00', '06:00', new Date(2026, 11, 15, 23, 30))).toBe(true);
+    expect(inSendWindow('22:00', '06:00', new Date(2026, 11, 15, 12, 0))).toBe(false);
+  });
+
+  it('reemplaza {{nombre}}, {{negocio}}, {{fecha}} y deja lo desconocido visible', () => {
+    const t = renderTemplate('Hola {{nombre}}, hoy {{fecha}} en {{negocio}}. {{raro}}', { nombre: 'Ana', negocio: 'Abarrotes Riz', fecha: '15/12/2026' });
+    expect(t).toBe('Hola Ana, hoy 15/12/2026 en Abarrotes Riz. {{raro}}');
+  });
+});

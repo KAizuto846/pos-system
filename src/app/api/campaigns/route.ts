@@ -11,7 +11,14 @@ export async function GET() {
   if (!session?.user) return Response.json({ error: "No autorizado" }, { status: 401 });
   if (!isAdminRole(session.user.role)) return Response.json({ error: "Solo un administrador" }, { status: 403 });
   const campaigns = await prisma.campaign.findMany({ orderBy: { id: "desc" }, take: 50, include: { _count: { select: { recipients: true } } } });
-  return Response.json({ campaigns });
+  // Conteo por estado de destinatarios para las barras de la ventana.
+  const groups = await prisma.campaignRecipient.groupBy({ by: ["campaignId", "status"], _count: { _all: true } });
+  const stats: Record<number, Record<string, number>> = {};
+  for (const g of groups) {
+    stats[g.campaignId] ??= {};
+    stats[g.campaignId][g.status] = g._count._all;
+  }
+  return Response.json({ campaigns: campaigns.map((c) => ({ ...c, recipientStats: stats[c.id] ?? {} })) });
 }
 
 export async function POST(request: Request) {

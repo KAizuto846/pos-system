@@ -21,6 +21,9 @@ export async function register() {
  const { startWhatsAppInboundLoop } = await import('@/lib/whatsapp/inbound');
  startWhatsAppInboundLoop();
 
+ const { startCampaignLoop } = await import('@/lib/campaigns');
+ startCampaignLoop();
+
   if (!process.env.ELECTRON_RUN_AS_NODE) {
     const { startLanDiscovery, announceLanServer } = await import('@/lib/lan-discovery');
     const { startLanSyncLoop } = await import('@/lib/lan-sync');
