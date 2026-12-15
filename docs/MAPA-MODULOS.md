@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — Guardia de arranque para los módulos externos de Prisma en Electron (en main; sin release)
+**Qué**: `verifyStandaloneIntegrity()` en `electron/main.js` ahora lee los chunks (`.next/static/chunks` y `.next/server/chunks`), extrae los `@prisma/client-<hash>` que el servidor pide y comprueba que existan en `node_modules/@prisma/<hash>/package.json`; si faltan, la app muestra el mensaje claro de instalación incompleta en vez de abrirse en blanco. El `postbuild` ya corre `prepare-standalone.js`, así que CI incluirá los externos y romperá el build si faltan.
+**Verificado**: con el standalone copiado a `/tmp/testapp2`: `{ok:true,problems:[]}`; al quitar a mano `node_modules/@prisma/client-2b073d25a559b8be` → `{ok:false,problems:["Faltan módulos externos de Prisma en el paquete (client-2b073d25a559b8be)."]}`; `node --check electron/main.js` OK.
+**Pendiente**: ejecutar el `.exe` real en Windows (esta máquina es Linux, sin wine).
+
 ### 2026-12-15 — «Reenviar aviso» en el banner de llegada y puente fuera del repo (idea 7.3, en main; sin release)
 **Qué**: `notifyDeliveryNoticeById(id)` en `delivery-notice-wa.ts` reenvía (o envía por primera vez) el aviso de una notificación: valida canal activo y teléfono, manda por el puente, escribe `MessageLog` y sella `channel=whatsapp`/`sentAt`. `POST /api/delivery-notices/[id]/notify` (con sesión) la expone y el banner `DeliveryNoticeBanner` gana el botón «Reenviar aviso» con su toast. Además se verificó el empaquetado con puente: copia del standalone fuera del repo (`/tmp/testapp2`, con `whatsapp-bridge/`), arranque, `GET /api/whatsapp?qr=1` lanza el hijo y devuelve `port: 36799`, `hasQr: true`, QR de 277 caracteres y PNG; el proceso hijo queda como `<node> /tmp/testapp2/whatsapp-bridge/server.mjs`. En Electron el `cwd` del servidor es `resources/standalone`, que es justo donde `bridge.ts` busca `whatsapp-bridge/server.mjs`.
 **Pendiente**: probar el `.exe` real en Windows; la cola de 24 h de avisos si el puente está caído.

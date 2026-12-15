@@ -168,6 +168,31 @@ function verifyStandaloneIntegrity() {
  if (!fs.existsSync(prismaGenerated)) {
  problems.push('Falta el cliente Prisma generado (.prisma/client).');
  }
+ // Next 16 externaliza `@prisma/client-<hash>` (y sharp-<hash>) como symlinks
+ // que viven en .next/node_modules. Si el paquete no los trae, el servidor
+ // muere al cargar el instrumentation hook ("Cannot find module") y la app
+ // no abre. Se detecta aquí para avisar en vez de mostrar una ventana vacía.
+ try {
+ const prismaDir = path.join(SERVER_DIR, 'node_modules', '@prisma');
+ let expected = new Set();
+ const scanDirs = [chunksDir, path.join(SERVER_DIR, '.next', 'server', 'chunks')];
+ for (const dir of scanDirs) {
+ if (!fs.existsSync(dir)) continue;
+ for (const f of fs.readdirSync(dir)) {
+ const fp = path.join(dir, f);
+ if (!fs.existsSync(fp) || !fs.statSync(fp).isFile()) continue;
+ const txt = require('fs').readFileSync(fp, 'utf8');
+ const m = txt.match(/@prisma\/client-[0-9a-f]{8,}/g) || [];
+ for (const name of m) expected.add(name.split('/')[1]);
+ }
+ }
+ const missing = [...expected].filter((n) => !fs.existsSync(path.join(prismaDir, n, 'package.json')));
+ if (missing.length > 0) {
+ problems.push(`Faltan módulos externos de Prisma en el paquete (${missing.join(', ')}).`);
+ }
+ } catch (e) {
+ console.error('[integrity] no se pudo revisar módulos externos:', e && e.message ? e.message : e);
+ }
  } catch (e) {
  problems.push('No se pudo verificar la instalación: ' + (e && e.message ? e.message : e));
  }
