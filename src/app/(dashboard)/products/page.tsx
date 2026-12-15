@@ -190,6 +190,13 @@ export default function ProductsPage() {
   const [retireNote, setRetireNote] = useState('');
   const [retireLoading, setRetireLoading] = useState(false);
  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+ // Stock dudoso (§1.4): ids con señal de descuadre + panel de movimientos.
+ const [suspectIds, setSuspectIds] = useState<Set<number>>(new Set());
+ const [movementsOpen, setMovementsOpen] = useState(false);
+ const [movementsProduct, setMovementsProduct] = useState<{ id: number; name: string } | null>(null);
+ const [movementsLoading, setMovementsLoading] = useState(false);
+ const [movements, setMovements] = useState<Array<{ id: string; delta: number; reason: string; at: string; actorName: string; refType: string | null }>>([]);
+ const [movementsSummary, setMovementsSummary] = useState<{ sold30: number; sold90: number; lastSaleAt: string | null; sum: number } | null>(null);
  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
  const [suggestions, setSuggestions] = useState<Array<{
  productId: number; name: string; reason: string; score: number; verdict: string; stock: number;
@@ -664,6 +671,35 @@ export default function ProductsPage() {
  fetchBoxes();
  };
 
+ const openMovements = async (product: { id: number; name: string }) => {
+ setMovementsProduct(product);
+ setMovementsOpen(true);
+ setMovementsLoading(true);
+ setMovements([]);
+ setMovementsSummary(null);
+ try {
+ const [movRes, sumRes] = await Promise.all([
+ fetch(`/api/products/${product.id}/movements?take=20`),
+ fetch(`/api/products/${product.id}/sales-summary`),
+ ]);
+ const movData = await movRes.json().catch(() => ({}));
+ const sumData = await sumRes.json().catch(() => ({}));
+ if (movRes.ok) setMovements(Array.isArray(movData.movements) ? movData.movements : []);
+ if (sumRes.ok) {
+ setMovementsSummary({
+ sold30: Number(sumData.sold30) || 0,
+ sold90: Number(sumData.sold90) || 0,
+ lastSaleAt: sumData.lastSaleAt || null,
+ sum: Number(movData.sum) || 0,
+ });
+ }
+ } catch {
+ // el diálogo queda vacío; no es crítico
+ } finally {
+ setMovementsLoading(false);
+ }
+ };
+
  const handleStockAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedProduct) return;
@@ -691,7 +727,19 @@ export default function ProductsPage() {
     fetchBoxes();
   };
 
-  const fetchBoxes = useCallback(() => {
+  // Stock dudoso (§1.4): solo ADMIN puede leer la lista; un 403 se ignora.
+ useEffect(() => {
+ fetch('/api/products/stock-suspect')
+ .then((res) => (res.ok ? res.json() : null))
+ .then((data) => {
+ if (data && Array.isArray(data.suspects)) {
+ setSuspectIds(new Set(data.suspects.map((s: { productId: number }) => s.productId)));
+ }
+ })
+ .catch(() => {});
+ }, []);
+
+ const fetchBoxes = useCallback(() => {
     fetch('/api/boxes')
       .then((res) => res.json())
       .then((data) => {
@@ -1297,8 +1345,13 @@ export default function ProductsPage() {
                                <TableCell className="text-fg-muted">{getSupplierDisplay(product)}</TableCell>
                                <TableCell>
                                  <Badge variant={product.active ? 'default' : 'secondary'}>
-                                   {product.active ? 'Activo' : 'Inactivo'}
+                                 {product.active ? 'Activo' : 'Inactivo'}
                                  </Badge>
+                                 {suspectIds.has(product.id) && (
+                                 <Badge variant="outline" className="ml-1 border-warn-500 text-warn-700" title="Stock dudoso: libro y stock no cuadran, stock negativo o ajustes repetidos">
+                                 Dudoso
+                                 </Badge>
+                                 )}
                                </TableCell>
                                <TableCell className="text-right">
                                  <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1311,6 +1364,12 @@ export default function ProductsPage() {
                                    </Button>
                                    <Button variant="ghost" size="icon" onClick={() => openEdit(product)}>
                                    <Pencil className="h-4 w-4 text-fg-muted" />
+                                   </Button>
+                                   <Button variant="ghost" size="icon"
+                                   onClick={() => openMovements({ id: product.id, name: product.name })}
+                                   title="Ver movimientos de stock"
+                                   >
+                                   <History className="h-4 w-4 text-info-500" />
                                    </Button>
                                    <Button variant="ghost" size="icon"
                                    onClick={() => { setSelectedProduct(product); setRetireReason('unsold'); setRetireNote(''); setRetireOpen(true); }}
@@ -1713,6 +1772,66 @@ export default function ProductsPage() {
  </Button>
  </div>
  ))
+ )}
+ </div>
+ <DialogFooter>
+ <DialogClose asChild><Button variant="secondary">Cerrar</Button></DialogClose>
+ </DialogFooter>
+ </DialogContent>
+ </Dialog>
+
+ {/* Movimientos de stock (§1.4): libro + resumen de ventas */}
+ <Dialog open={movementsOpen} onOpenChange={setMovementsOpen}>
+ <DialogContent className="max-w-xl">
+ <DialogHeader>
+ <DialogTitle>Movimientos de stock</DialogTitle>
+ <DialogDescription>{movementsProduct?.name}</DialogDescription>
+ </DialogHeader>
+ <div className="space-y-3 py-2">
+ {movementsSummary && (
+ <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+ <div className="rounded-md border border-line p-2">
+ <p className="text-[12px] text-fg-muted">Vendidos 30 días</p>
+ <p className="text-[17px] font-semibold text-fg">{movementsSummary.sold30}</p>
+ </div>
+ <div className="rounded-md border border-line p-2">
+ <p className="text-[12px] text-fg-muted">Vendidos 90 días</p>
+ <p className="text-[17px] font-semibold text-fg">{movementsSummary.sold90}</p>
+ </div>
+ <div className="rounded-md border border-line p-2">
+ <p className="text-[12px] text-fg-muted">Libro suma</p>
+ <p className="text-[17px] font-semibold text-fg">{movementsSummary.sum}</p>
+ </div>
+ <div className="rounded-md border border-line p-2">
+ <p className="text-[12px] text-fg-muted">Última venta</p>
+ <p className="text-[15px] font-medium text-fg">
+ {movementsSummary.lastSaleAt ? new Date(movementsSummary.lastSaleAt).toLocaleDateString('es-MX') : 'nunca'}
+ </p>
+ </div>
+ </div>
+ )}
+ {movementsLoading ? (
+ <p className="py-6 text-center text-[15px] text-fg-muted">Cargando…</p>
+ ) : movements.length === 0 ? (
+ <p className="py-4 text-center text-[15px] text-fg-muted">
+ Sin movimientos registrados todavía. Los ajustes manuales de stock sí quedan aquí.
+ </p>
+ ) : (
+ <div className="max-h-[320px] divide-y divide-line overflow-y-auto rounded-md border border-line">
+ {movements.map((m) => (
+ <div key={m.id} className="flex items-center justify-between gap-3 px-3 py-2 text-[14px]">
+ <div className="min-w-0">
+ <p className="text-fg">
+ <span className={m.delta > 0 ? 'text-ok-600' : 'text-danger-600'}>{m.delta > 0 ? '+' : ''}{m.delta}</span>{' '}
+ <span className="text-fg-muted">{m.reason}{m.refType ? ` · ${m.refType}` : ''}</span>
+ </p>
+ <p className="truncate text-[12px] text-fg-subtle">
+ {new Date(m.at).toLocaleString('es-MX')}{m.actorName ? ` · ${m.actorName}` : ''}
+ </p>
+ </div>
+ </div>
+ ))}
+ </div>
  )}
  </div>
  <DialogFooter>

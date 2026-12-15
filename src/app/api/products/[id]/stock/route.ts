@@ -5,6 +5,7 @@ import { broadcast } from "@/lib/broadcast";
 import { logChange } from "@/lib/sync-engine";
 import { getDeviceId } from "@/lib/sync-utils";
 import { logAudit, getClientIp } from "@/lib/audit";
+import { newMovementId } from "@/lib/stock-movements";
 
 export async function POST(
   request: Request,
@@ -95,8 +96,25 @@ export async function POST(
           `;
 
       if (changed === 0) {
-        return { error: "insufficient" as const };
+      return { error: "insufficient" as const };
       }
+
+      // Libro append-only (§1.4): el ajuste manual queda registrado con su delta
+      // real (después del recorte a 0). Se crea la fila directamente porque la
+      // caché ya la movió el UPDATE condicional de arriba; applyStockMovements
+      // volvería a sumar el delta.
+      await tx.stockMovement.create({
+      data: {
+      id: newMovementId(),
+      productId,
+      delta,
+      reason: "adjust",
+      refType: "manual",
+      actorId: parseInt(session.user.id, 10),
+      deviceId: getDeviceId(),
+      idempotencyKey: `adjust:${productId}:${Date.now()}:${Math.random().toString(36).slice(2, 10)}`,
+      },
+      });
 
       const updated = await tx.product.findUnique({
         where: { id: productId },
