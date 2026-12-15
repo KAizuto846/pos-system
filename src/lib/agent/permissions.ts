@@ -1,7 +1,7 @@
 // Permisos del agente (§5.2.5): el rol acota los datos que puede ver.
 // El agente NO tiene tools de escritura; esto solo decide alcance de lectura.
 
-export type AgentRole = "ADMIN" | "CASHIER" | "HELPER";
+export type AgentRole = "ADMIN" | "CASHIER" | "HELPER" | "CUSTOMER";
 
 export interface ToolContext {
   userId: number;
@@ -9,7 +9,7 @@ export interface ToolContext {
   role: AgentRole;
 }
 
-const RANK: Record<AgentRole, number> = { HELPER: 1, CASHIER: 2, ADMIN: 3 };
+const RANK: Record<AgentRole, number> = { CUSTOMER: 0, HELPER: 1, CASHIER: 2, ADMIN: 3 };
 
 export function roleAtLeast(role: string, min: AgentRole): boolean {
   const r = (role in RANK ? role : "HELPER") as AgentRole;

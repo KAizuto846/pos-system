@@ -75,7 +75,7 @@ export const TOOLS: ToolDef[] = [
       properties: { q: { type: "string", description: "Nombre o código de barras" } },
       required: ["q"],
     },
-    minRole: "HELPER",
+    minRole: "CUSTOMER",
     run: async (args, ctx) => {
       const q = str(args.q, 60);
       if (!q) return { error: "Escribe el nombre o código a buscar" };
@@ -102,7 +102,7 @@ export const TOOLS: ToolDef[] = [
     name: "stock_bajo",
     description: "Lista productos activos con stock igual o por debajo del mínimo.",
     parameters: { type: "object", properties: {} },
-    minRole: "HELPER",
+    minRole: "CUSTOMER",
     run: async (_args, ctx) => {
       const low = await prisma.product.findMany({
         where: { active: true, stock: { lte: prisma.product.fields.minStock } },

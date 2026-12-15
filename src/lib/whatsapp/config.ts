@@ -12,9 +12,11 @@ export interface WhatsAppConfig {
   allowedPhones: string;
   /** Responder a mensajes entrantes con el agente de IA (si no, solo envíos). */
   autoReply: boolean;
+  /** Mostrar conteo exacto de existencias a clientes (§7.4). Si no, «sí hay». */
+  stockDetail: boolean;
 }
 
-const DEFAULTS: WhatsAppConfig = { enabled: false, mode: "bot", allowedPhones: "", autoReply: false };
+const DEFAULTS: WhatsAppConfig = { enabled: false, mode: "bot", allowedPhones: "", autoReply: false, stockDetail: false };
 
 export function parsePhones(csv: string): string[] {
   const norm = (s: string) => s.replace(/[^\d]/g, "");
@@ -41,6 +43,7 @@ export async function getWhatsAppConfig(): Promise<WhatsAppConfig> {
       mode: raw.mode === "self-chat" ? "self-chat" : "bot",
       allowedPhones: typeof raw.allowedPhones === "string" ? raw.allowedPhones : "",
       autoReply: raw.autoReply === true,
+      stockDetail: raw.stockDetail === true,
     };
   } catch {
     return { ...DEFAULTS };
@@ -54,6 +57,7 @@ export async function saveWhatsAppConfig(patch: Partial<WhatsAppConfig>): Promis
     mode: patch.mode === "self-chat" ? "self-chat" : patch.mode === "bot" ? "bot" : current.mode,
     allowedPhones: patch.allowedPhones !== undefined ? String(patch.allowedPhones).slice(0, 500) : current.allowedPhones,
     autoReply: patch.autoReply ?? current.autoReply,
+    stockDetail: patch.stockDetail ?? current.stockDetail,
   };
   await prisma.appSetting.upsert({ where: { key: KEY }, update: { value: JSON.stringify(next) }, create: { key: KEY, value: JSON.stringify(next) } });
   return next;

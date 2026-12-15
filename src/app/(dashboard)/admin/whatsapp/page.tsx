@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-interface Cfg { enabled: boolean; mode: 'bot' | 'self-chat'; allowedPhones: string; autoReply: boolean }
+interface Cfg { enabled: boolean; mode: 'bot' | 'self-chat'; allowedPhones: string; autoReply: boolean; stockDetail: boolean }
 interface UserRow { id: number; name: string; username: string; role: string; whatsappPhone: string | null }
 interface RuleRow { id: number; event: string; channel: string; target: string; active: boolean }
 interface Status { connected: boolean; user?: string | null; name?: string | null; lastError?: string | null; hasQr?: boolean; pending?: number; error?: string }
@@ -227,6 +227,10 @@ export default function WhatsAppPage() {
             <label className="flex items-center gap-2 text-[13px] text-fg-muted">
               <input type="checkbox" className="h-4 w-4" checked={cfg.autoReply} onChange={(e) => setCfg({ ...cfg, autoReply: e.target.checked })} />
               Responder mensajes con el agente de IA
+            </label>
+            <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+              <input type="checkbox" className="h-4 w-4" checked={cfg.stockDetail} onChange={(e) => setCfg({ ...cfg, stockDetail: e.target.checked })} />
+              Mostrar a clientes el conteo exacto de existencias
             </label>
             <div className="space-y-1">
               <Label>Modo</Label>

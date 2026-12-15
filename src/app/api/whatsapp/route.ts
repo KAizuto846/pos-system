@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     if (!isAdminRole(session.user.role)) return Response.json({ error: "Solo un administrador" }, { status: 403 });
 
     const body = (await request.json().catch(() => null)) as
-      | { action?: string; enabled?: boolean; mode?: string; allowedPhones?: string; autoReply?: boolean; to?: string; text?: string; from?: string; userId?: number; phone?: string }
+      | { action?: string; enabled?: boolean; mode?: string; allowedPhones?: string; autoReply?: boolean; stockDetail?: boolean; to?: string; text?: string; from?: string; userId?: number; phone?: string }
       | null;
     const action = body?.action || "config";
 
@@ -48,6 +48,7 @@ export async function POST(request: Request) {
         ...(body?.mode ? { mode: body.mode as "bot" | "self-chat" } : {}),
         ...(body?.allowedPhones !== undefined ? { allowedPhones: String(body.allowedPhones) } : {}),
         ...(body?.autoReply !== undefined ? { autoReply: body.autoReply === true } : {}),
+        ...(body?.stockDetail !== undefined ? { stockDetail: body.stockDetail === true } : {}),
       });
       void logAudit({
         userId: parseInt(session.user.id, 10),

@@ -8,6 +8,7 @@ import { getWhatsAppConfig, parsePhones } from "@/lib/whatsapp/config";
 import { getAiConfig } from "@/lib/agent/config";
 import { runAgent } from "@/lib/agent/loop";
 import { normalizeRole, type ToolContext } from "@/lib/agent/permissions";
+import { looksLikeStockQuestion, normalizeText, queryFromQuestion, searchCatalog } from "@/lib/whatsapp/catalog";
 
 const CURSOR_KEY = "whatsapp.cursor";
 
@@ -115,6 +116,85 @@ async function runCommand(cmd: WaCommand, ctx: ToolContext): Promise<string> {
   return `Ventas ${cmd.range}${ctx.role === "ADMIN" ? "" : " (tuyas)"}: $${total.toFixed(2)} en ${count} ticket(s).`;
 }
 
+// ---- Clientes (§7.4) -------------------------------------------------------
+
+const gCust = globalThis as unknown as { __posWaOffers?: Map<number, { productId: number; name: string; at: number }> };
+function offers(): Map<number, { productId: number; name: string; at: number }> {
+  if (!gCust.__posWaOffers) gCust.__posWaOffers = new Map();
+  return gCust.__posWaOffers;
+}
+
+export async function findCustomerByPhone(phone: string): Promise<{ id: number; name: string; whatsappVerifiedAt: Date | null } | null> {
+  const clean = phone.replace(/[^\d]/g, "");
+  const last10 = clean.slice(-10);
+  if (last10.length < 10) return null;
+  return prisma.customer.findFirst({
+    where: { active: true, phone: { contains: last10 } },
+    select: { id: true, name: true, whatsappVerifiedAt: true },
+  });
+}
+
+/** Respuesta a un cliente registrado que escribe al número del negocio. */
+async function handleCustomerMessage(
+  customer: { id: number; name: string; whatsappVerifiedAt: Date | null },
+  raw: { from: string; text: string },
+  cfg: Awaited<ReturnType<typeof getWhatsAppConfig>>
+): Promise<IncomingResult> {
+  const markVerified = async () => {
+    if (!customer.whatsappVerifiedAt) {
+      await prisma.customer.update({ where: { id: customer.id }, data: { whatsappVerifiedAt: new Date() } }).catch(() => undefined);
+    }
+  };
+
+  // ¿Aceptó la oferta de aviso de llegada?
+  const offer = offers().get(customer.id);
+  if (offer && /^(si|sí|sip|claro|va|de una|por favor|yes)$/i.test(normalizeText(raw.text))) {
+    offers().delete(customer.id);
+    await prisma.customerWishlistItem.create({ data: { customerId: customer.id, productId: offer.productId, name: offer.name, quantity: 1, notes: "vía WhatsApp" } });
+    await markVerified();
+    return { reply: `Listo, ${customer.name.split(" ")[0]}: te avisamos en este mismo número cuando llegue ${offer.name}.` };
+  }
+  if (offer && Date.now() - offer.at > 24 * 3600_000) offers().delete(customer.id);
+
+  const query = queryFromQuestion(raw.text);
+  if (query && (looksLikeStockQuestion(raw.text) || query.length >= 3)) {
+    const items = await prisma.product.findMany({
+      where: { active: true },
+      select: { id: true, name: true, price: true, stock: true, minStock: true, active: true },
+      take: 800,
+    });
+    const found = searchCatalog(query, items, 3);
+    await markVerified();
+    if (found.length === 0) {
+      return { reply: `No encontré «${query}» en el catálogo. ¿Me lo escribes como aparece en el empaque o con otra palabra?` };
+    }
+    const { item } = found[0];
+    if (item.stock > 0) {
+      const detail = cfg.stockDetail ? ` (${item.stock} disponibles)` : "";
+      return { reply: `Sí hay: ${item.name} — $${item.price.toFixed(2)}${detail}.` };
+    }
+    offers().set(customer.id, { productId: item.id, name: item.name, at: Date.now() });
+    return { reply: `Por ahora no hay existencias de ${item.name}. ¿Te aviso cuando llegue? Responde SÍ y lo apuntamos.` };
+  }
+
+  // Pregunta libre: agente restringido (solo catálogo) si está activo.
+  if (!cfg.autoReply) return { reply: null, reason: "autoReply-desactivado" };
+  const ai = await getAiConfig();
+  if (!ai.enabled || !ai.baseUrl || !ai.apiKey || !ai.model) {
+    return { reply: "Puedo consultarte existencias del catálogo: escribe el producto que buscas." };
+  }
+  const ctx: ToolContext = { userId: 0, userName: customer.name.split(" ")[0] || "cliente", role: "CUSTOMER" };
+  const result = await runAgent({
+    cfg: ai,
+    ctx,
+    businessName: process.env.BUSINESS_NAME || "el negocio",
+    history: [],
+    message: raw.text,
+  });
+  await markVerified();
+  return { reply: result.reply.slice(0, 3500) };
+}
+
 // ---- Procesar un mensaje ---------------------------------------------------
 
 export interface IncomingResult {
@@ -128,26 +208,31 @@ export async function handleIncoming(raw: { from: string; text: string; pushName
     if (!cfg.enabled) return { reply: null, reason: "canal-desactivado" };
 
     const from = raw.from.replace(/[^\d]/g, "");
-    if (!isAllowedPhone(from, cfg.allowedPhones)) return { reply: null, reason: "no-permitido" };
-
     const rl = state().limiter.check(from);
     if (!rl.ok) return { reply: null, reason: rl.reason };
 
-    const user = await prisma.user.findUnique({ where: { whatsappPhone: from }, select: { id: true, name: true, role: true, active: true } });
-    const ctx: ToolContext = user
-      ? { userId: user.id, userName: user.name || "usuario", role: normalizeRole(user.role) }
-      : { userId: 0, userName: raw.pushName || "contacto", role: "CASHIER" };
-
     // Baja de promociones (§7.2): STOP / «no gracias» desde el propio número.
     if (/^(stop|baja|salir|no gracias|no, gracias)$/i.test(raw.text.trim())) {
-      const last10 = from.slice(-10);
-      const cust = await prisma.customer.findFirst({ where: { phone: { contains: last10 } }, select: { id: true } });
-      if (cust) {
-        await prisma.customer.update({ where: { id: cust.id }, data: { marketingOptIn: false, marketingOptOutAt: new Date() } });
-        return { reply: "Listo: no volverás a recibir promociones. Si quieres reactivarlas, avísanos en la tienda." };
-      }
-      return { reply: "No encontré tu número entre nuestros clientes, así que no tienes promociones activas con nosotros." };
+    const last10 = from.slice(-10);
+    const custStop = await prisma.customer.findFirst({ where: { phone: { contains: last10 } }, select: { id: true } });
+    if (custStop) {
+    await prisma.customer.update({ where: { id: custStop.id }, data: { marketingOptIn: false, marketingOptOutAt: new Date() } });
+    return { reply: "Listo: no volverás a recibir promociones. Si quieres reactivarlas, avísanos en la tienda." };
     }
+    return { reply: "No encontré tu número entre nuestros clientes, así que no tienes promociones activas con nosotros." };
+    }
+
+    // ¿Empleado con número vinculado, cliente registrado o número permitido?
+    const user = await prisma.user.findUnique({ where: { whatsappPhone: from }, select: { id: true, name: true, role: true, active: true } });
+    if (!user) {
+    const customer = await findCustomerByPhone(from);
+    if (customer) return await handleCustomerMessage(customer, raw, cfg);
+    if (!isAllowedPhone(from, cfg.allowedPhones)) return { reply: null, reason: "no-permitido" };
+    }
+
+    const ctx: ToolContext = user
+    ? { userId: user.id, userName: user.name || "usuario", role: normalizeRole(user.role) }
+    : { userId: 0, userName: raw.pushName || "contacto", role: "CASHIER" };
 
     const cmd = parseCommand(raw.text);
     if (cmd) {

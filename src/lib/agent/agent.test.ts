@@ -116,3 +116,31 @@ describe('campañas: ventana horaria y plantilla', () => {
     expect(t).toBe('Hola Ana, hoy 15/12/2026 en Abarrotes Riz. {{raro}}');
   });
 });
+
+import { queryFromQuestion, searchCatalog, looksLikeStockQuestion } from "@/lib/whatsapp/catalog";
+
+describe('catálogo para clientes: búsqueda difusa (§7.4)', () => {
+  const items = [
+    { id: 1, name: 'Paracetamol 500 mg', price: 45, stock: 12, active: true },
+    { id: 2, name: 'Paracetamol jarabe 120 ml', price: 78, stock: 0, active: true },
+    { id: 3, name: 'Ibuprofeno 400 mg', price: 60, stock: 5, active: true },
+    { id: 4, name: 'Jabón Zote 200 g', price: 18, stock: 9, active: false },
+  ];
+  it('extrae la consulta de la pregunta', () => {
+    expect(queryFromQuestion('¿Tienen paracetamol?')).toBe('paracetamol');
+    expect(queryFromQuestion('Hola, bueno días, ¿tienen algo de ibuprofeno por favor?')).toContain('ibuprofeno');
+    expect(looksLikeStockQuestion('¿Tienen paracetamol?')).toBe(true);
+    expect(looksLikeStockQuestion('gracias')).toBe(false);
+  });
+  it('encuentra el producto correcto y prioriza el que tiene existencias', () => {
+    const r = searchCatalog('paracetamol', items, 3);
+    expect(r[0].item.name).toBe('Paracetamol 500 mg');
+    expect(r[0].item.stock).toBe(12);
+    const r2 = searchCatalog('paraacetamol', items, 3); // error de dedo
+    expect(r2[0].item.name).toContain('Paracetamol');
+  });
+  it('no inventa: consulta sin parecido devuelve vacío y excluye productos inactivos', () => {
+    expect(searchCatalog('llanta de auto', items)).toHaveLength(0);
+    expect(searchCatalog('zote', items)).toHaveLength(0);
+  });
+});
