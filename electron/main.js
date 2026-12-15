@@ -116,9 +116,29 @@ let lastServerErr = '';
 let isQuitting = false;
 const isPackaged = app.isPackaged;
 
-const SERVER_DIR = isPackaged
-  ? path.join(process.resourcesPath, 'standalone')
-  : path.join(__dirname, '..', '.next', 'standalone');
+// Next 16 puede dejar el servidor en `standalone/server.js` (plano) o en
+// `standalone/<app>/server.js` (con subcarpeta). Si solo se asumía el primero,
+// el paquete instalado mostraba "Instalación incompleta: Falta el servidor" y
+// la app no abría. Se busca el server.js de verdad en ambos casos.
+function resolveServerDir(base) {
+ if (fs.existsSync(path.join(base, "server.js"))) return base;
+ try {
+ for (const entry of fs.readdirSync(base, { withFileTypes: true })) {
+ if (!entry.isDirectory()) continue;
+ const candidate = path.join(base, entry.name);
+ if (fs.existsSync(path.join(candidate, "server.js"))) return candidate;
+ }
+ } catch (e) {
+ console.error("[standalone] no se pudo leer el directorio:", e.message);
+ }
+ return base;
+}
+
+const SERVER_DIR = resolveServerDir(
+ isPackaged
+ ? path.join(process.resourcesPath, 'standalone')
+ : path.join(__dirname, '..', '.next', 'standalone')
+);
 
 const SERVER_SCRIPT = path.join(SERVER_DIR, 'server.js');
 
