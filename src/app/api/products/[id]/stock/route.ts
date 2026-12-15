@@ -30,6 +30,16 @@ export async function POST(
     const body = await request.json();
     const { quantity } = body;
     const withBatches = body?.withBatches === true;
+    // Motivo obligatorio para el ajuste manual (§11.3): queda en el libro de
+    // movimientos y es lo que después explica el «stock dudoso».
+    const adjustReason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 60) : "";
+    const adjustNote = typeof body?.note === "string" ? body.note.trim().slice(0, 200) : "";
+    if (!adjustReason) {
+    return Response.json(
+    { error: "Indica el motivo del ajuste (conteo, merma, compra no registrada, caducidad…)" },
+    { status: 400 }
+    );
+    }
 
     if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity === 0) {
       return Response.json(
@@ -108,13 +118,14 @@ export async function POST(
       id: newMovementId(),
       productId,
       delta,
-      reason: "adjust",
-      refType: "manual",
+      reason: adjustReason,
+      refType: "adjust",
       actorId: parseInt(session.user.id, 10),
       deviceId: getDeviceId(),
       idempotencyKey: `adjust:${productId}:${Date.now()}:${Math.random().toString(36).slice(2, 10)}`,
       },
       });
+      // La nota libre va en el registro de auditoría (más abajo), no en el libro.
 
       const updated = await tx.product.findUnique({
         where: { id: productId },
@@ -156,8 +167,10 @@ export async function POST(
       entityId: productId,
       description: `Ajuste de stock: ${ajusteReal >= 0 ? '+' : ''}${ajusteReal} (${result.updated.name || '#' + productId})`,
       details: {
-        cambios: { stock: { antes: result.updated.stock - ajusteReal, despues: result.updated.stock } },
-        ajuste: ajusteReal,
+      cambios: { stock: { antes: result.updated.stock - ajusteReal, despues: result.updated.stock } },
+      ajuste: ajusteReal,
+      motivo: adjustReason,
+      ...(adjustNote ? { nota: adjustNote } : {}),
       },
       before: { stock: result.updated.stock - ajusteReal },
       after: { stock: result.updated.stock },

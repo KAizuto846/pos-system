@@ -41,7 +41,7 @@ export async function getStockSuspects(): Promise<StockSuspectRow[]> {
     prisma.stockMovement.groupBy({ by: ['productId'], _sum: { delta: true } }),
     prisma.stockMovement.groupBy({
       by: ['productId'],
-      where: { reason: 'adjust', createdAt: { gte: since30 } },
+      where: { OR: [{ refType: 'adjust' }, { reason: 'adjust' }], createdAt: { gte: since30 } },
       _count: { _all: true },
     }),
     prisma.saleItem.groupBy({

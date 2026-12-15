@@ -8,6 +8,7 @@ import { getDeviceId } from "@/lib/sync-utils";
 import { logAudit, getClientIp } from "@/lib/audit";
 import { isHelperRole, helperForbidden } from "@/lib/roles";
 import { claimBarcode } from "@/lib/product-barcode";
+import { getStockSuspects } from "@/lib/stock-suspect";
 import type { Prisma } from "@prisma/client";
 
 export async function GET(request: Request) {
@@ -42,6 +43,16 @@ export async function GET(request: Request) {
     const active = searchParams.get("active");
     // pieces=only: solo productos "Pieza de ..." (piezas sueltas de una caja)
     const pieces = searchParams.get("pieces");
+    // Filtros de la ventana de inventario (§11.3). Todos combinables y observables
+    // en la URL (?lowStock=true&noImage=true...).
+    const lowStock = searchParams.get("lowStock") === "true";
+    const noImage = searchParams.get("noImage") === "true";
+    const noSalesDays = parseInt(searchParams.get("noSalesDays") || "0", 10);
+    const expiringDays = parseInt(searchParams.get("expiringDays") || "0", 10);
+    const suspicious = searchParams.get("suspect") === "true";
+    const sortParam = searchParams.get("sort") || "name";
+    const dir: "asc" | "desc" = searchParams.get("dir") === "desc" ? "desc" : "asc";
+    const SORTABLE = new Set(["name", "price", "cost", "stock", "minStock", "createdAt"]);
 
     const where: Prisma.ProductWhereInput = {};
 
@@ -116,8 +127,30 @@ export async function GET(request: Request) {
     if (isPosView) where.active = true;
 
     if (pieces === "only") {
-      where.pieceOfProductId = { not: null };
+    where.pieceOfProductId = { not: null };
     }
+
+    if (lowStock) {
+    // stock <= minStock — comparación entre dos columnas (Prisma field refs).
+    where.stock = { ...(typeof where.stock === "object" && where.stock ? where.stock : {}), lte: prisma.product.fields.minStock };
+    }
+    if (noImage) {
+    where.imagePath = null;
+    }
+    if (noSalesDays > 0) {
+    const sinceNoSales = new Date(Date.now() - noSalesDays * 86_400_000);
+    where.saleItems = { none: { sale: { createdAt: { gte: sinceNoSales } } } };
+    }
+    if (expiringDays > 0) {
+    const until = new Date(Date.now() + expiringDays * 86_400_000);
+    where.batches = { some: { quantity: { gt: 0 }, expiresAt: { not: null, lte: until } } };
+    }
+    if (suspicious) {
+    const rows = await getStockSuspects();
+    where.id = { in: rows.map((r) => r.productId) };
+    }
+
+    const orderBy = (SORTABLE.has(sortParam) ? sortParam : "name") as "name" | "price" | "cost" | "stock" | "minStock" | "createdAt";
 
     const productQuery = isPosView
       ? prisma.product.findMany({
@@ -139,7 +172,7 @@ export async function GET(request: Request) {
             unitsPerBox: true,
             boxRemainder: true,
           },
-          orderBy: { name: "asc" as const },
+          orderBy: { [orderBy]: dir },
           skip,
           take: limit,
         })
@@ -163,7 +196,7 @@ export async function GET(request: Request) {
               take: 1,
             },
           },
-          orderBy: { name: "asc" as const },
+          orderBy: { [orderBy]: dir },
           skip,
           take: limit,
         });

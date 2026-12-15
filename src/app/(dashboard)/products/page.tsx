@@ -228,6 +228,8 @@ export default function ProductsPage() {
   // Stock adjust
   const [stockAdjust, setStockAdjust] = useState('');
   const [stockWithBatches, setStockWithBatches] = useState(false);
+ const [stockReason, setStockReason] = useState('Conteo físico');
+ const [stockNote, setStockNote] = useState('');
 
   // Gestión de cajas (pedidos por cajas, sin producto en inventario)
   const [boxProducts, setBoxProducts] = useState<BoxProduct[]>([]);
@@ -712,7 +714,7 @@ export default function ProductsPage() {
     const res = await fetch(`/api/products/${selectedProduct.id}/stock`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ quantity: parseInt(stockAdjust, 10), withBatches: stockWithBatches }),
+      body: JSON.stringify({ quantity: parseInt(stockAdjust, 10), withBatches: stockWithBatches, reason: stockReason, note: stockNote }),
     });
     const data = await res.json().catch(() => ({}));
     setFormLoading(false);
@@ -1676,10 +1678,27 @@ export default function ProductsPage() {
                 <Label>Ajuste (usa negativo para reducir)</Label>
                 <Input type="number" value={stockAdjust} onChange={(e) => setStockAdjust(e.target.value)} placeholder="ej. 10 o -5" required />
               </div>
+              <div className="space-y-2">
+              <Label>Motivo del ajuste (obligatorio)</Label>
+              <select
+              className="h-10 w-full rounded-md border border-line bg-surface px-3 text-[14px] text-fg"
+              value={stockReason}
+              onChange={(e) => setStockReason(e.target.value)}
+              >
+              <option>Conteo físico</option>
+              <option>Merma</option>
+              <option>Caducidad</option>
+              <option>Compra no registrada</option>
+              <option>Devolución a proveedor</option>
+              <option>Otro</option>
+              </select>
+              <Input value={stockNote} onChange={(e) => setStockNote(e.target.value)} placeholder="Nota opcional (ej. conteo del 15 dic)" maxLength={200} />
+              <p className="text-[11px] text-fg-subtle">El ajuste queda en el libro de movimientos con tu nombre y este motivo.</p>
+              </div>
               <label className="flex items-start gap-2 text-xs text-fg-muted">
-                <input
-                  type="checkbox"
-                  checked={stockWithBatches}
+              <input
+              type="checkbox"
+              checked={stockWithBatches}
                   onChange={(e) => setStockWithBatches(e.target.checked)}
                   className="mt-0.5 h-4 w-4"
                 />
