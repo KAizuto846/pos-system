@@ -37,6 +37,8 @@ export interface DiscountRuleInput {
   scopeIds?: number[];
   conditions?: DiscountConditions;
   autoApply?: boolean;
+  /** Si es false, un CASHIER no puede aplicarla (§9). */
+  cashierAllowed?: boolean;
   couponCode?: string | null;
   maxDiscountAmount?: number | null;
   priority?: number;
@@ -58,11 +60,13 @@ export interface CartLine {
 }
 
 export interface PricingContext {
-  now: Date;
-  customerTier?: string | null;
-  paymentMethodName?: string | null;
-  couponCode?: string | null;
-  firstPurchase?: boolean;
+ now: Date;
+ customerTier?: string | null;
+ paymentMethodName?: string | null;
+ couponCode?: string | null;
+ firstPurchase?: boolean;
+ /** Rol que cobra: un CASHIER no aplica reglas con cashierAllowed = false (§9). */
+ role?: string | null;
 }
 
 export interface AppliedDiscount {
@@ -261,9 +265,10 @@ export function priceCart(lines: CartLine[], rules: DiscountRuleInput[], ctx: Pr
   const subtotal = round2(lines.reduce((s, l) => s + l.price * l.quantity, 0));
 
   const eligible = rules.filter((r) => {
-    if (r.active === false) return false;
-    if (!r.autoApply && !r.couponCode) return false;
-    return ruleConditionsMet(r, lines, ctx).ok;
+  if (r.active === false) return false;
+  if (!r.autoApply && !r.couponCode) return false;
+  if (ctx.role === "CASHIER" && r.cashierAllowed === false) return false;
+  return ruleConditionsMet(r, lines, ctx).ok;
   });
 
   // Candidatos con su monto calculado (solo los que dan algo).

@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — Descuentos por rol: `cashierAllowed` y tope de descuento manual (idea 9, en main; sin release)
+**Qué**: `DiscountRule.cashierAllowed` (migración `20261215233000_discount_cashier`; la columna debe ir en camelCase porque este modelo no usa `@map` y si no Prisma pide redefinir la tabla). `PricingContext.role`: un CASHIER no recibe reglas con `cashierAllowed=false`. `POST /api/sales` pasa el rol y aplica el tope global `pos.maxManualDiscountPercent` (AppSetting, 15 % por defecto) al descuento manual que no viene del motor: si un no-ADMIN manda un `discountTotal` mayor, responde 400 «descuento manual de $X supera el tope de 15 % ($Y) para tu rol; pide autorización a un administrador». La API de descuentos acepta y guarda `cashierAllowed` al crear y editar.
+**Pendiente del doc**: `requireAdminPin` real (hoy se rechaza, no se pide PIN), casilla en la UI de `/descuentos`, y pasar el rol a `/api/pricing/preview` para que el previo coincida con el cobro.
+**Verificado**: `tsc` limpio; 148 pruebas; build; drift OK; E2E: regla 20 % con `cashierAllowed=false` → ADMIN paga 160 (desc 40) y CAJERA paga 200 (regla omitida); CAJERA con descuento manual 20 → 180; con 50 → 400 con el mensaje del tope.
+
 ### 2026-12-15 — Filtros y detalle en la bitácora de Mensajes (idea 8.6, en main; sin release)
 **Qué**: `GET /api/messages` acepta `channel` (whatsapp|email) y `result` (ok|error) y devuelve además `total` y `errors`. En `/mensajes` → Mensajes hay chips Todos / Enviados / Con error / WhatsApp / Correo que recargan con el filtro, y al pulsar un mensaje se despliega el texto completo (con aviso «No hay mensajes con este filtro» cuando queda vacío).
 **Pendiente del doc**: «reintentar fallidos» desde la bitácora (hoy los reintentos son por campaña) y panel lateral con conexión del puente y cuota; los mensajes de campaña no guardan `recipientId` para saber a quién reenviar.

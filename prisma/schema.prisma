@@ -881,6 +881,8 @@ model DiscountRule {
   scopeIds String @default("[]")
   conditions String @default("{}")
   autoApply Boolean @default(true)
+  // El CASHIER solo puede aplicar reglas marcadas aquí (§9).
+  cashierAllowed Boolean @default(true)
   couponCode String? @unique
   maxDiscountAmount Float?
   priority Int @default(0)

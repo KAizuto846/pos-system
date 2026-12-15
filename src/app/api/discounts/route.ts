@@ -72,6 +72,7 @@ export async function POST(request: Request) {
         scopeIds: JSON.stringify(rule.scopeIds),
         conditions: JSON.stringify(rule.conditions),
         autoApply: rule.autoApply,
+ cashierAllowed: rule.cashierAllowed,
         couponCode: rule.couponCode,
         maxDiscountAmount: rule.maxDiscountAmount,
         priority: rule.priority,

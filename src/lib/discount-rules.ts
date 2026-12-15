@@ -32,12 +32,13 @@ export interface RuleRow {
   scopeIds: string;
   conditions: string;
   autoApply: boolean;
+  cashierAllowed: boolean;
   couponCode: string | null;
   maxDiscountAmount: number | null;
   priority: number;
   stackable: boolean;
   costGuard: string | null;
-}
+  }
 
 function safeParse<T>(raw: string | null | undefined, fallback: T): T {
   try {
@@ -57,6 +58,7 @@ export function ruleFromRow(r: RuleRow): DiscountRuleInput {
     scopeIds: safeParse<number[]>(r.scopeIds, []),
     conditions: safeParse<DiscountConditions>(r.conditions, {}),
     autoApply: r.autoApply,
+    cashierAllowed: r.cashierAllowed,
     couponCode: r.couponCode,
     maxDiscountAmount: r.maxDiscountAmount,
     priority: r.priority,
@@ -79,6 +81,7 @@ export interface RuleBody {
   scopeIds?: unknown;
   conditions?: unknown;
   autoApply?: unknown;
+ cashierAllowed?: unknown;
   couponCode?: unknown;
   maxDiscountAmount?: unknown;
   priority?: unknown;
@@ -95,13 +98,14 @@ export interface NormalizedRule {
   scopeIds: number[];
   conditions: DiscountConditions;
   autoApply: boolean;
+  cashierAllowed: boolean;
   couponCode: string | null;
   maxDiscountAmount: number | null;
   priority: number;
   stackable: boolean;
   costGuard: { marginPctMin: number } | null;
   active: boolean;
-}
+  }
 
 /** Valida y normaliza el cuerpo de una regla. Devuelve error legible o la regla. */
 export function normalizeRuleBody(body: RuleBody): { error?: string; rule?: NormalizedRule } {
@@ -171,6 +175,7 @@ export function normalizeRuleBody(body: RuleBody): { error?: string; rule?: Norm
       scopeIds,
       conditions,
       autoApply: body.autoApply !== false,
+      cashierAllowed: body.cashierAllowed !== false,
       couponCode,
       maxDiscountAmount,
       priority,

@@ -368,9 +368,26 @@ const saleProductMap = new Map(saleProducts.map((prod) => [prod.id, prod]));
  paymentMethodName: salePm?.name ?? null,
  couponCode: data.couponCode && data.couponCode.trim() ? data.couponCode.trim().toUpperCase() : null,
  firstPurchase: Boolean(saleCustomer) && (saleCustomer?.purchaseCount ?? 0) === 0,
+ role: session.user.role === "ADMIN" ? "ADMIN" : session.user.role === "CASHIER" ? "CASHIER" : "HELPER",
  });
  const engineDiscount = priced.discounts.length > 0 ? priced.discountTotal : 0;
  const discountToUse = engineDiscount > 0 ? engineDiscount : (data.discountTotal || 0);
+
+ // Tope de descuento manual (§9): un no administrador no puede regalar más del
+ // porcentaje configurado (AppSetting pos.maxManualDiscountPercent, 15 % por
+ // defecto). Las reglas ya aplicadas por el motor no cuentan para este tope.
+ if (session.user.role !== "ADMIN" && engineDiscount === 0 && (data.discountTotal || 0) > 0) {
+ const capRow = await tx.appSetting.findUnique({ where: { key: "pos.maxManualDiscountPercent" } });
+ const capPct = Math.min(100, Math.max(0, Number(capRow?.value ?? 15)));
+ const beforeDiscount = data.items.reduce(
+ (sum: number, i: { productId: number; quantity: number; price: number }) => sum + (taxedPrices[i.productId] ?? i.price) * i.quantity,
+ 0
+ );
+ const capAmount = Math.round(beforeDiscount * capPct * 100) / 10000;
+ if (data.discountTotal > capAmount + 0.009) {
+ throw new Error(`descuento manual de $${data.discountTotal.toFixed(2)} supera el tope de ${capPct}% ($${capAmount.toFixed(2)}) para tu rol; pide autorización a un administrador`);
+ }
+ }
 
  const recomputedTotal = data.items.reduce(
  (sum: number, i: { productId: number; quantity: number; price: number }) => sum + (taxedPrices[i.productId] ?? i.price) * i.quantity,
@@ -641,7 +658,7 @@ const saleProductMap = new Map(saleProducts.map((prod) => [prod.id, prod]));
     const message = error instanceof Error ? error.message : "Error al crear venta";
     console.error("Error creating sale:", error);
 
-    if (message.includes("no encontrado") || message.includes("insuficiente")) {
+    if (message.includes("no encontrado") || message.includes("insuficiente") || message.includes("descuento manual")) {
       return Response.json({ error: message }, { status: 400 });
     }
 
