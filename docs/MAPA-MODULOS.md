@@ -295,6 +295,10 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — Puente de WhatsApp: sin ventana de consola y sin bucle de relanzamientos (Windows, en main; sin release)
+**Qué**: `spawn` del puente en `src/lib/whatsapp/bridge.ts` ahora lleva `windowsHide: true` (no debe abrir una consola encima del POS). Se añadió enfriamiento (`failUntil`): si no se encuentra `whatsapp-bridge/server.mjs` no se reintenta en 5 min; si el hijo no anuncia puerto, 60 s; si el hijo sale, 30 s. Antes el bucle de entrantes (cada 6 s) volvía a lanzar el hijo en cada tick cuando el canal estaba activo y el puente fallaba.
+**Verificado**: `tsc` limpio, 148 pruebas, build; standalone copiado a `/tmp/t3` sin la carpeta del puente: `GET /api/whatsapp?qr=1` → `{'connected': False, 'error': 'No se encontró whatsapp-bridge/server.mjs'}` en 24 ms y la segunda llamada en 23 ms (antes habría intentado spawnear); sin errores en el log del servidor.
+
 ### 2026-12-15 — POS: `N` nueva venta y barra de pistas (idea 13, en main; sin release)
 **Qué**: en `/pos`, `N` (fuera de campos de texto, sin cobro ni ticket abiertos) inicia una venta nueva con confirmación si hay carrito, o enfoca la búsqueda si está vacío. Al pie del POS se añadió la barra de pistas `F2 buscar · F3 cobrar · N nueva venta · Esc limpiar búsqueda`.
 **Pendiente del doc**: `Ctrl+S`, `Del` (quitar línea seleccionada), `+`/`−` sobre la línea seleccionada y `F8` (cierre de turno: no existe aún la ventana/API de cierre en el repo); acciones de productos/clientes en la paleta.

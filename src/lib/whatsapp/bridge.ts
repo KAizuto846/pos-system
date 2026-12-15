@@ -8,21 +8,24 @@ import os from "node:os";
 import path from "node:path";
 
 interface BridgeState {
-  proc: ChildProcess | null;
-  port: number;
-  token: string;
-  starting: Promise<void> | null;
-  lastError: string;
-  startedAt: number;
+ proc: ChildProcess | null;
+ port: number;
+ token: string;
+ starting: Promise<void> | null;
+ lastError: string;
+ startedAt: number;
+ /** Tras un fallo no se reintenta el spawn hasta este instante (evita
+  *  relanzar el hijo cada 6 s y el parpadeo de consola en Windows). */
+ failUntil: number;
 }
 
 const g = globalThis as unknown as { __posWhatsAppBridge?: BridgeState };
 
 function state(): BridgeState {
-  if (!g.__posWhatsAppBridge) {
-    g.__posWhatsAppBridge = { proc: null, port: 0, token: "", starting: null, lastError: "", startedAt: 0 };
-  }
-  return g.__posWhatsAppBridge;
+ if (!g.__posWhatsAppBridge) {
+ g.__posWhatsAppBridge = { proc: null, port: 0, token: "", starting: null, lastError: "", startedAt: 0, failUntil: 0 };
+ }
+ return g.__posWhatsAppBridge;
 }
 
 function sessionDir(): string {
@@ -47,13 +50,17 @@ function findBridgeScript(): string | null {
 }
 
 async function start(): Promise<void> {
-  const s = state();
-  if (s.proc && s.port) return;
-  const script = findBridgeScript();
-  if (!script) {
-    s.lastError = "No se encontró whatsapp-bridge/server.mjs";
-    throw new Error(s.lastError);
-  }
+ const s = state();
+ if (s.proc && s.port) return;
+ if (s.failUntil > Date.now() && !s.proc) {
+ throw new Error(s.lastError || "puente no disponible");
+ }
+ const script = findBridgeScript();
+ if (!script) {
+ s.lastError = "No se encontró whatsapp-bridge/server.mjs";
+ s.failUntil = Date.now() + 5 * 60_000;
+ throw new Error(s.lastError);
+ }
   s.token = randomUUID();
   s.lastError = "";
   s.port = 0;
@@ -71,7 +78,9 @@ async function start(): Promise<void> {
       SESSION_DIR: sessionDir(),
     },
     stdio: ["ignore", "pipe", "pipe"],
-  });
+    // Windows: el hijo no debe abrir una ventana de consola encima del POS.
+    windowsHide: true,
+    });
   s.proc = child;
   s.startedAt = Date.now();
 
@@ -89,9 +98,11 @@ async function start(): Promise<void> {
     s.lastError = chunk.toString().slice(0, 300);
   });
   child.on("exit", (code) => {
-    s.proc = null;
-    if (!portResolved) s.lastError = `El puente salió con código ${code}`;
-    else s.port = 0;
+  s.proc = null;
+  if (!portResolved) s.lastError = `El puente salió con código ${code}`;
+  else s.port = 0;
+  // Si se cae, no relanzarlo inmediatamente (bucle de spawns en Windows).
+  s.failUntil = Date.now() + 30_000;
   });
 
   // Esperar a que anuncie el puerto (máx. 15 s).
@@ -101,8 +112,9 @@ async function start(): Promise<void> {
     await new Promise((r) => setTimeout(r, 150));
   }
   if (s.port === 0) {
-    s.lastError = s.lastError || "El puente no anunció su puerto";
-    throw new Error(s.lastError);
+  s.lastError = s.lastError || "El puente no anunció su puerto";
+  s.failUntil = Date.now() + 60_000;
+  throw new Error(s.lastError);
   }
 }
 
