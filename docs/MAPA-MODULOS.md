@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — Inventario: chips de filtro con contador (idea 11, en main; sin release)
+**Qué**: `GET /api/products/counts` devuelve `total`, `active`, `inactive`, `lowStock` (activos con `stock <= minStock`) y `outOfStock` (activos con `stock <= 0`). En `/products` hay una fila de chips Todos / Activos / Inactivos / Stock bajo / Sin stock con su contador, que ajustan los filtros existentes (`active`, `lowStock`, `stockMin=stockMax=0`) y recargan la lista.
+**Pendiente del doc**: escribir el filtro en la URL (hoy solo estado local), panel lateral por producto con pestañas, selección múltiple y columna de rotación.
+**Verificado**: `tsc` limpio, build; E2E con 5 productos (2 normales, 1 bajo, 1 sin stock, 1 inactivo): counts `{total:5,active:4,inactive:1,lowStock:2,outOfStock:1}`; `active=true`→4, `active=false`→1, `lowStock=true`→2 (`Bajo stock`, `Sin stock`), `stockMax=0&stockMin=0`→1 (`Sin stock`), `active=all`→5.
+
 ### 2026-12-15 — Causa raíz del «no abre» en la app empaquetada: el standalone viene en subcarpeta (en main; sin release)
 **Qué**: `electron/main.js` asumía `SERVER_DIR = standalone/` con `server.js` directo. El build de Next 16 de este repo deja `.next/standalone/pos-system/server.js`, así que en el paquete `SERVER_SCRIPT` no existía: la app mostraba «Instalación incompleta: Falta el servidor (standalone/server.js)» y no arrancaba (o el hijo salía al instante). Se añadió `resolveServerDir(base)`: usa `base` si tiene `server.js` y, si no, el primer subdirectorio que lo tenga (sirve para `.next/standalone` y para `resources/standalone`).
 **Verificado**: con `xvfb-run` y Electron reales, `electron . --user-data-dir=/tmp/edata2` → `[wait] Esperando servidor en http://127.0.0.1:3004`, `[db] [init-db] BD nueva · migraciones procesadas: 42 · errores: 0`, `LISTEN 0.0.0.0:3004`, `GET /login` → **200**, ventana conectada por SSE (`[SSE] Client connected`). Los únicos errores del log son de GPU de Xvfb (esperados sin GPU). Antes del arreglo, la misma prueba dejaba el puerto 3004 sin escuchar y el log sin servidor.

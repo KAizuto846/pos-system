@@ -160,6 +160,8 @@ export default function ProductsPage() {
   const [filterStockMax, setFilterStockMax] = useState('');
   const [filterMinStockMin, setFilterMinStockMin] = useState('');
   const [filterMinStockMax, setFilterMinStockMax] = useState('');
+ const [lowStockOnly, setLowStockOnly] = useState(false);
+ const [counts, setCounts] = useState<{ total: number; active: number; inactive: number; lowStock: number; outOfStock: number } | null>(null);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [total, setTotal] = useState(0);
@@ -274,6 +276,7 @@ export default function ProductsPage() {
     if (filterStockMax) params.set('stockMax', filterStockMax);
     if (filterMinStockMin) params.set('minStockMin', filterMinStockMin);
     if (filterMinStockMax) params.set('minStockMax', filterMinStockMax);
+ if (lowStockOnly) params.set('lowStock', 'true');
     params.set('page', String(pageNum));
     params.set('limit', String(LIMIT));
 
@@ -305,7 +308,7 @@ export default function ProductsPage() {
     }
   }, [search, filterDepartment, filterSupplier, filterActive,
       filterPriceMin, filterPriceMax, filterCostMin, filterCostMax,
-      filterStockMin, filterStockMax, filterMinStockMin, filterMinStockMax]);
+      filterStockMin, filterStockMax, filterMinStockMin, filterMinStockMax, lowStockOnly]);
 
   const fetchDepartments = () => {
     fetch('/api/departments')
@@ -326,10 +329,14 @@ export default function ProductsPage() {
   };
 
   useEffect(() => {
-    fetchDepartments();
-    fetchSuppliers();
-    fetchBoxes();
-    return () => productsAbortRef.current?.abort();
+  fetchDepartments();
+  fetchSuppliers();
+  fetchBoxes();
+  fetch('/api/products/counts')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((c) => { if (c && typeof c.total === 'number') setCounts(c); })
+  .catch(() => {});
+  return () => productsAbortRef.current?.abort();
   }, []);
 
   // Debounced search
@@ -1101,7 +1108,34 @@ export default function ProductsPage() {
 
       {/* Filters */}
       <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-wrap items-center gap-2">
+ {([
+  ['all', 'Todos', counts?.total],
+  ['active', 'Activos', counts?.active],
+  ['inactive', 'Inactivos', counts?.inactive],
+  ['low', 'Stock bajo', counts?.lowStock],
+  ['out', 'Sin stock', counts?.outOfStock],
+ ] as const).map(([k, label, n]) => {
+  const on = k === 'low' ? lowStockOnly : k === 'out' ? filterStockMax === '0' && filterStockMin === '0' : k === 'inactive' ? filterActive === 'false' && !lowStockOnly : k === 'all' ? filterActive === 'all' && !lowStockOnly && filterStockMax !== '0' : filterActive === 'true' && !lowStockOnly && filterStockMax !== '0';
+  return (
+   <Button
+    key={k}
+    type="button"
+    size="sm"
+    variant={on ? 'default' : 'secondary'}
+    onClick={() => {
+     setLowStockOnly(k === 'low');
+     setFilterActive(k === 'all' ? 'all' : k === 'inactive' ? 'false' : 'true');
+     setFilterStockMin(k === 'out' ? '0' : '');
+     setFilterStockMax(k === 'out' ? '0' : '');
+    }}
+   >
+    {label}{typeof n === 'number' ? ` (${n})` : ''}
+   </Button>
+  );
+ })}
+ </div>
+ <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
             <Input
