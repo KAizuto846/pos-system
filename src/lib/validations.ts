@@ -99,6 +99,7 @@ export const saleSchema = z.object({
   paymentMethodId: z.number(),
   total: z.number().min(0),
   discountTotal: z.number().min(0).default(0),
+  couponCode: z.string().max(40).optional(),
   customerId: z.number().nullable().optional(),
   cashReceived: z.number().min(0).nullable().optional(),
   change: z.number().min(0).nullable().optional(),

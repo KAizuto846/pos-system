@@ -340,16 +340,59 @@ const saleProductMap = new Map(saleProducts.map((prod) => [prod.id, prod]));
  const taxActive = taxesApplied.length > 0;
  taxBase = data.items.reduce((sum: number, i: { price: number; quantity: number }) => sum + i.price * i.quantity, 0);
  taxPercentage = taxesApplied.reduce((sum, t) => sum + t.percentage, 0);
+
+ // Motor de descuentos (§9): el servidor recalcula con priceCart. Si hay
+ // reglas aplicadas, su descuento manda sobre el discountTotal del cliente y
+ // se guardan las filas de SaleDiscount; si no, se respeta lo que mandó el POS.
+ const { priceCart } = await import("@/lib/pricing");
+ const { loadRulesForPricing } = await import("@/lib/discount-rules");
+ const [discountRules, saleCustomer, salePm] = await Promise.all([
+ loadRulesForPricing(),
+ data.customerId ? tx.customer.findUnique({ where: { id: data.customerId }, select: { tier: true, purchaseCount: true } }) : Promise.resolve(null),
+ tx.paymentMethod.findUnique({ where: { id: data.paymentMethodId }, select: { name: true } }),
+ ]);
+ const cartLines = data.items.map((i: { productId: number; quantity: number; price: number }) => {
+ const p = saleProductMap.get(i.productId);
+ return {
+ productId: i.productId,
+ departmentId: p?.departmentId ?? null,
+ supplierId: p?.supplierId ?? null,
+ price: taxActive ? (taxedPrices[i.productId] ?? i.price) : i.price,
+ cost: p?.cost ?? 0,
+ quantity: i.quantity,
+ };
+ });
+ const priced = priceCart(cartLines, discountRules, {
+ now: new Date(),
+ customerTier: saleCustomer?.tier ?? null,
+ paymentMethodName: salePm?.name ?? null,
+ couponCode: data.couponCode && data.couponCode.trim() ? data.couponCode.trim().toUpperCase() : null,
+ firstPurchase: Boolean(saleCustomer) && (saleCustomer?.purchaseCount ?? 0) === 0,
+ });
+ const engineDiscount = priced.discounts.length > 0 ? priced.discountTotal : 0;
+ const discountToUse = engineDiscount > 0 ? engineDiscount : (data.discountTotal || 0);
+
  const recomputedTotal = data.items.reduce(
  (sum: number, i: { productId: number; quantity: number; price: number }) => sum + (taxedPrices[i.productId] ?? i.price) * i.quantity,
  0
- ) - (data.discountTotal || 0);
+ ) - discountToUse;
 
  // Create the sale
-      const newSale = await tx.sale.create({
-      data: {
-      total: taxActive ? recomputedTotal : data.total,
-      discountTotal: data.discountTotal || 0,
+ const newSale = await tx.sale.create({
+ data: {
+ total: Math.max(0, Math.round((recomputedTotal + Number.EPSILON) * 100) / 100),
+ discountTotal: Math.round((discountToUse + Number.EPSILON) * 100) / 100,
+ couponCode: data.couponCode && data.couponCode.trim() ? data.couponCode.trim().toUpperCase() : null,
+ discounts: {
+ create: priced.discounts.map((d) => ({
+ ruleId: d.ruleId,
+ name: d.name,
+ kind: d.kind,
+ amount: d.amount,
+ base: d.base,
+ scopeRef: d.scopeRef || "",
+ })),
+ },
       // Impuesto cobrado en esta venta (para el total de impuestos del turno)
       taxAmount: taxActive ? taxAmount : 0,
       taxPercentage: taxActive ? taxPercentage : 0,

@@ -125,6 +125,7 @@ export default function PosPage() {
   const [total, setTotal] = useState(0);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState<string>('');
+ const [couponCode, setCouponCode] = useState('');
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkingOut, setCheckingOut] = useState(false);
   const [cashReceived, setCashReceived] = useState<number | null>(null);
@@ -548,6 +549,7 @@ export default function PosPage() {
         paymentMethodId: parseInt(selectedPaymentMethodId, 10),
         total: finalTotal,
         discountTotal: loyaltyDiscount,
+ couponCode: couponCode.trim() || undefined,
         customerId: selectedCustomer?.id || null,
         cashReceived: isCashMethod && cashReceived !== null ? cashReceived : null,
         change: isCashMethod && change !== null ? change : null,
@@ -1030,9 +1032,20 @@ export default function PosPage() {
                       </SelectItem>
                     ))}
                   </SelectContent>
-                </Select>
-              </div>
-            </div>
+                  </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-fg-muted">Cupón (opcional)</label>
+                  <Input
+                  value={couponCode}
+                  onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                  placeholder="CÓDIGO"
+                  className="border-line-strong bg-surface text-fg"
+                  />
+                  <p className="text-[11px] text-fg-subtle">Los descuentos por regla los aplica el servidor al cobrar.</p>
+                  </div>
+                  </div>
 
             {/* Right column: totals + charge button */}
             <div className="flex flex-col justify-between gap-2">
