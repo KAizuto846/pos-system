@@ -138,6 +138,17 @@ export async function handleIncoming(raw: { from: string; text: string; pushName
       ? { userId: user.id, userName: user.name || "usuario", role: normalizeRole(user.role) }
       : { userId: 0, userName: raw.pushName || "contacto", role: "CASHIER" };
 
+    // Baja de promociones (§7.2): STOP / «no gracias» desde el propio número.
+    if (/^(stop|baja|salir|no gracias|no, gracias)$/i.test(raw.text.trim())) {
+      const last10 = from.slice(-10);
+      const cust = await prisma.customer.findFirst({ where: { phone: { contains: last10 } }, select: { id: true } });
+      if (cust) {
+        await prisma.customer.update({ where: { id: cust.id }, data: { marketingOptIn: false, marketingOptOutAt: new Date() } });
+        return { reply: "Listo: no volverás a recibir promociones. Si quieres reactivarlas, avísanos en la tienda." };
+      }
+      return { reply: "No encontré tu número entre nuestros clientes, así que no tienes promociones activas con nosotros." };
+    }
+
     const cmd = parseCommand(raw.text);
     if (cmd) {
       const reply = await runCommand(cmd, ctx);

@@ -568,7 +568,11 @@ export async function POST(
       console.error("[notice] Error creando avisos de llegada:", e);
     }
 
-    broadcast("order:receive", { id: orderId });
+    // Aviso de llegada por WhatsApp a quien lo pidió (§7.3). No bloquea la recepción.
+ const { notifyDeliveryNotices } = await import("@/lib/delivery-notice-wa");
+ void notifyDeliveryNotices(orderId).catch(() => undefined);
+
+ broadcast("order:receive", { id: orderId });
     void logChange(getDeviceId(), "CREATE", "order", orderId, {
       id: orderId,
       items,
