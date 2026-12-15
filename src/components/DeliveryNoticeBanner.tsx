@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { AlertTriangle, CheckCircle2, Package } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Package, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -28,6 +28,7 @@ interface NoticeResponse {
 export default function DeliveryNoticeBanner() {
   const [notices, setNotices] = useState<Notice[]>([]);
   const [confirming, setConfirming] = useState<number | null>(null);
+  const [sending, setSending] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -52,6 +53,23 @@ export default function DeliveryNoticeBanner() {
       clearInterval(interval);
     };
   }, [load]);
+
+  const resendNotice = async (id: number) => {
+    setSending(id);
+    try {
+      const res = await fetch(`/api/delivery-notices/${id}/notify`, { method: 'POST' });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(d.error || 'No se pudo reenviar el aviso');
+        return;
+      }
+      toast.success('Aviso reenviado por WhatsApp');
+    } catch {
+      toast.error('Error de conexión');
+    } finally {
+      setSending(null);
+    }
+  };
 
   const confirmNotice = async (id: number) => {
     setConfirming(id);
