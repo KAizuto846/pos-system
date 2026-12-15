@@ -280,6 +280,11 @@ model Sale {
  id Int @id @default(autoincrement())
  total Float
  discountTotal Float @default(0) @map("discount_total")
+ // Cupón capturado en el checkout (§9.2), si hubo.
+ couponCode String? @map("coupon_code")
+ // Desglose de reglas aplicadas (SaleDiscount). Ventas viejas sin filas se
+ // siguen leyendo con discountTotal.
+ discounts SaleDiscount[]
  // Impuesto por horario cobrado en esta venta (0 = sin impuesto). Se usa
  // para el total de impuestos del corte de turno.
  taxAmount Float @default(0) @map("tax_amount")
@@ -328,6 +333,9 @@ model SaleItem {
  // producto cambie de nombre o se retire.
  productName String @default("") @map("product_name")
  productBarcode String @default("") @map("product_barcode")
+ // Descuento aplicado a esta línea y qué regla lo produjo (§9.2).
+ discountAmount Float @default(0) @map("discount_amount")
+ discountRuleId Int? @map("discount_rule_id")
 
  @@index([saleId, productId])
  @@index([productId, saleId])
@@ -842,4 +850,50 @@ model NotificationRule {
 
   @@unique([event, channel, target])
   @@map("notification_rules")
+}
+
+// Regla de descuento configurable (§9.2). El motor vive en src/lib/pricing.ts.
+model DiscountRule {
+  id Int @id @default(autoincrement())
+  name String
+  active Boolean @default(true)
+  // percent | fixed | price | bogo | pack
+  kind String
+  // Número (percent/fixed/price) o "2x1" / JSON {"buy":2,"pay":1} (bogo/pack)
+  value String
+  // all | product | department | supplier | tier | cart
+  scope String @default("all")
+  scopeIds String @default("[]")
+  conditions String @default("{}")
+  autoApply Boolean @default(true)
+  couponCode String? @unique
+  maxDiscountAmount Float?
+  priority Int @default(0)
+  stackable Boolean @default(true)
+  costGuard String?
+  createdById Int?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([active, priority])
+  @@map("discount_rules")
+}
+
+// Aplicación concreta de una regla a una venta (§9.2): trazabilidad de qué
+// descuento se dio, cuánto y sobre qué base.
+model SaleDiscount {
+  id Int @id @default(autoincrement())
+  saleId Int @map("sale_id")
+  sale Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  ruleId Int? @map("rule_id")
+  name String
+  kind String
+  amount Float
+  base Float @default(0)
+  scopeRef String @default("") @map("scope_ref")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([saleId])
+  @@index([ruleId])
+  @@map("sale_discounts")
 }
