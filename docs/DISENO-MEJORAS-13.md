@@ -6,6 +6,27 @@
 
 ---
 
+## Estado de implementación (corte del 15 de diciembre de 2026)
+
+> Este corte sustituye la lectura «qué falta»: el detalle de cada cambio está en la bitácora de `docs/MAPA-MODULOS.md`. En `main` va la versión **0.9.52**, aún **sin release** (el último tag publicado es v0.9.34). Las ideas 1–13 están implementadas en su núcleo; abajo, lo que queda de cada una.
+
+- **Idea 1 (retiro con historial, stock dudoso, sugerencias):** hecho (v0.9.24–v0.9.27). Pendiente: nada bloqueante; el «deshacer retiro» sigue siendo manual.
+- **Idea 2 (imágenes de producto):** hecho (v0.9.28).
+- **Idea 3 (calendario recurrente):** hecho (v0.9.33). Pendiente: «Saltar esta»/«mover esta» en la rejilla, canales email/WhatsApp y posponer con minutos configurables.
+- **Idea 4 (automatizaciones de pedidos):** hecho. Pendiente: bucle `automation-loop` con catch-up al arrancar, disparador por visita/programa, constructor visual de dos columnas y tablas viajando en `sync-engine`.
+- **Idea 5 (WhatsApp + agente):** hecho: puente Baileys, agente solo lectura, `notify()` por WhatsApp, entrantes con comandos sin IA, allowlist, rate limit, cola de 24 h si el puente está caído. Pendiente: `generar_reporte` a PDF desde el agente, retención de 180 días y canal de correo genérico en `notify`.
+- **Idea 6 (cierre de turno por correo/WhatsApp):** hecho el correo. Pendiente: canal WhatsApp y botón «Reenviar» en la lista de cortes; el envío SMTP real no se probó en E2E (no hay servidor en la máquina).
+- **Idea 7 (publicidad, wishlist, aviso de llegada, existencias):** hecho: consentimiento con `optin`/`optout`, baja por STOP, aviso de llegada al recibir y «Reenviar aviso», consulta de existencias con búsqueda difusa, oferta que crea wishlist, `stockDetail`. Pendiente: `WhatsappContact(phoneHash, customerId)` formal, salvaguarda médica en el prompt del agente de clientes y nota propia por producto en «clientes pidiendo».
+- **Idea 8 (mensajes y anuncios):** hecho: motor de propuestas, campañas con segmento y envío por ventana/tope, controles lanzar/pausar/reanudar/reintentar, imagen de campaña (modelo o canvas), filtros y detalle en la bitácora. Pendiente: plantillas semilla, editor de segmento con conteo en vivo, «Reanudar» tras terminar, atribución de ventas por `Sale.campaignId` en reportes, imagen como adjunto en el mensaje y envío de imagen en la pieza de canvas con foto real.
+- **Idea 9 (descuentos):** hecho: reglas, motor `priceCart`, `/api/pricing/preview`, conexión al cobro con `SaleDiscount`/`couponCode`, `cashierAllowed` y tope de descuento manual. Pendiente: `requireAdminPin` real, casilla `cashierAllowed` en `/descuentos`, pasar el rol a `/api/pricing/preview`, simulador con margen y generador de códigos en la UI.
+- **Idea 10 (niveles de cliente):** hecho (v0.9.25).
+- **Idea 11 (inventario):** hecho 11.3 (filtros de API, cambios en lote, motivo obligatorio). Pendiente: chips de filtro con contador y URL, panel lateral por producto con pestañas, selección múltiple en la tabla y columna de rotación.
+- **Idea 12 (rentabilidad):** hecho (v0.9.29). Pendiente: tarjeta automática «subir precio si |e| < 1», `DailyMetric` materializada y botones «aplicar».
+- **Idea 13 (navegación y teclado):** hecho (v0.9.30). Pendiente: `N`, `Ctrl+S`, `Del`, `F2` en POS, `F8` (cierre de turno) y acciones de productos/clientes dentro de la paleta.
+- **Windows / empaquetado (pedido explícito del 15 dic):** `.next/node_modules/@prisma/client-<hash>` y `sharp-<hash>` son symlinks que el paquete no llevaba → fuera del repo el servidor moría al cargar el instrumentation hook. `prepare-standalone.js` ahora los copia dereferenciados y **rompe el build si faltan**; `verifyStandaloneIntegrity()` en `electron/main.js` los verifica al arrancar y avisa claro si faltan. Verificado con el standalone copiado fuera del repo (login 200, puente con QR). **No se pudo ejecutar el `.exe` real** (máquina Linux sin wine): queda probar el instalador en Windows.
+
+---
+
 ## 0. Marco transversal (aplica a las 13 ideas)
 
 ### 0.1 Cinco principios que ninguna idea puede violar
