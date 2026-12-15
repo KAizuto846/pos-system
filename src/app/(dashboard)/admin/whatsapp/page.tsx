@@ -1,0 +1,218 @@
+'use client';
+
+// Administración → WhatsApp (DISENO-MEJORAS-13 §5.3): muestra el estado del
+// puente (Baileys), el QR para vincular y la configuración de canal.
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import toast from 'react-hot-toast';
+import { MessageCircle, RefreshCw, Unlink } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+
+interface Cfg { enabled: boolean; mode: 'bot' | 'self-chat'; allowedPhones: string; autoReply: boolean }
+interface Status { connected: boolean; user?: string | null; name?: string | null; lastError?: string | null; hasQr?: boolean; pending?: number; error?: string }
+
+export default function WhatsAppPage() {
+  const [cfg, setCfg] = useState<Cfg | null>(null);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [qrPng, setQrPng] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [testTo, setTestTo] = useState('');
+  const [testText, setTestText] = useState('Prueba desde el POS ✅');
+  const [busy, setBusy] = useState(false);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const load = useCallback(async (withQr: boolean) => {
+    try {
+      const res = await fetch(`/api/whatsapp${withQr ? '?qr=1' : ''}`, { cache: 'no-store' });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) return;
+      setCfg(d.config);
+      setStatus(d.status);
+      if (d.qr) setQrPng(d.qr.png || null);
+    } catch {
+      /* silencioso: se reintenta */
+    }
+  }, []);
+
+  useEffect(() => {
+    void load(true);
+    // El QR de WhatsApp caduca: se refresca cada 20 s mientras no haya sesión.
+    timer.current = setInterval(() => void load(true), 20_000);
+    return () => { if (timer.current) clearInterval(timer.current); };
+  }, [load]);
+
+  const save = async () => {
+    if (!cfg) return;
+    setSaving(true);
+    try {
+      const res = await fetch('/api/whatsapp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'config', ...cfg }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'No se pudo guardar');
+      setCfg(d.config);
+      setStatus(d.status);
+      toast.success('Guardado');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const sendTest = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/whatsapp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send', to: testTo, text: testText }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'No se pudo enviar');
+      if (d.ok) toast.success('Mensaje enviado');
+      else toast.error(d.error || 'No se pudo enviar (¿WhatsApp conectado?)');
+      if (d.status) setStatus(d.status);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const unlink = async () => {
+    if (!window.confirm('¿Desvincular este WhatsApp? Habrá que escanear el QR otra vez.')) return;
+    setBusy(true);
+    try {
+      const res = await fetch('/api/whatsapp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'unlink' }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'No se pudo desvincular');
+      toast.success('Sesión cerrada');
+      setStatus(d.status);
+      setQrPng(null);
+      void load(true);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const connected = status?.connected === true;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-[28px] font-semibold text-fg">WhatsApp</h1>
+        <p className="text-[15px] text-fg-muted">
+          Número para el agente y para avisos (corte de turno, pedidos). Se vincula como WhatsApp Web.
+        </p>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-[17px]"><MessageCircle className="h-4 w-4" /> Estado</CardTitle>
+          <CardDescription>El puente corre como proceso aparte en este mismo equipo; si falla, el POS sigue funcionando.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {connected ? (
+              <Badge className="bg-ok-600 text-white">Conectado</Badge>
+            ) : status?.hasQr ? (
+              <Badge className="bg-warn-600 text-white">Esperando escaneo del QR</Badge>
+            ) : (
+              <Badge>Desconectado</Badge>
+            )}
+            {connected && status?.user && <span className="text-[13px] text-fg-muted">Número vinculado: {String(status.user).split(':')[0].replace(/@.*/, '')}</span>}
+            {status && "error" in status && status.error && <span className="text-[13px] text-danger-400">{status.error}</span>}
+            {!connected && status?.lastError && <span className="text-[12px] text-fg-subtle">Último error: {status.lastError}</span>}
+          </div>
+
+          {!connected && (
+            <div className="flex flex-wrap items-start gap-4">
+              <div className="rounded-lg border border-line bg-white p-2">
+                {qrPng ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={qrPng} alt="Código QR de WhatsApp" width={240} height={240} />
+                ) : (
+                  <div className="flex h-[240px] w-[240px] items-center justify-center text-[12px] text-fg-subtle">
+                    Generando QR… (se actualiza solo)
+                  </div>
+                )}
+              </div>
+              <div className="max-w-md space-y-2 text-[13px] text-fg-muted">
+                <p><strong>1.</strong> En el teléfono: WhatsApp → Dispositivos vinculados → Vincular un dispositivo.</p>
+                <p><strong>2.</strong> Escanea el QR. Al conectar, la sesión se guarda en este equipo (no se sube al repositorio).</p>
+                <p><strong>3.</strong> Recomendado: un chip dedicado; no uses tu número personal (WhatsApp puede restringir números usados por automatizaciones).</p>
+                <Button variant="secondary" size="sm" onClick={() => void load(true)}><RefreshCw className="mr-1 h-3.5 w-3.5" /> Actualizar QR</Button>
+              </div>
+            </div>
+          )}
+
+          {connected && (
+            <Button variant="outline" size="sm" onClick={() => void unlink()} disabled={busy}>
+              <Unlink className="mr-1 h-3.5 w-3.5" /> Desvincular
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+
+      {cfg && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-[17px]">Configuración del canal</CardTitle>
+            <CardDescription>Los números permitidos son los que pueden escribirle al agente (E.164 separados por coma).</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-2">
+            <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+              <input type="checkbox" className="h-4 w-4" checked={cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} />
+              Canal WhatsApp activado
+            </label>
+            <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+              <input type="checkbox" className="h-4 w-4" checked={cfg.autoReply} onChange={(e) => setCfg({ ...cfg, autoReply: e.target.checked })} />
+              Responder mensajes con el agente de IA
+            </label>
+            <div className="space-y-1">
+              <Label>Modo</Label>
+              <select className="h-10 w-full rounded-md border border-line bg-surface px-3 text-[14px] text-fg" value={cfg.mode} onChange={(e) => setCfg({ ...cfg, mode: e.target.value as 'bot' | 'self-chat' })}>
+                <option value="bot">Número dedicado (bot)</option>
+                <option value="self-chat">Yo escribo a mi propio número</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <Label>Teléfonos permitidos</Label>
+              <Input value={cfg.allowedPhones} onChange={(e) => setCfg({ ...cfg, allowedPhones: e.target.value })} placeholder="5215512345678, 5215587654321" />
+            </div>
+            <div className="sm:col-span-2">
+              <Button onClick={() => void save()} disabled={saving}>{saving ? 'Guardando…' : 'Guardar configuración'}</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-[17px]">Enviar prueba</CardTitle>
+          <CardDescription>Requiere WhatsApp conectado y el número en la lista de permitidos (o el propio número vinculado).</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-3">
+          <div className="space-y-1"><Label>Número destino</Label><Input value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="5215512345678" /></div>
+          <div className="space-y-1 sm:col-span-2"><Label>Texto</Label><Input value={testText} onChange={(e) => setTestText(e.target.value)} /></div>
+          <div className="sm:col-span-3">
+            <Button onClick={() => void sendTest()} disabled={busy || !connected}>Enviar</Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

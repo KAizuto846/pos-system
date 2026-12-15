@@ -40,3 +40,15 @@ describe('agente de IA: config, permisos y rangos (DISENO-MEJORAS-13 §5)', () =
     expect(normalizeRole(undefined)).toBe('HELPER');
   });
 });
+
+import { parsePhones, getWhatsAppConfig } from "@/lib/whatsapp/config";
+
+describe('canal WhatsApp: lista de permitidos', () => {
+  it('normaliza teléfonos E.164 separados por coma o espacio y descarta cortos', async () => {
+    expect(parsePhones('5215512345678, 5215587654321; 12345')).toEqual(['5215512345678', '5215587654321']);
+    expect(parsePhones('')).toEqual([]);
+    expect(parsePhones('+52 155 1234 5678')).toEqual(['5215512345678']);
+    const cfg = await getWhatsAppConfig();
+    expect(typeof cfg.allowedPhones).toBe('string');
+  });
+});

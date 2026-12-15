@@ -59,8 +59,42 @@ const b = copyDir(publicSrc, publicDest);
 const chunks = path.join(staticDest, "chunks");
 const count = fs.existsSync(chunks) ? fs.readdirSync(chunks).length : 0;
 console.log(
-  `[prepare-standalone] destino: ${path.relative(root, standaloneApp)} · static: ${a} archivos (${count} chunks) · public: ${b} archivos`
+ `[prepare-standalone] destino: ${path.relative(root, standaloneApp)} · static: ${a} archivos (${count} chunks) · public: ${b} archivos`
 );
+
+// Puente de WhatsApp (§5.3): el .exe debe traer el proceso hijo con Baileys.
+// Se copia la carpeta completa (server.mjs + package.json + node_modules) al
+// standalone; sin node_modules el instalador saldría sin puente.
+const bridgeSrc = path.join(root, "whatsapp-bridge");
+const bridgeDest = path.join(standaloneApp, "whatsapp-bridge");
+if (fs.existsSync(path.join(bridgeSrc, "server.mjs"))) {
+ const hasModules = fs.existsSync(path.join(bridgeSrc, "node_modules", "baileys"));
+ const copied = copyDir(bridgeSrc, bridgeDest);
+ console.log(`[prepare-standalone] whatsapp-bridge: ${copied} archivos copiados${hasModules ? "" : " (AVISO: sin node_modules/baileys; el .exe no podrá abrir WhatsApp)"}`);
+ if (!hasModules) console.error("[prepare-standalone] ERROR: whatsapp-bridge/node_modules/baileys no existe (corre: npm ci --prefix whatsapp-bridge --omit=dev)");
+ // Podar lo que no se usa en tiempo de ejecución (mapas, docs, tests, .ts):
+ // el puente pesa ~36 MB y así el instalador no crece de más.
+ let pruned = 0;
+ const prune = (dir) => {
+ for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+ if (e.isDirectory()) {
+ if (/^(test|tests|docs|doc|example|examples|\.github)$/i.test(e.name)) {
+ fs.rmSync(path.join(dir, e.name), { recursive: true, force: true });
+ pruned++;
+ } else {
+ prune(path.join(dir, e.name));
+ }
+ } else if (/\.(map|md|ts|tsx|flow)$/i.test(e.name) || /^(README|CHANGELOG|LICENSE)/i.test(e.name)) {
+ fs.rmSync(path.join(dir, e.name), { force: true });
+ pruned++;
+ }
+ }
+ };
+ if (hasModules) prune(path.join(bridgeDest, "node_modules"));
+ console.log(`[prepare-standalone] whatsapp-bridge: ${pruned} elementos podados (.map/.md/tests)`);
+} else {
+ console.log("[prepare-standalone] whatsapp-bridge no presente: se omite");
+}
 
 if (count === 0) {
   console.error("[prepare-standalone] ERROR: no se copió ningún chunk; el instalador saldría en blanco.");
