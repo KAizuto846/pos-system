@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — Electron: acción «Reparar interfaz» en la bandeja y purga que incluye localStorage/IndexedDB (en main)
+**Qué**: el menú de la bandeja gana «Reparar interfaz (borrar caché y sesión)», que llama a `clearCache()` + `clearStorageData({cachestorage, serviceworkers, shadercache, filesystem, localstorage, indexeddb, cookies})`, recarga la ventana y lo anota en `server.log` como `[reparar]`. La purga por cambio de versión (`purgeStaleCaches`) ahora también borra `localstorage` e `indexeddb` (antes solo cachés, así que un localStorage/IndexedDB viejo sobrevivía a la actualización); las cookies se siguen conservando ahí para no cerrar la sesión.
+**Motivo**: reporte del usuario en Windows: la app falla al abrir en Electron y en su perfil habitual de Chrome, pero funciona en incógnito y en navegadores nuevos → estado del perfil de Chromium (caché/almacenes viejos). Esta acción lo limpia sin tocar `pos.db`.
+**Verificado**: `node --check electron/main.js`. Falta probar el clic en el menú (aquí no hay bandeja) y publicar la versión.
+
 ### 2026-12-15 — Verificación del contenido del instalador v0.9.59 publicado (en main)
 **Qué**: se descargó el asset `POS-System-Setup-0.9.59.exe` (207 MB) y se abrió con 7z: el NSIS trae `$PLUGINSDIR/app-64.7z` y dentro está `resources/standalone/` **plano** (`server.js` en la raíz, `whatsapp-bridge/server.mjs`, `.next/static/chunks/*`), con `node_modules/@prisma/client-2c3a283f134fdcb6` y `.next/node_modules/@prisma/client-2c3a283f134fdcb6` **completos** (`package.json` + `index.js` dentro) y `resources/app.asar` (373 MB) que contiene `resolveServerDir`.
 **Lectura**: el paquete de Windows quedó con el layout plano que el `SERVER_DIR` viejo ya encontraba, pero con los módulos `@prisma/client-<hash>` que antes faltaban; el arreglo de `resolveServerDir` queda en el binario para el caso con subcarpeta (que sí aparece en el build `--linux dir`). No se puede ejecutar aquí: falta la prueba en Windows.

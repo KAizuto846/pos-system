@@ -833,6 +833,23 @@ function createTray() {
     { label: 'Sincronizar ahora', click: () => { runSyncNow(); } },
     { type: 'separator' },
     { label: 'Reiniciar Servidor', click: () => { stopServer(); setTimeout(startServer, 1000); } },
+ {
+ label: 'Reparar interfaz (borrar caché y sesión)',
+ click: async () => {
+ try {
+ if (session.defaultSession) {
+ await session.defaultSession.clearCache();
+ await session.defaultSession.clearStorageData({
+ storages: ['cachestorage', 'serviceworkers', 'shadercache', 'filesystem', 'localstorage', 'indexeddb', 'cookies'],
+ });
+ }
+ } catch (e) {
+ console.error('[reparar] no se pudo limpiar:', e.message);
+ }
+ try { fs.appendFileSync(LOG_PATH, `[reparar] Caché y almacenes locales borrados a mano\n`); } catch (e) {}
+ if (mainWindow) { mainWindow.reload(); mainWindow.show(); mainWindow.focus(); }
+ },
+ },
     {
       label: 'Buscar actualizaciones',
       click: () => {
@@ -915,7 +932,7 @@ async function purgeStaleCaches() {
       await session.defaultSession.clearCache();
       // Cookies NO: la sesión iniciada se conserva.
       await session.defaultSession.clearStorageData({
-        storages: ['cachestorage', 'serviceworkers', 'shadercache', 'filesystem'],
+      storages: ['cachestorage', 'serviceworkers', 'shadercache', 'filesystem', 'localstorage', 'indexeddb'],
       });
     }
   } catch (e) {
