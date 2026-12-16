@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — Verificación del contenido del instalador v0.9.59 publicado (en main)
+**Qué**: se descargó el asset `POS-System-Setup-0.9.59.exe` (207 MB) y se abrió con 7z: el NSIS trae `$PLUGINSDIR/app-64.7z` y dentro está `resources/standalone/` **plano** (`server.js` en la raíz, `whatsapp-bridge/server.mjs`, `.next/static/chunks/*`), con `node_modules/@prisma/client-2c3a283f134fdcb6` y `.next/node_modules/@prisma/client-2c3a283f134fdcb6` **completos** (`package.json` + `index.js` dentro) y `resources/app.asar` (373 MB) que contiene `resolveServerDir`.
+**Lectura**: el paquete de Windows quedó con el layout plano que el `SERVER_DIR` viejo ya encontraba, pero con los módulos `@prisma/client-<hash>` que antes faltaban; el arreglo de `resolveServerDir` queda en el binario para el caso con subcarpeta (que sí aparece en el build `--linux dir`). No se puede ejecutar aquí: falta la prueba en Windows.
+**Comandos**: `gh release download v0.9.59 -p 'POS-System-Setup-0.9.59.exe' -D /tmp/rel`; `7z x ... '$PLUGINSDIR/app-64.7z'`; `7z l app-64.7z | grep standalone`.
+
 ### 2026-12-15 — Release v0.9.59: `release.yml` inválido impedía publicar (en main)
 **Qué**: desde `fa3fd5d9` (puente Baileys) el paso nuevo de `release.yml` quedó con 1 espacio de indentación en vez de 6 → YAML inválido → el workflow «Build & Release POS System» fallaba en 0 s en cada push y ningún tag producía instalador. Se re-indentó el paso (`Install WhatsApp bridge dependencies`), se validó con `yaml.safe_load`, se borró y re-apuntó el tag `v0.9.59` al commit del arreglo.
 **Verificado**: `Build & Release POS System` en `windows-latest` terminó en 5m38s con éxito; release v0.9.59 publicado con `POS-System-Setup-0.9.59.exe` (206 MB) y `latest.yml`; CI de `main` en verde.
