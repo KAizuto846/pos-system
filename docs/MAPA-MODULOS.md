@@ -295,6 +295,11 @@ Los archivos viven en la raíz del repo como plantillas de ejemplo; la importaci
 
 > **Regla permanente**: cada cambio de diseño/estilo/UI debe añadir una línea a esta bitácora con fecha y alcance. La skill `pos-workflow-checklist` lo recuerda en cada sesión.
 
+### 2026-12-15 — Release v0.9.59: `release.yml` inválido impedía publicar (en main)
+**Qué**: desde `fa3fd5d9` (puente Baileys) el paso nuevo de `release.yml` quedó con 1 espacio de indentación en vez de 6 → YAML inválido → el workflow «Build & Release POS System» fallaba en 0 s en cada push y ningún tag producía instalador. Se re-indentó el paso (`Install WhatsApp bridge dependencies`), se validó con `yaml.safe_load`, se borró y re-apuntó el tag `v0.9.59` al commit del arreglo.
+**Verificado**: `Build & Release POS System` en `windows-latest` terminó en 5m38s con éxito; release v0.9.59 publicado con `POS-System-Setup-0.9.59.exe` (206 MB) y `latest.yml`; CI de `main` en verde.
+**Falta**: probar ese `.exe` en Windows (el usuario); no se puede ejecutar aquí.
+
 ### 2026-12-15 — POS: selección de línea en el carrito, `Supr` quita y `+`/`−` cambian cantidad (idea 13, en main; sin release)
 **Qué**: al pulsar una línea del carrito queda seleccionada (anillo del color de marca). Con una línea seleccionada y sin cobro/ticket abiertos: `Supr` la quita; `+` sube la cantidad (respeta el tope de stock igual que el botón) y `−` la baja o la quita si era 1. La barra de pistas añade `Supr quitar` y `+/− cantidad`.
 **Verificado**: `tsc` limpio, build; humo con sesión `/pos`, `/products`, `/descuentos`, `/mensajes` → 200. **Verificado en navegador real** (Playwright + Chromium, `/tmp/pos_ui_keys.js` sobre el standalone en :3178): tras registrar el «Inicio de caja» que la app pide al primer uso del día, buscar «Jabon UI» y agregarlo deja 1 línea; `+` la sube de 1 a 2; `Supr` con la línea seleccionada la quita (0 líneas); la pista `Supr` está visible; sin errores JS.
