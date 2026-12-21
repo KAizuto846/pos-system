@@ -2,6 +2,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { logAudit, getClientIp } from "@/lib/audit";
 import { isAdminRole } from "@/lib/roles";
+import { logChange } from "@/lib/sync-engine";
+import { getDeviceId } from "@/lib/sync-utils";
 
 // GET/POST /api/automations — automatizaciones de pedidos (§4). Solo ADMIN.
 export async function GET() {
@@ -80,6 +82,36 @@ export async function POST(request: Request) {
     if (!["draft", "draft_email", "notify_only"].includes(String(action))) {
       return Response.json({ error: "Acción inválida (draft, draft_email, notify_only)" }, { status: 400 });
     }
+    // Ventana de ventas (default 30 días). Nunca se pierden días: si el último
+    // pedido es más viejo, se extiende automáticamente.
+    const windowDaysRaw = config.windowDays;
+    const windowDays = windowDaysRaw == null ? 30 : Number(windowDaysRaw);
+    if (!Number.isFinite(windowDays) || windowDays < 1 || windowDays > 365) {
+      return Response.json({ error: "windowDays debe estar entre 1 y 365" }, { status: 400 });
+    }
+    const catchUpOnBoot = config.catchUpOnBoot !== false;
+
+    // Horario del disparador (schedule / low_stock). Se acepta en schedule o config.
+    const schedIn = body.schedule && typeof body.schedule === "object" ? body.schedule : {};
+    const rawTime = schedIn.time ?? config.time ?? (trigger === "schedule" ? "08:00" : "08:00");
+    const time = String(rawTime);
+    if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(time)) {
+      return Response.json({ error: "Hora inválida (formato HH:MM)" }, { status: 400 });
+    }
+    const rawDow = schedIn.dayOfWeek ?? config.dayOfWeek;
+    const dayOfWeek = rawDow == null || rawDow === "" ? null : Number(rawDow);
+    if (dayOfWeek !== null && (!Number.isInteger(dayOfWeek) || dayOfWeek < 0 || dayOfWeek > 6)) {
+      return Response.json({ error: "dayOfWeek debe ser 0 (domingo) a 6 (sábado)" }, { status: 400 });
+    }
+    const offsetDays = Number(schedIn.offsetDays ?? 0);
+    const schedule = {
+      ...(dayOfWeek !== null ? { dayOfWeek } : {}),
+      time,
+      ...(Number.isFinite(offsetDays) && offsetDays !== 0 ? { offsetDays } : {}),
+    };
+    const cleanConfig = { ...config, leadDays: lead, safetyDays: safety, action, windowDays, catchUpOnBoot };
+    delete (cleanConfig as Record<string, unknown>).time;
+    delete (cleanConfig as Record<string, unknown>).dayOfWeek;
 
     const created = await prisma.orderAutomation.create({
       data: {
@@ -87,10 +119,20 @@ export async function POST(request: Request) {
         active: body.active !== false,
         supplierIds: JSON.stringify(supplierIds),
         trigger,
-        schedule: JSON.stringify(body.schedule && typeof body.schedule === "object" ? body.schedule : {}),
-        config: JSON.stringify({ ...config, leadDays: lead, safetyDays: safety, action }),
+        schedule: JSON.stringify(schedule),
+        config: JSON.stringify(cleanConfig),
         createdById: parseInt(session.user.id, 10),
       },
+    });
+
+    void logChange(getDeviceId(), "CREATE", "orderautomation", created.id, {
+      id: created.id,
+      name: created.name,
+      active: created.active,
+      supplierIds: created.supplierIds,
+      trigger: created.trigger,
+      schedule: created.schedule,
+      config: created.config,
     });
 
     void logAudit({

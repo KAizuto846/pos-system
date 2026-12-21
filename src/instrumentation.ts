@@ -15,6 +15,9 @@ export async function register() {
   const { startEmailReportLoop } = await import('@/lib/email-report-loop');
   startEmailReportLoop();
 
+  const { startAutomationLoop } = await import('@/lib/automation-loop');
+  startAutomationLoop();
+
   const { startDomainEventLoop } = await import('@/lib/domain-event-loop');
   startDomainEventLoop();
 

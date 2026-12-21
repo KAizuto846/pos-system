@@ -2,6 +2,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { logAudit, getClientIp } from "@/lib/audit";
 import { isAdminRole } from "@/lib/roles";
+import { logChange } from "@/lib/sync-engine";
+import { getDeviceId } from "@/lib/sync-utils";
 
 // PATCH/DELETE /api/automations/[id] (ADMIN).
 export async function PATCH(
@@ -43,11 +45,30 @@ export async function PATCH(
       data.config = JSON.stringify(cfg);
     }
     if (body.schedule && typeof body.schedule === "object") {
-      data.schedule = JSON.stringify({ ...JSON.parse(existing.schedule || "{}"), ...body.schedule });
+      const prev = JSON.parse(existing.schedule || "{}");
+      const merged = { ...prev, ...body.schedule };
+      if (merged.time != null && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(String(merged.time))) {
+        return Response.json({ error: "Hora inválida (formato HH:MM)" }, { status: 400 });
+      }
+      if (merged.dayOfWeek != null && merged.dayOfWeek !== "" &&
+        (!Number.isInteger(Number(merged.dayOfWeek)) || Number(merged.dayOfWeek) < 0 || Number(merged.dayOfWeek) > 6)) {
+        return Response.json({ error: "dayOfWeek debe ser 0 (domingo) a 6 (sábado)" }, { status: 400 });
+      }
+      data.schedule = JSON.stringify(merged);
     }
 
     if (Object.keys(data).length === 0) return Response.json({ error: "Nada que actualizar" }, { status: 400 });
     const updated = await prisma.orderAutomation.update({ where: { id: autoId }, data });
+
+    void logChange(getDeviceId(), "UPDATE", "orderautomation", autoId, {
+      id: updated.id,
+      name: updated.name,
+      active: updated.active,
+      supplierIds: updated.supplierIds,
+      trigger: updated.trigger,
+      schedule: updated.schedule,
+      config: updated.config,
+    });
 
     void logAudit({
       userId: parseInt(session.user.id, 10),
@@ -80,6 +101,7 @@ export async function DELETE(
     const existing = await prisma.orderAutomation.findUnique({ where: { id: autoId }, select: { name: true } });
     if (!existing) return Response.json({ error: "Automatización no encontrada" }, { status: 404 });
     await prisma.orderAutomation.delete({ where: { id: autoId } });
+  void logChange(getDeviceId(), "DELETE", "orderautomation", autoId, { id: autoId });
     void logAudit({
       userId: parseInt(session.user.id, 10),
       userName: session.user.name,

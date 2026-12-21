@@ -364,6 +364,24 @@ async function applyEntityChange(
     // local-only: DomainEvent (bus interno de eventos, DISENO-MEJORAS-13 §0.2).
     // Cada equipo procesa sus propios eventos; no se replican por LAN/relay.
     // local-only: NotificationRule (reglas de canal de cada equipo).
+
+    case "orderautomation":
+    if (operation === "DELETE") {
+    await prisma.orderAutomation.deleteMany({ where: { id: entityId } });
+    } else {
+    const existing = await prisma.orderAutomation.findUnique({ where: { id: entityId } });
+    if (!existing) {
+    await prisma.orderAutomation.create({
+    data: { ...entityData, id: entityId } as Prisma.OrderAutomationUncheckedCreateInput,
+    });
+    } else {
+    await prisma.orderAutomation.update({
+    where: { id: entityId },
+    data: entityData as Prisma.OrderAutomationUncheckedUpdateInput,
+    });
+    }
+    }
+    break;
     }
     }
 

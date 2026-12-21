@@ -13,7 +13,7 @@
 - **Idea 1 (retiro con historial, stock dudoso, sugerencias):** hecho (v0.9.24–v0.9.27). Pendiente: nada bloqueante; el «deshacer retiro» sigue siendo manual.
 - **Idea 2 (imágenes de producto):** hecho (v0.9.28).
 - **Idea 3 (calendario recurrente):** hecho (v0.9.33). Pendiente: «Saltar esta»/«mover esta» en la rejilla, canales email/WhatsApp y posponer con minutos configurables.
-- **Idea 4 (automatizaciones de pedidos):** hecho. Pendiente: bucle `automation-loop` con catch-up al arrancar, disparador por visita/programa, constructor visual de dos columnas y tablas viajando en `sync-engine`.
+- **Idea 4 (automatizaciones de pedidos):** hecho. Pendiente: constructor visual de dos columnas e historial en panel lateral.
 - **Idea 5 (WhatsApp + agente):** hecho: puente Baileys, agente solo lectura, `notify()` por WhatsApp, entrantes con comandos sin IA, allowlist, rate limit, cola de 24 h si el puente está caído. Pendiente: `generar_reporte` a PDF desde el agente, retención de 180 días y canal de correo genérico en `notify`.
 - **Idea 6 (cierre de turno por correo/WhatsApp):** hecho el correo. Pendiente: canal WhatsApp y botón «Reenviar» en la lista de cortes; el envío SMTP real no se probó en E2E (no hay servidor en la máquina).
 - **Idea 7 (publicidad, wishlist, aviso de llegada, existencias):** hecho: consentimiento con `optin`/`optout`, baja por STOP, aviso de llegada al recibir y «Reenviar aviso», consulta de existencias con búsqueda difusa, oferta que crea wishlist, `stockDetail`. Pendiente: `WhatsappContact(phoneHash, customerId)` formal, salvaguarda médica en el prompt del agente de clientes y nota propia por producto en «clientes pidiendo».
