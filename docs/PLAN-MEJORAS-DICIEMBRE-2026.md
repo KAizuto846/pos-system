@@ -228,3 +228,13 @@ Pruebas ejecutadas contra el build standalone con una copia de la BD (`/tmp/qa-p
 - **Páginas**: `/admin`, `/niveles`, `/descuentos`, `/mensajes`, `/importar`, `/pos`, `/` responden 200; `/admin/ia` emite `NEXT_REDIRECT` hacia `/admin`.
 
 Pendiente fuera de este entorno: probar el instalador `.exe` en Windows (empaquetado y bridge con `imageBase64`), y publicar el release (solo tras esa prueba).
+
+
+### F.1 Verificación visual (capturas headless, 22 dic 2026)
+
+Capturas con `chrome-headless-shell` + CDP propio (`/tmp/shot.mjs`) contra el standalone con sesión de ADMIN:
+- **/admin**: secciones "Agente de IA — proveedor" y "Niveles de cliente" abiertas se ven completas y alineadas; "Ventanas visibles para el cajero" muestra la lista de 22 ventanas en dos columnas con casillas, rutas y etiqueta SOLO ADMIN en las deshabilitadas. Sin texto cortado ni superpuesto.
+- **/mensajes → Crear publicidad**: diálogo con Nombre, Texto del anuncio, Objetivo, Canal y botones Cancelar / Crear y proponer imagen, legible y sin traslapes.
+- **/pos con asistente abierto**: el globo se movió a la izquierda en el POS y se corrigió su posición (`left-4 lg:left-[272px]`) porque con `left-4` quedaba parcialmente detrás del sidebar de 256 px; ahora el panel se ve completo (cabecera, ayuda, campo de texto) y no tapa el botón Cobrar del panel derecho.
+- **/importar**: se corrigió el encabezado (seguía diciendo "Importar Datos" por un reemplazo que no coincidió por sangría) → "Datos: respaldos, importar y exportar", subtítulo con los tres bloques, botón "Exportar inventario (JSON)" y encabezado propio del bloque "Importar desde otros programas (.dbf y .csv)".
+- Pruebas de regresión: `npx vitest run` → 26 archivos, 180 pruebas en verde.

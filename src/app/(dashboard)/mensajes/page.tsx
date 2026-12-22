@@ -9,7 +9,7 @@ import toast from 'react-hot-toast';
 import { Megaphone, Sparkles, MessageSquare, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -156,26 +156,6 @@ export default function MensajesPage() {
     a.click();
   };
 
-  const generateImage = async (c: Campaign) => {
-    setBusyCampaign(c.id);
-    try {
-      const res = await fetch(`/api/campaigns/${c.id}/image`, { method: 'POST' });
-      const d = await res.json().catch(() => ({}));
-      if (res.status === 409 || d.needsCanvas) {
-        drawCanvasPiece(c);
-        toast('Sin modelo de imágenes: pieza descargada con canvas');
-        return;
-      }
-      if (!res.ok) throw new Error(d.error || 'No se pudo generar la imagen');
-      toast.success('Imagen generada');
-      void load();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Error');
-    } finally {
-      setBusyCampaign(null);
-    }
-  };
-
   const loadMessages = async (f: 'todos' | 'ok' | 'error' | 'whatsapp' | 'email') => {
     setMsgFilter(f);
     const q = f === 'todos' ? '' : f === 'ok' || f === 'error' ? `&result=${f}` : `&channel=${f}`;
@@ -198,7 +178,6 @@ export default function MensajesPage() {
  };
 
  const saveEdit = async (s: Suggestion) => {
- const k = suggestionKey(s);
  try {
  const res = await fetch('/api/promotions/suggestions', {
  method: 'PUT',

@@ -5,6 +5,7 @@
 // publicidad NO se genera aquí: vive en Mensajes y anuncios → Crear publicidad.
 
 import { useEffect, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Bot, MessageCircle, Send, X, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { renderMarkdown } from '@/lib/markdown';
@@ -17,7 +18,11 @@ interface BubbleMsg {
 }
 
 export default function AgentBubble() {
-  const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+ // En el POS el panel derecho (botón Cobrar) ocupa la esquina inferior derecha:
+ // el globo y su panel se abren a la izquierda para no tapar el cobro.
+ const onPos = Boolean(pathname && pathname.startsWith('/pos'));
+ const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<BubbleMsg[]>([]);
   const [question, setQuestion] = useState('');
   const [asking, setAsking] = useState(false);
@@ -64,7 +69,7 @@ export default function AgentBubble() {
     <>
       {/* Panel */}
       {open && (
-        <div className="fixed bottom-20 right-4 z-40 flex h-[min(70vh,560px)] w-[min(92vw,400px)] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xl">
+        <div className={cn("fixed bottom-20 z-40 flex h-[min(70vh,560px)] w-[min(92vw,400px)] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xl", onPos ? "left-4 lg:left-[272px]" : "right-4")}>
           <div className="flex items-center justify-between border-b border-line px-3 py-2">
             <div className="flex items-center gap-2">
               <Bot className="h-4 w-4 text-brand" />
@@ -148,7 +153,7 @@ export default function AgentBubble() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         title={open ? 'Cerrar asistente' : 'Abrir asistente'}
-        className="fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-brand-strong text-white shadow-lg transition-transform hover:scale-105"
+        className={cn("fixed bottom-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-brand-strong text-white shadow-lg transition-transform hover:scale-105", onPos ? "left-4 lg:left-[272px]" : "right-4")}
         aria-label="Asistente del POS"
       >
         {open ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}

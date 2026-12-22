@@ -479,15 +479,15 @@ export function ImportSection() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-fg">Importar Datos</h1>
+ <h1 className="text-2xl font-bold text-fg">Datos: respaldos, importar y exportar</h1>
           <p className="mt-1 text-sm text-fg-muted">
-            Importa productos, proveedores y departamentos desde archivos DBF (Aspel), CSV o Excel
+ Tres bloques separados: <strong className="text-fg">datos del propio POS</strong> (respaldo JSON), <strong className="text-fg">exportar a CSV</strong> (inventario y finanzas) e <strong className="text-fg">importar desde otros programas</strong> (.dbf y .csv).
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={handleExport} disabled={exporting} className="border-line text-fg-muted">
             <Download className="mr-2 h-4 w-4" />
-            {exporting ? 'Exportando...' : 'Exportar'}
+            {exporting ? 'Exportando...' : 'Exportar inventario (JSON)'}
           </Button>
           <Button variant="outline" onClick={() => setShowDeleteModal(true)} className="border-danger-800 text-danger-400 hover:bg-danger-900/30">
             <Trash2 className="mr-2 h-4 w-4" />
@@ -754,6 +754,7 @@ export function ImportSection() {
  </CardDescription>
  </CardHeader>
  <CardContent className="flex flex-wrap gap-2">
+ {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- descarga de API, no una página */}
  <a
  href="/api/products/export?format=csv"
  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong px-3 text-sm text-fg-muted hover:bg-line hover:text-fg"
@@ -771,6 +772,17 @@ export function ImportSection() {
  </span>
  </CardContent>
  </Card>
+
+ {/* Bloque: importar desde otros programas */}
+ <div className="flex items-center gap-3 pt-2">
+ <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warn-500/15">
+ <Upload className="h-4.5 w-4.5 text-warn-600" />
+ </span>
+ <div>
+ <h2 className="text-[16px] font-semibold text-fg">Importar desde otros programas</h2>
+ <p className="text-[12px] text-fg-muted">Solo archivos .dbf (Aspel) y .csv de otros sistemas. El respaldo del propio POS se importa en el bloque de arriba.</p>
+ </div>
+ </div>
 
  {!importResult ? (
         <>
