@@ -7,10 +7,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Hourglass, Save, Info, KeyRound, Power, Upload, RefreshCw, Mail, ChevronDown, ChevronUp } from 'lucide-react';
+import { Hourglass, Save, Info, KeyRound, Power, Upload, RefreshCw, Mail, ChevronDown, ChevronUp, Bot, Award, Tag, LayoutList } from 'lucide-react';
 import { ImportSection } from '../importar/page';
 import { SyncSection } from '../sync/page';
 import { EmailReportSection } from './email-report-section';
+import { AiConfigSection } from './ia-config-section';
+import { NivelesSection } from './niveles-section';
+import { DescuentosSection } from './descuentos-section';
+import { CashierWindowsSection } from './cashier-windows-section';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -369,6 +373,42 @@ export default function AdminPage() {
  )}
  </CardContent>
  </Card>
+
+ {/* ── Agente de IA: proveedor compatible con OpenAI ── */}
+ <CollapsibleSection
+ title="Agente de IA — proveedor"
+ icon={Bot}
+ description="URL compatible con OpenAI, modelo y API key del agente y de las imágenes de publicidad"
+ >
+ <AiConfigSection />
+ </CollapsibleSection>
+
+ {/* ── Niveles de cliente ── */}
+ <CollapsibleSection
+ title="Niveles de cliente"
+ icon={Award}
+ description="Umbrales, % de descuento y tope de margen por nivel"
+ >
+ <NivelesSection />
+ </CollapsibleSection>
+
+ {/* ── Descuentos ── */}
+ <CollapsibleSection
+ title="Descuentos"
+ icon={Tag}
+ description="Reglas de descuento, cupones y su uso del mes"
+ >
+ <DescuentosSection />
+ </CollapsibleSection>
+
+ {/* ── Ventanas visibles para el cajero ── */}
+ <CollapsibleSection
+ title="Ventanas visibles para el cajero"
+ icon={LayoutList}
+ description="Elige qué ventanas puede abrir el cajero desde su menú"
+ >
+ <CashierWindowsSection />
+ </CollapsibleSection>
 
  {/* ── Importar datos (desplegable) ── */}
  <CollapsibleSection

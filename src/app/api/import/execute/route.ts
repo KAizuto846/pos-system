@@ -45,6 +45,7 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
     const entityType = formData.get('entityType') as string || 'products';
+ const mode = String(formData.get('mode') || '').toLowerCase();
     let fieldMappings: FieldMapping[] = [];
     let options: {
       updateExisting: boolean;
@@ -67,7 +68,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Configuracion invalida' }, { status: 400 });
     }
 
-    if (!file) {
+    if (mode === 'external' && file) {
+ const lower = file.name.toLowerCase();
+ if (!lower.endsWith('.dbf') && !lower.endsWith('.csv')) {
+ return NextResponse.json({ error: 'Importación de otros programas: solo se aceptan archivos .dbf y .csv' }, { status: 400 });
+ }
+ }
+
+ if (!file) {
       return NextResponse.json({ error: 'No se envio ningun archivo' }, { status: 400 });
     }
 

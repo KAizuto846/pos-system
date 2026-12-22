@@ -596,8 +596,8 @@ model CustomerWishlistItem {
 // alguien confirme que el pedido de ese cliente ya llegó.
 model DeliveryNotice {
   id          Int           @id @default(autoincrement())
-  orderId     Int           @map("order_id")
-  order       SupplierOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId     Int?           @map("order_id")
+  order SupplierOrder? @relation(fields: [orderId], references: [id], onDelete: Cascade)
   customerId  Int           @map("customer_id")
   customer    Customer      @relation(fields: [customerId], references: [id])
   items       String        @default("[]") // JSON: [{ name, quantity }]
@@ -996,6 +996,25 @@ model AgentMessage {
 }
 
 // Plantilla de mensaje (§8.2): texto con variables {{nombre}}, {{producto}}, {{precio}}.
+// Override editable de una propuesta de promoción (ventana Mensajes y anuncios).
+// El motor sigue calculando; esto guarda los cambios que el admin hizo a mano.
+model ProposalOverride {
+ id Int @id @default(autoincrement())
+ kind String
+ productId Int? @map("product_id")
+ title String @default("")
+ reason String @default("")
+ discountPct Float? @map("discount_pct")
+ body String @default("")
+ audienceHint String @default("") @map("audience_hint")
+ updatedById Int? @map("updated_by_id")
+ createdAt DateTime @default(now()) @map("created_at")
+ updatedAt DateTime @updatedAt @map("updated_at")
+
+ @@unique([kind, productId])
+ @@map("proposal_overrides")
+}
+
 model MessageTemplate {
   id Int @id @default(autoincrement())
   name String

@@ -6,10 +6,12 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Megaphone, Sparkles, MessageSquare } from 'lucide-react';
+import { Megaphone, Sparkles, MessageSquare, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface Sim { unitsNew: number; marginNow: number; marginNew: number; note: string }
 interface Suggestion {
@@ -25,6 +27,8 @@ interface Suggestion {
   numbers: Record<string, number | string>;
   audienceHint: string;
   simulation?: Sim;
+ body?: string;
+ edited?: boolean;
 }
 interface Campaign { id: number; name: string; goal: string; status: string; channel: string; body: string; dailyCap: number; createdAt: string; mediaPath?: string; _count?: { recipients: number }; recipientStats?: Record<string, number> }
 interface Audience { reachable: number; withPhone: number; withOptIn: number; excludedByOptIn: number }
@@ -59,10 +63,22 @@ export default function MensajesPage() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState<string | null>(null);
+ const [sugLimit, setSugLimit] = useState(20);
   const [audiences, setAudiences] = useState<Record<number, Audience>>({});
   const [busyCampaign, setBusyCampaign] = useState<number | null>(null);
   const [msgFilter, setMsgFilter] = useState<'todos' | 'ok' | 'error' | 'whatsapp' | 'email'>('todos');
   const [expandedMsg, setExpandedMsg] = useState<number | null>(null);
+ // Edición de propuestas (ProposalOverride)
+ const [editing, setEditing] = useState<string | null>(null);
+ const [editForm, setEditForm] = useState({ title: '', reason: '', discountPct: '', body: '', audienceHint: '' });
+ // Propuesta del agente antes de generar la imagen
+ const [propCampaign, setPropCampaign] = useState<Campaign | null>(null);
+ const [proposal, setProposal] = useState<{ title: string; body: string; prompt: string; discountPct: number | null; source: string } | null>(null);
+ const [propLoading, setPropLoading] = useState(false);
+ const [propSaving, setPropSaving] = useState(false);
+ // Crear publicidad (campaña nueva)
+ const [showCreate, setShowCreate] = useState(false);
+ const [newCamp, setNewCamp] = useState({ name: '', body: '', goal: 'dar_a_conocer', channel: 'whatsapp' });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -167,7 +183,137 @@ export default function MensajesPage() {
     if (r.ok) setMessages((await r.json()).messages ?? []);
   };
 
-  const createCampaign = async (s: Suggestion) => {
+  const suggestionKey = (s: Suggestion) => `${s.kind}:${s.productId ?? 0}`;
+
+ const startEdit = (s: Suggestion) => {
+ const k = suggestionKey(s);
+ setEditing(k);
+ setEditForm({
+ title: s.title,
+ reason: s.reason,
+ discountPct: String(s.discountPct),
+ body: s.body || '',
+ audienceHint: s.audienceHint,
+ });
+ };
+
+ const saveEdit = async (s: Suggestion) => {
+ const k = suggestionKey(s);
+ try {
+ const res = await fetch('/api/promotions/suggestions', {
+ method: 'PUT',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({
+ kind: s.kind,
+ productId: s.productId ?? null,
+ title: editForm.title,
+ reason: editForm.reason,
+ discountPct: editForm.discountPct === '' ? null : Number(editForm.discountPct),
+ body: editForm.body,
+ audienceHint: editForm.audienceHint,
+ }),
+ });
+ const d = await res.json().catch(() => ({}));
+ if (!res.ok) throw new Error(d.error || 'No se pudo guardar');
+ toast.success('Propuesta actualizada');
+ setEditing(null);
+ void load();
+ } catch (e) {
+ toast.error(e instanceof Error ? e.message : 'Error');
+ }
+ };
+
+ const resetEdit = async (s: Suggestion) => {
+ try {
+ const res = await fetch('/api/promotions/suggestions', {
+ method: 'PUT',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({ kind: s.kind, productId: s.productId ?? null, reset: true }),
+ });
+ if (!res.ok) throw new Error('No se pudo restaurar');
+ toast.success('Propuesta restaurada');
+ setEditing(null);
+ void load();
+ } catch (e) {
+ toast.error(e instanceof Error ? e.message : 'Error');
+ }
+ };
+
+ // Abre la propuesta del agente ANTES de generar la imagen.
+ const openProposal = async (c: Campaign) => {
+ setPropCampaign(c);
+ setProposal(null);
+ setPropLoading(true);
+ try {
+ const res = await fetch(`/api/campaigns/${c.id}/proposal`, { method: 'POST' });
+ const d = await res.json().catch(() => ({}));
+ if (!res.ok) throw new Error(d.error || 'No se pudo generar la propuesta');
+ setProposal(d.proposal);
+ } catch (e) {
+ toast.error(e instanceof Error ? e.message : 'Error');
+ setPropCampaign(null);
+ } finally {
+ setPropLoading(false);
+ }
+ };
+
+ const confirmProposal = async () => {
+ if (!propCampaign || !proposal) return;
+ setPropSaving(true);
+ try {
+ // 1) guardar los datos editados de la campaña
+ await fetch(`/api/campaigns/${propCampaign.id}`, {
+ method: 'PUT',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({ name: proposal.title, body: proposal.body }),
+ }).catch(() => undefined);
+ // 2) generar la imagen con el prompt confirmado
+ const res = await fetch(`/api/campaigns/${propCampaign.id}/image`, {
+ method: 'POST',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({ prompt: proposal.prompt }),
+ });
+ const d = await res.json().catch(() => ({}));
+ if (res.status === 409 || d.needsCanvas) {
+ drawCanvasPiece({ ...propCampaign, name: proposal.title, body: proposal.body });
+ toast('Sin modelo de imágenes: pieza descargada con canvas');
+ setPropCampaign(null);
+ setProposal(null);
+ return;
+ }
+ if (!res.ok) throw new Error(d.error || 'No se pudo generar la imagen');
+ toast.success('Imagen generada');
+ setPropCampaign(null);
+ setProposal(null);
+ setTab('campanas');
+ void load();
+ } catch (e) {
+ toast.error(e instanceof Error ? e.message : 'Error');
+ } finally {
+ setPropSaving(false);
+ }
+ };
+
+ const createPublicidad = async () => {
+ try {
+ const res = await fetch('/api/campaigns', {
+ method: 'POST',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify(newCamp),
+ });
+ const d = await res.json().catch(() => ({}));
+ if (!res.ok) throw new Error(d.error || 'No se pudo crear');
+ setShowCreate(false);
+ setNewCamp({ name: '', body: '', goal: 'dar_a_conocer', channel: 'whatsapp' });
+ toast.success('Publicidad creada en borrador');
+ await load();
+ void openProposal(d as Campaign);
+ } catch (e) {
+ toast.error(e instanceof Error ? e.message : 'Error');
+ }
+ };
+
+ const createCampaign = async (s: Suggestion) => {
     setCreating(s.title);
     try {
       const productPart = s.productName ? `${s.productName}` : 'tu compra';
@@ -212,6 +358,11 @@ export default function MensajesPage() {
         <Button variant={tab === 'mensajes' ? 'default' : 'secondary'} size="sm" onClick={() => setTab('mensajes')}>
           <MessageSquare className="mr-1 h-3.5 w-3.5" /> Mensajes
         </Button>
+ {tab === 'campanas' && (
+ <Button variant="secondary" size="sm" onClick={() => setShowCreate(true)}>
+ <Plus className="mr-1 h-3.5 w-3.5" /> Crear publicidad
+ </Button>
+ )}
       </div>
 
       {loading ? (
@@ -221,7 +372,7 @@ export default function MensajesPage() {
           <Card><CardContent className="py-8 text-center text-[14px] text-fg-muted">Hoy no hay promociones que el motor considere útiles: nada por vencer, sin exceso de inventario ni clientes inactivos suficientes.</CardContent></Card>
         ) : (
           <div className="space-y-3">
-            {suggestions.map((s, i) => (
+            {suggestions.slice(0, sugLimit).map((s, i) => (
               <Card key={i}>
                 <CardContent className="space-y-2 py-4">
                   <div className="flex flex-wrap items-center gap-2">
@@ -242,13 +393,42 @@ export default function MensajesPage() {
                       Simulación: {s.simulation.unitsNew} piezas → margen {money(s.simulation.marginNew)} vs {money(s.simulation.marginNow)} hoy. {s.simulation.note}
                     </p>
                   )}
-                  <p className="text-[12px] text-fg-subtle">Audiencia sugerida: {s.audienceHint}</p>
-                  <Button size="sm" onClick={() => void createCampaign(s)} disabled={creating === s.title}>
-                    {creating === s.title ? 'Creando…' : 'Crear campaña (borrador)'}
-                  </Button>
+ {editing === suggestionKey(s) ? (
+ <div className="space-y-2 rounded-md border border-line bg-surface-2 p-3">
+ <div className="grid gap-2 sm:grid-cols-2">
+ <div className="space-y-1"><Label className="text-xs">Título</Label><Input value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} /></div>
+ <div className="space-y-1"><Label className="text-xs">Descuento propuesto (%)</Label><Input type="number" min={0} max={90} value={editForm.discountPct} onChange={(e) => setEditForm({ ...editForm, discountPct: e.target.value })} /></div>
+ <div className="space-y-1 sm:col-span-2"><Label className="text-xs">Motivo</Label><Input value={editForm.reason} onChange={(e) => setEditForm({ ...editForm, reason: e.target.value })} /></div>
+ <div className="space-y-1 sm:col-span-2"><Label className="text-xs">Texto del anuncio (borrador de campaña)</Label><Input value={editForm.body} onChange={(e) => setEditForm({ ...editForm, body: e.target.value })} placeholder="Hola {{nombre}}: …" /></div>
+ <div className="space-y-1 sm:col-span-2"><Label className="text-xs">Audiencia sugerida</Label><Input value={editForm.audienceHint} onChange={(e) => setEditForm({ ...editForm, audienceHint: e.target.value })} /></div>
+ </div>
+ <div className="flex flex-wrap gap-2">
+ <Button size="sm" onClick={() => void saveEdit(s)}>Guardar propuesta</Button>
+ <Button size="sm" variant="secondary" onClick={() => setEditing(null)}>Cancelar</Button>
+ <Button size="sm" variant="ghost" onClick={() => void resetEdit(s)}>Restaurar</Button>
+ </div>
+ </div>
+ ) : (
+ <p className="text-[12px] text-fg-subtle">Audiencia sugerida: {s.audienceHint}{s.edited ? ' · editada' : ''}</p>
+ )}
+ <div className="flex flex-wrap gap-2">
+ {editing !== suggestionKey(s) && (
+ <Button size="sm" variant="secondary" onClick={() => startEdit(s)}>Editar propuesta</Button>
+ )}
+ <Button size="sm" onClick={() => void createCampaign(s)} disabled={creating === s.title}>
+ {creating === s.title ? 'Creando…' : 'Crear campaña (borrador)'}
+ </Button>
+ </div>
                 </CardContent>
               </Card>
             ))}
+ {suggestions.length > sugLimit && (
+ <div className="flex justify-center pt-2">
+ <Button variant="secondary" size="sm" onClick={() => setSugLimit((n) => n + 20)}>
+ Mostrar más propuestas ({suggestions.length - sugLimit} restantes)
+ </Button>
+ </div>
+ )}
           </div>
         )
       ) : tab === 'campanas' ? (
@@ -287,7 +467,7 @@ export default function MensajesPage() {
                     <p className="text-[12px] text-fg-subtle">Objetivo: {c.goal} · {new Date(c.createdAt).toLocaleDateString('es-MX')}</p>
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="secondary" onClick={() => void loadAudience(c)}>Ver alcance</Button>
-                      <Button size="sm" variant="secondary" onClick={() => (c.mediaPath ? window.open(c.mediaPath, '_blank') : void generateImage(c))} disabled={busyCampaign === c.id}>{c.mediaPath ? 'Ver imagen' : 'Generar imagen'}</Button>
+                      <Button size="sm" variant="secondary" onClick={() => (c.mediaPath ? window.open(`/api/campaigns/${c.id}/image`, '_blank') : void openProposal(c))} disabled={busyCampaign === c.id}>{c.mediaPath ? 'Ver imagen' : 'Crear publicidad'}</Button>
                       {c.status === 'draft' || c.status === 'paused' ? (
                         <Button size="sm" onClick={() => void campaignAction(c, c.status === 'paused' ? 'resume' : 'launch')} disabled={busyCampaign === c.id}>{c.status === 'paused' ? 'Reanudar' : 'Lanzar'}</Button>
                       ) : null}
@@ -334,6 +514,60 @@ export default function MensajesPage() {
       ))}
       </div>
       )}
+
+ {/* Crear publicidad */}
+ {showCreate && (
+ <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setShowCreate(false)}>
+ <div className="w-full max-w-md space-y-3 rounded-xl border border-line bg-surface p-4" onClick={(e) => e.stopPropagation()}>
+ <h3 className="text-[16px] font-semibold text-fg">Crear publicidad</h3>
+ <div className="space-y-1"><Label className="text-xs">Nombre</Label><Input value={newCamp.name} onChange={(e) => setNewCamp({ ...newCamp, name: e.target.value })} placeholder="Ej. Promo fin de semana" /></div>
+ <div className="space-y-1"><Label className="text-xs">Texto del anuncio</Label><Input value={newCamp.body} onChange={(e) => setNewCamp({ ...newCamp, body: e.target.value })} placeholder="Hola {{nombre}}: …" /></div>
+ <div className="grid grid-cols-2 gap-2">
+ <div className="space-y-1"><Label className="text-xs">Objetivo</Label>
+ <select className="h-9 w-full rounded-md border border-line bg-surface px-2 text-sm text-fg" value={newCamp.goal} onChange={(e) => setNewCamp({ ...newCamp, goal: e.target.value })}>
+ <option value="dar_a_conocer">Dar a conocer</option><option value="liquidar_stock">Liquidar stock</option><option value="atraer_inactivos">Atraer inactivos</option><option value="aclarar_vencimiento">Aclarar vencimiento</option>
+ </select></div>
+ <div className="space-y-1"><Label className="text-xs">Canal</Label>
+ <select className="h-9 w-full rounded-md border border-line bg-surface px-2 text-sm text-fg" value={newCamp.channel} onChange={(e) => setNewCamp({ ...newCamp, channel: e.target.value })}>
+ <option value="whatsapp">WhatsApp</option><option value="email">Correo</option><option value="ambos">Ambos</option>
+ </select></div>
+ </div>
+ <div className="flex justify-end gap-2 pt-1">
+ <Button variant="secondary" size="sm" onClick={() => setShowCreate(false)}>Cancelar</Button>
+ <Button size="sm" onClick={() => void createPublicidad()} disabled={!newCamp.name.trim() || !newCamp.body.trim()}>Crear y proponer imagen</Button>
+ </div>
+ </div>
+ </div>
+ )}
+
+ {/* Propuesta del agente antes de generar la imagen */}
+ {propCampaign && (
+ <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => { setPropCampaign(null); setProposal(null); }}>
+ <div className="w-full max-w-lg space-y-3 rounded-xl border border-line bg-surface p-4" onClick={(e) => e.stopPropagation()}>
+ <div>
+ <h3 className="text-[16px] font-semibold text-fg">Propuesta de publicidad</h3>
+ <p className="text-[12px] text-fg-muted">Campaña: {propCampaign.name}. Revisa y ajusta antes de generar la imagen.</p>
+ </div>
+ {propLoading || !proposal ? (
+ <p className="text-[13px] text-fg-muted">El agente está preparando la propuesta…</p>
+ ) : (
+ <div className="space-y-2">
+ <Badge>{proposal.source === 'agente' ? 'Propuesta del agente' : 'Plantilla (agente no configurado)'}</Badge>
+ <div className="space-y-1"><Label className="text-xs">Título / nombre de la publicidad</Label><Input value={proposal.title} onChange={(e) => setProposal({ ...proposal, title: e.target.value })} /></div>
+ <div className="space-y-1"><Label className="text-xs">Texto del anuncio</Label><Input value={proposal.body} onChange={(e) => setProposal({ ...proposal, body: e.target.value })} /></div>
+ <div className="space-y-1"><Label className="text-xs">Descripción para la imagen (prompt)</Label>
+ <textarea className="min-h-[80px] w-full rounded-md border border-line bg-surface p-2 text-[13px] text-fg" value={proposal.prompt} onChange={(e) => setProposal({ ...proposal, prompt: e.target.value })} />
+ </div>
+ <div className="flex justify-end gap-2 pt-1">
+ <Button variant="secondary" size="sm" onClick={() => { setPropCampaign(null); setProposal(null); }}>Cancelar</Button>
+ <Button size="sm" onClick={() => void confirmProposal()} disabled={propSaving}>{propSaving ? 'Generando…' : 'Confirmar y generar imagen'}</Button>
+ </div>
+ </div>
+ )}
+ </div>
+ </div>
+ )}
+
     </div>
   );
 }

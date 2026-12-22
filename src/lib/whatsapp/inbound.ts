@@ -225,10 +225,32 @@ export async function handleIncoming(raw: { from: string; text: string; pushName
     // ¿Empleado con número vinculado, cliente registrado o número permitido?
     const user = await prisma.user.findUnique({ where: { whatsappPhone: from }, select: { id: true, name: true, role: true, active: true } });
     if (!user) {
-    const customer = await findCustomerByPhone(from);
-    if (customer) return await handleCustomerMessage(customer, raw, cfg);
-    if (!isAllowedPhone(from, cfg.allowedPhones)) return { reply: null, reason: "no-permitido" };
-    }
+ const customer = await findCustomerByPhone(from);
+ if (customer) return await handleCustomerMessage(customer, raw, cfg);
+ if (!isAllowedPhone(from, cfg.allowedPhones)) {
+ const looksCatalog = looksLikeStockQuestion(raw.text) || (queryFromQuestion(raw.text) || "").length >= 3;
+ if (!(looksCatalog || (raw.pushName || "").trim())) return { reply: null, reason: "no-permitido" };
+ const createdCustomer = await prisma.customer.create({
+ data: {
+ name: (raw.pushName || "Cliente WhatsApp").trim().slice(0, 120),
+ phone: from,
+ active: true,
+ marketingOptIn: false,
+ },
+ select: { id: true, name: true, whatsappVerifiedAt: true },
+ }).catch(() => null);
+ if (!createdCustomer) return { reply: null, reason: "no-permitido" };
+ await prisma.auditLog.create({
+ data: {
+ userId: 0, userName: "WhatsApp", userRole: "SYSTEM",
+ action: "create", entity: "customer", entityId: createdCustomer.id,
+ description: `Cliente creado desde WhatsApp: ${createdCustomer.name}`,
+ details: JSON.stringify({ phoneMasked: `••••${from.slice(-4)}` }),
+ },
+ }).catch(() => undefined);
+ return await handleCustomerMessage(createdCustomer, raw, cfg);
+ }
+ }
 
     const ctx: ToolContext = user
     ? { userId: user.id, userName: user.name || "usuario", role: normalizeRole(user.role) }

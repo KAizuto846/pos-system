@@ -104,12 +104,21 @@ export async function POST(request: Request) {
 
  if (action === "save") {
       const c = body?.config || {};
-      const config = await saveBackupConfig({
-        enabled: Boolean(c.enabled),
-        intervalHours: Math.max(1, Math.min(8760, Number(c.intervalHours) || 24)),
-        retentionDays: Math.max(1, Math.min(3650, Number(c.retentionDays) || 30)),
-        folder: typeof c.folder === "string" ? c.folder.trim() : "",
-      });
+      const cloudRaw = (c.cloud && typeof c.cloud === "object" ? c.cloud : {}) as { provider?: string; path?: string };
+ const cloudProviders = ["none", "gdrive", "onedrive", "dropbox", "custom"];
+ const cloud = {
+  provider: (cloudProviders.includes(String(cloudRaw.provider)) ? String(cloudRaw.provider) : "none") as "none" | "gdrive" | "onedrive" | "dropbox" | "custom",
+  path: typeof cloudRaw.path === "string" ? cloudRaw.path.trim() : "",
+ };
+ const retention = Number(c.retentionDays);
+ const config = await saveBackupConfig({
+  enabled: Boolean(c.enabled),
+  intervalHours: Math.max(1, Math.min(8760, Number(c.intervalHours) || 24)),
+  // 0 = conservar siempre (sin borrar); 1..3650 = días de retención.
+  retentionDays: retention === 0 ? 0 : Math.max(1, Math.min(3650, retention || 30)),
+  folder: typeof c.folder === "string" ? c.folder.trim() : "",
+  cloud,
+ });
       void logAudit({
         userId: parseInt(session.user.id, 10),
         userName: session.user.name,
@@ -118,7 +127,7 @@ export async function POST(request: Request) {
         entity: "backup",
         entityId: null,
         description: "Configuración de respaldos actualizada",
-        details: { enabled: config.enabled, intervalHours: config.intervalHours, retentionDays: config.retentionDays, folder: config.folder },
+        details: { enabled: config.enabled, intervalHours: config.intervalHours, retentionDays: config.retentionDays, folder: config.folder, cloud: config.cloud },
         ip: getClientIp(request),
       });
       return Response.json({ ok: true, config });

@@ -129,13 +129,19 @@ export function ImportSection() {
 
   // ── Respaldo de datos ──
   const [backupConfig, setBackupConfig] = useState<{
-    enabled: boolean;
-    intervalHours: number;
-    retentionDays: number;
-    folder: string;
-    lastRunAt?: string | null;
-    lastResult?: string | null;
-  }>({ enabled: false, intervalHours: 24, retentionDays: 30, folder: '' });
+ enabled: boolean;
+ intervalHours: number;
+ retentionDays: number;
+ folder: string;
+ cloud?: { provider: string; path: string };
+ lastRunAt?: string | null;
+ lastResult?: string | null;
+ }>({ enabled: false, intervalHours: 24, retentionDays: 30, folder: '', cloud: { provider: 'none', path: '' } });
+ // Importar un respaldo JSON desde archivo (otro equipo, USB, nube…)
+ const [importBackupFile, setImportBackupFile] = useState<File | null>(null);
+ const [importBackupConfirm, setImportBackupConfirm] = useState('');
+ const [importBackupRunning, setImportBackupRunning] = useState(false);
+ const importBackupInputRef = useRef<HTMLInputElement>(null);
   const [backupFiles, setBackupFiles] = useState<Array<{ name: string; size: number; mtime: string }>>([]);
   const [backupLoading, setBackupLoading] = useState(true);
   const [backupRunning, setBackupRunning] = useState(false);
@@ -146,7 +152,7 @@ export function ImportSection() {
       const res = await fetch('/api/backup');
       if (!res.ok) return;
       const data = await res.json();
-      if (data.config) setBackupConfig(data.config);
+      if (data.config) setBackupConfig({ ...data.config, cloud: { provider: 'none', path: '', ...(data.config.cloud || {}) } });
       if (Array.isArray(data.files)) setBackupFiles(data.files);
     } catch {
       // sin conexión o sin permisos
@@ -242,7 +248,32 @@ export function ImportSection() {
     }
   }, [backupConfig]);
 
-  const formatBytes = (n: number) => {
+  const handleImportBackupJson = useCallback(async () => {
+ if (!importBackupFile) return;
+ if (importBackupConfirm !== 'RESTAURAR') {
+ toast.error('Escribe RESTAURAR para confirmar');
+ return;
+ }
+ setImportBackupRunning(true);
+ try {
+ const fd = new FormData();
+ fd.append('file', importBackupFile);
+ fd.append('confirm', importBackupConfirm);
+ const res = await fetch('/api/backup/import', { method: 'POST', body: fd });
+ const data = await res.json().catch(() => ({}));
+ if (!res.ok) throw new Error(data.error || 'Error al importar el respaldo');
+ toast.success('Base de datos restaurada desde el archivo');
+ setImportBackupFile(null);
+ setImportBackupConfirm('');
+ setTimeout(() => window.location.reload(), 1200);
+ } catch (err) {
+ toast.error(err instanceof Error ? err.message : 'Error al importar');
+ } finally {
+ setImportBackupRunning(false);
+ }
+ }, [importBackupFile, importBackupConfirm]);
+
+ const formatBytes = (n: number) => {
     if (n < 1024) return `${n} B`;
     if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
     return `${(n / (1024 * 1024)).toFixed(2)} MB`;
@@ -525,7 +556,39 @@ export function ImportSection() {
             </div>
           </div>
 
-          {/* Controles */}
+          {/* Copia en la nube (carpeta sincronizada) */}
+ <div className="grid gap-4 rounded-lg border border-line bg-surface/40 p-3 md:grid-cols-3">
+ <div className="space-y-2">
+ <Label className="text-xs text-fg-muted">Nube (copiar respaldo a…)</Label>
+ <select
+ className="h-10 w-full rounded-md border border-line-strong bg-surface px-3 text-sm text-fg"
+ value={backupConfig.cloud?.provider || 'none'}
+ onChange={(e) => setBackupConfig(c => ({ ...c, cloud: { provider: e.target.value, path: c.cloud?.path || '' } }))}
+ >
+ <option value="none">Sin copia en la nube</option>
+ <option value="gdrive">Google Drive (carpeta sincronizada)</option>
+ <option value="onedrive">OneDrive</option>
+ <option value="dropbox">Dropbox</option>
+ <option value="custom">Otra carpeta / red</option>
+ </select>
+ </div>
+ <div className="space-y-2 md:col-span-2">
+ <Label className="text-xs text-fg-muted">Ruta de la carpeta sincronizada</Label>
+ <Input
+ value={backupConfig.cloud?.path || ''}
+ onChange={(e) => setBackupConfig(c => ({ ...c, cloud: { provider: c.cloud?.provider || 'none', path: e.target.value } }))}
+ placeholder="Ej. C:\Users\Riz\Google Drive\Respaldos POS"
+ className="border-line-strong bg-surface text-fg"
+ disabled={!backupConfig.cloud || backupConfig.cloud.provider === 'none'}
+ />
+ <p className="text-[11px] text-fg-subtle">
+ Vincula tu cuenta en la app de escritorio del proveedor (Google Drive, OneDrive o Dropbox) y pega aquí
+ la ruta local de la carpeta sincronizada: cada respaldo se copia ahí automáticamente.
+ </p>
+ </div>
+ </div>
+
+ {/* Controles */}
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={handleRunBackup} disabled={backupRunning} className="border-line text-fg-muted">
               <Download className="mr-2 h-4 w-4" />
@@ -586,9 +649,57 @@ export function ImportSection() {
               </div>
             )}
           </div>
-          </CardContent>
 
-          {/* Diálogo de restauración */}
+          {/* Importar un respaldo JSON desde archivo */}
+ <div className="space-y-2 rounded-lg border border-line bg-surface/40 p-3">
+ <Label className="text-xs text-fg-muted">Importar respaldo desde archivo (.json)</Label>
+ <p className="text-[11px] text-fg-subtle">
+ Restaura la base de datos desde un archivo <code>backup-*.json</code> (otro equipo, USB, nube).
+ Reemplaza TODOS los datos actuales, igual que «Restaurar».
+ </p>
+ <div className="flex flex-wrap items-center gap-2">
+ <input
+ ref={importBackupInputRef}
+ type="file"
+ accept=".json"
+ className="hidden"
+ onChange={(e) => { setImportBackupFile(e.target.files?.[0] ?? null); setImportBackupConfirm(''); }}
+ />
+ <Button variant="outline" size="sm" onClick={() => importBackupInputRef.current?.click()} className="border-line text-fg-muted">
+ <Upload className="mr-1.5 h-4 w-4" /> Elegir archivo de respaldo
+ </Button>
+ {importBackupFile && <span className="text-xs text-fg-muted">{importBackupFile.name}</span>}
+ </div>
+ {importBackupFile && (
+ <div className="space-y-2">
+ <Label htmlFor="import-backup-confirm" className="text-xs text-fg-muted">
+ Escribe <span className="font-bold text-danger-600">RESTAURAR</span> para habilitar el botón
+ </Label>
+ <div className="flex flex-wrap items-center gap-2">
+ <Input
+ id="import-backup-confirm"
+ value={importBackupConfirm}
+ onChange={(e) => setImportBackupConfirm(e.target.value)}
+ placeholder="RESTAURAR"
+ className="h-9 max-w-xs border-line-strong bg-surface text-fg"
+ autoComplete="off"
+ />
+ <Button
+ size="sm"
+ onClick={() => void handleImportBackupJson()}
+ disabled={importBackupConfirm !== 'RESTAURAR' || importBackupRunning}
+ className="bg-danger-600 text-white hover:bg-danger-500"
+ >
+ {importBackupRunning ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <ArchiveRestore className="mr-1.5 h-4 w-4" />}
+ {importBackupRunning ? 'Restaurando…' : 'Importar y restaurar'}
+ </Button>
+ </div>
+ </div>
+ )}
+ </div>
+ </CardContent>
+
+ {/* Diálogo de restauración */}
           <Dialog open={restoreFile !== null} onOpenChange={(o) => { if (!o) { setRestoreFile(null); setRestoreConfirmText(''); } }}>
           <DialogContent className="border-danger-300 bg-surface-2 text-fg sm:max-w-md">
           <DialogHeader>
@@ -631,7 +742,37 @@ export function ImportSection() {
           </Dialog>
           </Card>
 
-          {!importResult ? (
+          {/* Exportar a CSV (inventario y finanzas) */}
+ <Card className="border-line bg-surface-2/50">
+ <CardHeader>
+ <CardTitle className="flex items-center gap-2 text-lg text-fg">
+ <FileSpreadsheet className="h-5 w-5 text-ok-400" />
+ Exportar a CSV (para Excel u otros programas)
+ </CardTitle>
+ <CardDescription className="text-fg-muted">
+ Descargas en CSV de las tablas del sistema. No sustituyen al respaldo JSON: son para trabajar fuera del POS.
+ </CardDescription>
+ </CardHeader>
+ <CardContent className="flex flex-wrap gap-2">
+ <a
+ href="/api/products/export?format=csv"
+ className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong px-3 text-sm text-fg-muted hover:bg-line hover:text-fg"
+ >
+ <Download className="h-4 w-4" /> Inventario (CSV)
+ </a>
+ <a
+ href="/api/finance/csv"
+ className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong px-3 text-sm text-fg-muted hover:bg-line hover:text-fg"
+ >
+ <Download className="h-4 w-4" /> Movimientos de finanzas (CSV)
+ </a>
+ <span className="basis-full text-[11px] text-fg-subtle">
+ Ventas y pedidos tienen su propio botón CSV en sus ventanas (Ventas, Pedidos).
+ </span>
+ </CardContent>
+ </Card>
+
+ {!importResult ? (
         <>
           {/* Step 1: File Upload */}
           <Card className="border-line bg-surface-2/50">
@@ -641,7 +782,7 @@ export function ImportSection() {
                 1. Selecciona el archivo
               </CardTitle>
                 <CardDescription className="text-fg-muted">
-                    Arrastra un archivo .DBF (Aspel), .CSV o .XLSX, o haz clic para seleccionarlo
+                    Arrastra un archivo .DBF (Aspel) o .CSV de otro programa, o haz clic para seleccionarlo
                   </CardDescription>
             </CardHeader>
             <CardContent>
@@ -661,7 +802,7 @@ export function ImportSection() {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".dbf,.csv,.xlsx,.xls,.json"
+                  accept=".dbf,.csv"
                   className="hidden"
                   onChange={(e) => handleFileSelect(e.target.files?.[0] ?? null)}
                 />
@@ -688,7 +829,7 @@ export function ImportSection() {
                     <p className="mt-3 text-sm font-medium text-fg-muted">
                       Arrastra o haz clic para subir
                     </p>
-                        <p className="mt-1 text-xs text-line-strong">DBF (Aspel SAE/INVENTARIOS), CSV, Excel o JSON exportado</p>
+                        <p className="mt-1 text-xs text-line-strong">Solo .dbf (Aspel SAE/INVENTARIOS) y .csv</p>
                   </>
                 )}
               </div>

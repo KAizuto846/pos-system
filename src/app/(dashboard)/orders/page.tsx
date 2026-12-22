@@ -1464,10 +1464,10 @@ export default function OrdersPage() {
             <DialogHeader>
               <DialogTitle>Nuevo Pedido — Basado en Ventas</DialogTitle>
               <DialogDescription>
-                Selecciona proveedor, rango de fechas/horas y calcula qué productos reponer
+                Selecciona proveedor, rango de fechas/horas y calcula qué productos reponer. El pedido se guarda en espera; márcalo como listo desde la lista para enviarlo al proveedor.
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleCreate}>
+            <form onSubmit={(e) => { e.preventDefault(); }}>
               <div className="space-y-5 py-4">
                 {formError && (
                   <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">{formError}</div>
@@ -1888,9 +1888,6 @@ export default function OrdersPage() {
                   onClick={(e) => handleCreate(e, 'on_hold')}
                 >
                   {formLoading ? 'Guardando...' : '⏸ Guardar en espera'}
-                </Button>
-                <Button type="submit" disabled={formLoading || orderedCount === 0}>
-                  {formLoading ? 'Creando...' : `Crear Pedido (${orderedCount} prods.)`}
                 </Button>
               </DialogFooter>
             </form>

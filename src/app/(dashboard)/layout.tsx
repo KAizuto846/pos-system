@@ -9,15 +9,19 @@ import DeliveryNoticeBanner from '@/components/DeliveryNoticeBanner';
 import StockAlertBanner from '@/components/StockAlertBanner';
 import CashOpeningModal from "@/components/CashOpeningModal";
 import GlobalShortcuts from "@/components/GlobalShortcuts";
+import AgentBubble from "@/components/AgentBubble";
 import ReminderStack from "@/components/ReminderStack";
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { useWindowAccess } from '@/hooks/useWindowAccess';
+import { isWindowAllowed } from '@/lib/window-access';
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
  const { data: session, status } = useSession();
  const router = useRouter();
  const pathname = usePathname();
  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { allowed: cashierWindows, loading: windowsLoading } = useWindowAccess();
  // Bloqueo de la app mientras el usuario debe registrar la apertura de caja.
  const [cashLocked, setCashLocked] = useState(false);
 
@@ -27,37 +31,15 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Route protection:
-    // - CASHIER no accede a /users, /importar, /taxes, /sync o /reports
-    // - HELPER (ayudante) tiene los mismos permisos que el cajero y además
-    //   NO puede acceder por nada al inventario (/products) ni a los pedidos (/orders)
-    if (status === 'authenticated') {
-      const role = session?.user?.role;
-      const isHelper = role === 'HELPER';
-      const isCashier = role === 'CASHIER' || isHelper;
-      if (
-      isCashier &&
-      (pathname.startsWith('/users') || pathname.startsWith('/importar') || pathname.startsWith('/taxes') || pathname.startsWith('/sync') || pathname.startsWith('/reports') || pathname.startsWith('/admin') || pathname.startsWith('/niveles') || pathname.startsWith('/rentabilidad') || pathname.startsWith('/descuentos') || pathname.startsWith('/automatizaciones') || pathname.startsWith('/mensajes'))
-      ) {
+    // Acceso por ventana: ADMIN siempre; CASHIER/HELPER según la lista que
+  // configuró el administrador (con las reglas duras del HELPER).
+  if (status === 'authenticated') {
+    if (windowsLoading) return;
+    if (!isWindowAllowed(session?.user?.role, pathname, cashierWindows)) {
       router.push('/');
-      return;
-      }
-      // Catálogo: proveedores lo consulta el cajero (teléfonos, frecuencias).
-      // Departamentos y métodos de pago siguen siendo solo ADMIN, y el
-      // ayudante no entra a proveedores.
-      if (isCashier && (pathname.startsWith('/departments') || pathname.startsWith('/payment-methods'))) {
-      router.push('/');
-      return;
-      }
-      if (isHelper && pathname.startsWith('/suppliers')) {
-      router.push('/');
-      return;
-      }
-      if (isHelper && (pathname.startsWith('/products') || pathname.startsWith('/orders'))) {
-      router.push('/');
-      }
     }
-  }, [status, router, session, pathname]);
+  }
+}, [status, router, session, pathname, cashierWindows, windowsLoading]);
 
   if (status === 'loading') {
     return (
@@ -97,6 +79,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         <CashOpeningModal onRequiredChange={setCashLocked} />
         <GlobalShortcuts isAdmin={session?.user?.role === "ADMIN"} />
  <ReminderStack />
+        <AgentBubble />
         </div>
         );
         }

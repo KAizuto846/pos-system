@@ -15,13 +15,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No se envió ningún archivo' }, { status: 400 });
     }
 
-    const fileName = file.name.toLowerCase();
+    const mode = String(formData.get('mode') || '').toLowerCase();
+ const fileName = file.name.toLowerCase();
     const isDBF = fileName.endsWith('.dbf');
     const isCSV = fileName.endsWith('.csv');
     const isXLSX = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
     const isJSON = fileName.endsWith('.json');
 
-    if (!isDBF && !isCSV && !isXLSX && !isJSON) {
+    if (mode === 'external' && !isDBF && !isCSV) {
+  return NextResponse.json(
+   { error: 'Importación de otros programas: solo se aceptan archivos .dbf y .csv' },
+   { status: 400 }
+  );
+ }
+
+ if (!isDBF && !isCSV && !isXLSX && !isJSON) {
       return NextResponse.json(
         { error: 'Formato no soportado. Solo se aceptan archivos .dbf, .csv, .xlsx, .xls o .json' },
         { status: 400 }

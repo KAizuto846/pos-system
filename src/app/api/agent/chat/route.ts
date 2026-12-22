@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     const cfg = await getAiConfig();
     if (!cfg.enabled || !cfg.baseUrl || !cfg.apiKey || !cfg.model) {
       return Response.json(
-        { error: "El agente de IA no está configurado. Un administrador debe poner URL, modelo y clave en Administración → Agente de IA." },
+        { error: "El agente de IA no está configurado. Un administrador debe poner URL, modelo y clave en Administración → Agente de IA — proveedor." },
         { status: 400 }
       );
     }

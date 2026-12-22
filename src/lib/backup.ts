@@ -7,13 +7,19 @@ import { prisma } from "@/lib/db";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+export interface BackupCloudConfig {
+ provider: "none" | "gdrive" | "onedrive" | "dropbox" | "custom";
+ path: string;
+}
+
 export interface BackupConfig {
-  enabled: boolean;
-  intervalHours: number; // cada cuántas horas se ejecuta
-  retentionDays: number; // cuántos días se conservan los archivos
-  folder: string; // ruta donde se guardan los archivos
-  lastRunAt?: string | null; // última vez que se ejecutó
-  lastResult?: string | null; // resumen del último respaldo
+ enabled: boolean;
+ intervalHours: number; // cada cuántas horas se ejecuta
+ retentionDays: number; // cuántos días se conservan los archivos (0 = conservar siempre)
+ folder: string; // ruta donde se guardan los archivos
+ cloud?: BackupCloudConfig; // copia opcional a carpeta sincronizada de nube
+ lastRunAt?: string | null; // última vez que se ejecutó
+ lastResult?: string | null; // resumen del último respaldo
 }
 
 const DEFAULT_CONFIG: BackupConfig = {
@@ -46,7 +52,12 @@ export async function getBackupConfig(): Promise<BackupConfig> {
 }
 
 export async function saveBackupConfig(cfg: BackupConfig): Promise<BackupConfig> {
-  const merged = { ...DEFAULT_CONFIG, ...cfg, folder: cfg.folder || defaultFolder() };
+  const merged: BackupConfig = {
+  ...DEFAULT_CONFIG,
+  ...cfg,
+  cloud: { provider: "none", path: "", ...(cfg.cloud || {}) },
+  folder: cfg.folder || defaultFolder(),
+ };
   await prisma.appSetting.upsert({
     where: { key: "backupConfig" },
     create: { key: "backupConfig", value: JSON.stringify(merged) },
@@ -165,12 +176,30 @@ export async function runBackup(cfg?: BackupConfig): Promise<{ ok: boolean; file
  fs.writeFileSync(fullPath, JSON.stringify(payload, null, 2), "utf8");
  const removed = cleanOldBackups(folder, config.retentionDays);
 
+ // Copia a la nube (carpeta sincronizada del proveedor): best-effort; si falla,
+ // el respaldo local sigue siendo válido y se anota el motivo.
+ let cloudNote = "";
+ const cloud = config.cloud && config.cloud.provider !== "none" ? config.cloud : null;
+ if (cloud && cloud.path.trim()) {
+  try {
+   fs.mkdirSync(cloud.path, { recursive: true });
+   const cloudTarget = path.join(cloud.path, filename);
+   fs.copyFileSync(fullPath, cloudTarget);
+   cloudNote = ` · Nube (${cloud.provider}): copiado a ${cloudTarget}`;
+  } catch (e) {
+   cloudNote = ` · Nube (${cloud.provider}): error ${e instanceof Error ? e.message : "desconocido"}`;
+  }
+ }
+
  const sizeKb = Math.round(fs.statSync(fullPath).size / 1024);
  const counts = Object.entries(data).map(([k, v]) => `${k}:${v.length}`).join(", ");
  const fallbackNote = folder !== tryFolders[0]
  ? " (carpeta configurada sin acceso — se usó la carpeta por defecto)"
  : "";
- const result = `Respaldo OK (${sizeKb} KB) · ${counts} · Limpieza: ${removed} archivo(s) eliminado(s)${fallbackNote}`;
+ const cleanNote = config.retentionDays <= 0
+ ? "Limpieza: conservar siempre (sin borrar)"
+ : `Limpieza: ${removed} archivo(s) eliminado(s)`;
+ const result = `Respaldo OK (${sizeKb} KB) · ${counts} · ${cleanNote}${fallbackNote}${cloudNote}`;
 
  await saveBackupConfig({ ...config, lastRunAt: new Date().toISOString(), lastResult: result });
  return { ok: true, file: fullPath };

@@ -29,7 +29,7 @@ export async function GET() {
       notices: notices.map((n) => ({
         id: n.id,
         orderId: n.orderId,
-        supplierName: n.order.supplier?.name || "—",
+        supplierName: n.order?.supplier?.name || "Llegada directa",
         customerName: n.customer?.name || "—",
         items: (() => {
           try {

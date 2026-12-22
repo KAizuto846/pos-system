@@ -41,8 +41,7 @@ export const NAV_PAGES: NavPage[] = [
   { href: '/reports', label: 'Reportes', letter: 'R', adminOnly: true },
   { href: '/finance', label: 'Finanzas', letter: 'F', adminOnly: true },
   { href: '/rentabilidad', label: 'Rentabilidad', letter: 'T', adminOnly: true },
-  { href: '/niveles', label: 'Niveles de cliente', letter: 'N', adminOnly: true },
-];
+ ];
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 

@@ -155,6 +155,11 @@ export async function POST(
       return Response.json({ error: "Producto no encontrado" }, { status: 404 });
     }
 
+ // Llegada directa de stock (sin pedido): aviso al cajero si alguien lo pidió.
+ if (quantity > 0) {
+ void import("@/lib/delivery-notice-wa").then(({ notifyWishlistArrivalsWithoutOrder }) => notifyWishlistArrivalsWithoutOrder(productId)).catch(() => undefined);
+ }
+
     broadcast("product:stock", { id: productId, stock: result.updated.stock });
     void logChange(getDeviceId(), "UPDATE", "product", productId, { stock: result.updated.stock });
     const ajusteReal = typeof result.delta === "number" ? result.delta : quantity;

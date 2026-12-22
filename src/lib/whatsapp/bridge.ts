@@ -173,11 +173,16 @@ export async function bridgeQr(): Promise<{ qr: string | null; png: string | nul
   return call<{ qr: string | null; png: string | null }>("/qr", { timeoutMs: 5000 });
 }
 
-export async function bridgeSend(to: string, text: string): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
-  try {
-    await call("/send", { method: "POST", body: { to, text }, timeoutMs: 10_000 });
-    return { ok: true };
-  } catch (e) {
+export async function bridgeSend(
+ to: string,
+ text: string,
+ media?: { base64: string; mime?: string }
+): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
+ try {
+ const body = media?.base64 ? { to, text, imageBase64: media.base64, mime: media.mime || "image/png" } : { to, text };
+ await call("/send", { method: "POST", body, timeoutMs: 15_000 });
+ return { ok: true };
+ } catch (e) {
     return { ok: false, skipped: true, error: e instanceof Error ? e.message : "no se pudo enviar" };
   }
 }

@@ -191,7 +191,11 @@ const server = http.createServer(async (req, res) => {
     const text = String(data.text || "").slice(0, 4000);
     if (!jid || !text) return sendJson(res, 400, { error: "Indica destinatario y texto" });
     try {
-      const sent = await sock.sendMessage(jid, { text });
+      const imgB64 = typeof data.imageBase64 === "string" && data.imageBase64 ? data.imageBase64 : "";
+ const payload = imgB64
+ ? { image: Buffer.from(imgB64, "base64"), caption: text, mimetype: typeof data.mime === "string" && data.mime ? data.mime : "image/png" }
+ : { text };
+ const sent = await sock.sendMessage(jid, payload);
       return sendJson(res, 200, { ok: true, id: sent?.key?.id || null });
     } catch (e) {
       return sendJson(res, 500, { error: String(e?.message || e) });

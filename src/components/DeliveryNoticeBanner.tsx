@@ -103,7 +103,7 @@ export default function DeliveryNoticeBanner() {
                 </p>
                 <p className="mt-0.5 text-xs text-warn-300/80 flex items-center gap-1">
                   <Package className="h-3 w-3" />
-                  Pedido #{notice.orderId} · {notice.supplierName} ·{' '}
+                  {notice.orderId ? `Pedido #${notice.orderId}` : 'Sin pedido (llegada directa)'} · {notice.supplierName} ·{' '}
                   {notice.items.length} producto(s): {notice.items.map((i) => `${i.name}${i.quantity ? ` ×${i.quantity}` : ''}`).join(', ')}
                 </p>
               </div>

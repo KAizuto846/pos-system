@@ -27,7 +27,7 @@ import {
  CheckCircle2,
  Loader2,
  ShieldCheck,
- CalendarDays, Award, TrendingUp, Tag, Workflow, Bot, MessageCircle, Megaphone } from 'lucide-react';
+ CalendarDays, TrendingUp, Workflow, MessageCircle, Megaphone } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
 import toast from 'react-hot-toast';
 import { cn, formatCurrency } from '@/lib/utils';
@@ -38,6 +38,8 @@ import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import VersionBadge from '@/components/VersionBadge';
 import { useBusiness } from '@/hooks/useBusiness';
+import { useWindowAccess } from '@/hooks/useWindowAccess';
+import { cashierVisibleHrefs } from '@/lib/window-access';
 import {
   Dialog,
   DialogContent,
@@ -104,22 +106,14 @@ const navLinks = [
  { href: '/sales', label: 'Ventas', icon: Receipt },
 ];
 
-// Secciones de administración del catálogo: solo para ADMIN. El cajero
-// no las usa y solo generan ruido en su menú. Proveedores sí lo ve el cajero
-// (consulta teléfonos y frecuencias de visita), por eso no está en el set.
-const adminCatalogHrefs = new Set(['/departments', '/payment-methods']);
-
 const adminLinks = [
  { href: '/finance', label: 'Finanzas', icon: DollarSign },
  { href: '/users', label: 'Usuarios', icon: Users },
  { href: '/taxes', label: 'Impuestos', icon: Percent },
  { href: '/audit', label: 'Registro de Auditoría', icon: ShieldCheck },
  { href: '/admin', label: 'Administración', icon: Settings2 },
- { href: '/admin/ia', label: 'Agente de IA', icon: Bot },
  { href: '/admin/whatsapp', label: 'WhatsApp', icon: MessageCircle },
- { href: '/niveles', label: 'Niveles de cliente', icon: Award },
  { href: '/rentabilidad', label: 'Rentabilidad', icon: TrendingUp },
- { href: '/descuentos', label: 'Descuentos', icon: Tag },
  { href: '/automatizaciones', label: 'Automatizaciones', icon: Workflow },
  { href: '/mensajes', label: 'Mensajes y anuncios', icon: Megaphone },
 ];
@@ -134,7 +128,9 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
   const router = useRouter();
   const { data: session } = useSession();
   const business = useBusiness();
-  const isAdmin = session?.user?.role === 'ADMIN';
+  const { allowed: cashierWindows } = useWindowAccess();
+ const isAdmin = session?.user?.role === 'ADMIN';
+ const visibleForRole = cashierVisibleHrefs(session?.user?.role, cashierWindows);
   // El ayudante (HELPER) tiene los permisos de un cajero excepto inventario
   // y pedidos: no ve esos enlaces ni puede cerrar turno por su cuenta.
   const isHelper = session?.user?.role === 'HELPER';
@@ -246,15 +242,8 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
         {navLinks
-        .filter((link) => {
-        // Catálogo admin solo visible para ADMIN (cajero/HELPER no lo ven)
-        if (adminCatalogHrefs.has(link.href) && !isAdmin) return false;
-        // El ayudante no accede al inventario ni a proveedores
-        if (link.href === '/products' && isHelper) return false;
-        if (link.href === '/suppliers' && isHelper) return false;
-        return true;
-        })
-        .map(renderLink)}
+ .filter((link) => (isAdmin ? true : visibleForRole.has(link.href)))
+ .map(renderLink)}
           {isAdmin && (
             <>
               <div className="my-2 border-t border-line pt-2">
@@ -264,13 +253,8 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
             </>
           )}
           {extraLinks
-            .filter((link) => {
-              if (!isAdmin && (link.href === '/importar' || link.href === '/reports')) return false;
-              // El ayudante no accede a pedidos
-              if (isHelper && link.href === '/orders') return false;
-              return true;
-            })
-            .map(renderLink)}
+ .filter((link) => (isAdmin ? true : visibleForRole.has(link.href)))
+ .map(renderLink)}
             </nav>
 
         {/* Bottom Actions */}
