@@ -130,7 +130,7 @@ export function NivelesSection() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[28px] font-semibold text-fg">Niveles de cliente</h1>
+          <h2 className="text-[18px] font-semibold text-fg">Niveles de cliente</h2>
           <p className="text-[15px] text-fg-muted">
             Definen el descuento de fidelización del POS y el ascenso de nivel en Ventas.
           </p>

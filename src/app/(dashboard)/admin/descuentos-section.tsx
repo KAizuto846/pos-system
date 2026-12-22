@@ -136,7 +136,7 @@ export function DescuentosSection() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[28px] font-semibold text-fg">Descuentos</h1>
+          <h2 className="text-[18px] font-semibold text-fg">Descuentos</h2>
           <p className="text-[15px] text-fg-muted">Reglas que el motor aplica en orden: prioridad mayor primero, luego monto mayor.</p>
         </div>
         <Button onClick={() => setShowForm((v) => !v)}>
