@@ -153,7 +153,7 @@ export default function AgentBubble() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         title={open ? 'Cerrar asistente' : 'Abrir asistente'}
-        className={cn("fixed bottom-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-brand-strong text-white shadow-lg transition-transform hover:scale-105", onPos ? "left-4 lg:left-[272px]" : "right-4")}
+        className={cn("fixed bottom-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-brand-strong text-white shadow-lg transition-colors hover:bg-brand", onPos ? "left-4 lg:left-[272px]" : "right-4")}
         aria-label="Asistente del POS"
       >
         {open ? <X className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}

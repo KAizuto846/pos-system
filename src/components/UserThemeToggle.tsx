@@ -56,7 +56,7 @@ export function UserThemeToggle({ initial }: { initial?: 'light' | 'dark' }) {
 
  return (
  <div
- className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1 shadow-[0_1px_3px_rgba(22,24,26,0.06)]"
+ className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1 shadow-card"
  title="Tema del sistema (se guarda por usuario)"
  role="group"
  aria-label="Elegir tema claro u oscuro"

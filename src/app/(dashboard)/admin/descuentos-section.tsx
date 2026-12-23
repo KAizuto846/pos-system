@@ -183,7 +183,7 @@ export function DescuentosSection() {
       )}
 
       {loading ? (
-        <p className="text-body text-fg-muted">Cargando reglas…</p>
+        <p className="text-body text-fg-muted">Cargando…</p>
       ) : rules.length === 0 ? (
         <Card><CardContent className="py-8 text-center text-body text-fg-muted">Aún no hay reglas de descuento. Crea la primera con «Nueva regla».</CardContent></Card>
       ) : (

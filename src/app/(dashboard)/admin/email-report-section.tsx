@@ -258,7 +258,7 @@ export function EmailReportSection() {
  />
  </div>
  <div className="space-y-1.5">
- <Label htmlFor="smtp-pass">Contraseña de aplicación {cfg.hasPassword && <span className="text-ok-600">(guardada ✓)</span>}</Label>
+ <Label htmlFor="smtp-pass">Contraseña de aplicación {cfg.hasPassword && <span className="text-ok-600">(guardada )</span>}</Label>
  <Input
  id="smtp-pass"
  type="password"

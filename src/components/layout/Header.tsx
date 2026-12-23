@@ -61,14 +61,14 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
               className="h-8 w-8 rounded-full object-cover ring-1 ring-line"
             />
           ) : (
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
               {(user.name || 'U').trim().charAt(0).toUpperCase()}
             </span>
           )}
           <span className="hidden text-sm text-fg-muted sm:inline">{user.name}</span>
           <Badge
             variant={user.role === 'ADMIN' ? 'default' : 'secondary'}
-            className="uppercase"
+           
           >
             {user.role === 'ADMIN' ? 'Admin' : user.role === 'HELPER' ? 'Ayudante' : 'Cajero'}
           </Badge>

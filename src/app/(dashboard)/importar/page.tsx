@@ -29,9 +29,9 @@ interface FieldMapping {
 }
 
 const ENTITY_TYPES = [
-  { value: 'products', label: '📦 Productos', icon: 'Package' },
-  { value: 'suppliers', label: '🚚 Proveedores', icon: 'Truck' },
-  { value: 'departments', label: '🏢 Departamentos', icon: 'Building2' },
+  { value: 'products', label: 'Productos', icon: 'Package' },
+  { value: 'suppliers', label: 'Proveedores', icon: 'Truck' },
+  { value: 'departments', label: 'Departamentos', icon: 'Building2' },
 ] as const;
 
 const FIELD_OPTIONS: Record<string, Array<{ value: string; label: string; required?: boolean }>> = {
@@ -332,7 +332,7 @@ export function ImportSection() {
       }
 
       setFieldMappings(autoMappings);
-      toast.success(`✅ Archivo cargado: ${data.totalRows.toLocaleString()} registros encontrados`);
+      toast.success(` Archivo cargado: ${data.totalRows.toLocaleString()} registros encontrados`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Error al procesar archivo');
     } finally {
@@ -456,7 +456,7 @@ export function ImportSection() {
       const result = await res.json();
       setImportResult(result);
       setImportProgress(100);
-      toast.success(`✅ Importación completada: ${result.imported} nuevos, ${result.updated} actualizados`);
+      toast.success(` Importación completada: ${result.imported} nuevos, ${result.updated} actualizados`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Error al importar');
       setImportResult({ imported: 0, updated: 0, skipped: 0, errors: 1, errorDetails: [String(err)] });
@@ -613,7 +613,7 @@ export function ImportSection() {
           <div>
             <p className="mb-2 text-xs font-medium text-fg-muted">Archivos de respaldo ({backupFiles.length})</p>
             {backupLoading ? (
-              <p className="text-sm text-fg-subtle">Cargando...</p>
+              <p className="text-sm text-fg-subtle">Cargando…</p>
             ) : backupFiles.length === 0 ? (
               <p className="rounded-md border border-dashed border-line px-3 py-4 text-center text-sm text-fg-subtle">
                 No hay respaldos todavía. Crea uno con el botón &quot;Crear respaldo ahora&quot;.
@@ -673,7 +673,7 @@ export function ImportSection() {
  {importBackupFile && (
  <div className="space-y-2">
  <Label htmlFor="import-backup-confirm" className="text-xs text-fg-muted">
- Escribe <span className="font-bold text-danger-600">RESTAURAR</span> para habilitar el botón
+ Escribe <span className="font-semibold text-danger-600">RESTAURAR</span> para habilitar el botón
  </Label>
  <div className="flex flex-wrap items-center gap-2">
  <Input
@@ -714,7 +714,7 @@ export function ImportSection() {
           </DialogHeader>
           <div className="space-y-2">
           <Label htmlFor="restore-confirm" className="text-xs text-fg-muted">
-          Escribe <span className="font-bold text-danger-600">RESTAURAR</span> para habilitar el botón
+          Escribe <span className="font-semibold text-danger-600">RESTAURAR</span> para habilitar el botón
           </Label>
           <Input
           id="restore-confirm"
@@ -941,9 +941,9 @@ export function ImportSection() {
                   <table className="w-full text-left text-sm">
                     <thead>
                       <tr className="border-b border-line">
-                        <th className="py-2 pr-4 text-xs font-medium uppercase text-fg-subtle">#</th>
+                        <th className="py-2 pr-4 text-xs font-medium text-fg-subtle">#</th>
                         {preview.columns.map((col) => (
-                          <th key={col} className="px-2 py-2 text-xs font-medium uppercase text-fg-subtle">
+                          <th key={col} className="px-2 py-2 text-xs font-medium text-fg-subtle">
                             {col}
                             {ASPEL_AUTO_MAP[col.toLowerCase()] && (
                               <Badge variant="outline" className="ml-1 border-brand-strong bg-brand/30 text-caption text-brand">
@@ -1089,24 +1089,24 @@ export function ImportSection() {
         /* Results */
         <Card className="border-line bg-surface-2/50">
           <CardHeader>
-            <CardTitle className="text-lg text-fg">📊 Resultado de importación</CardTitle>
+            <CardTitle className="text-lg text-fg"> Resultado de importación</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <div className="rounded-lg bg-surface-2/50 p-4 text-center">
-                <p className="text-3xl font-bold text-brand">{importResult.imported}</p>
+                <p className="text-3xl font-semibold text-brand">{importResult.imported}</p>
                 <p className="mt-1 text-xs text-fg-muted">Importados</p>
               </div>
               <div className="rounded-lg bg-surface-2/50 p-4 text-center">
-                <p className="text-3xl font-bold text-info-b-400">{importResult.updated}</p>
+                <p className="text-3xl font-semibold text-info-b-400">{importResult.updated}</p>
                 <p className="mt-1 text-xs text-fg-muted">Actualizados</p>
               </div>
               <div className="rounded-lg bg-surface-2/50 p-4 text-center">
-                <p className="text-3xl font-bold text-fg-muted">{importResult.skipped}</p>
+                <p className="text-3xl font-semibold text-fg-muted">{importResult.skipped}</p>
                 <p className="mt-1 text-xs text-fg-muted">Saltados</p>
               </div>
               <div className="rounded-lg bg-surface-2/50 p-4 text-center">
-                <p className={cn('text-3xl font-bold', importResult.errors > 0 ? 'text-danger-400' : 'text-fg-muted')}>
+                <p className={cn('text-3xl font-semibold', importResult.errors > 0 ? 'text-danger-400' : 'text-fg-muted')}>
                   {importResult.errors}
                 </p>
                 <p className="mt-1 text-xs text-fg-muted">Errores</p>

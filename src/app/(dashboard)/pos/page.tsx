@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Search, ShoppingCart, Plus, Minus, X, Trash2, Loader2, User, Percent, Fingerprint, ScanLine, Printer, FileDown } from 'lucide-react';
+import { Search, ShoppingCart, Plus, Minus, X, Trash2, Loader2, User, Percent, Fingerprint, ScanLine, Printer, FileDown, Pause } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
@@ -29,6 +29,7 @@ import { usePosStore, CART_TTL_MS, setCartUser, type CartItem } from '@/store/po
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { ProductThumb } from '@/components/ProductImageEditor';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Kbd } from '@/components/ui/kbd';
 import { formatCurrency, cn } from '@/lib/utils';
 import { maxDiscountFor, defaultTier, type LoyaltyTierConfig } from '@/lib/loyalty-rules';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
@@ -116,6 +117,7 @@ export default function PosPage() {
   const itemCount = usePosStore((state) => state.itemCount);
 
   const searchRef = useRef<HTMLInputElement>(null);
+ const cashInputRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const productsAbortRef = useRef<AbortController | null>(null);
   const customersAbortRef = useRef<AbortController | null>(null);
@@ -131,6 +133,10 @@ export default function PosPage() {
   const [newCustomerPhone, setNewCustomerPhone] = useState('');
   const [savingCustomer, setSavingCustomer] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+ const [activeIdx, setActiveIdx] = useState(0);
+ useEffect(() => { if (new URLSearchParams(window.location.search).get('nueva') === '1') { setSearchTerm(''); searchRef.current?.focus(); } }, []);
+ const [parkedOpen, setParkedOpen] = useState(false);
+ const [parkedSales, setParkedSales] = useState<Array<{ id: number; items: CartItem[]; customer: { id: number; name: string; tier?: string } | null; createdAt: number }>>([]);
 
   const confirmAction = useCallback(async (opts: { title: string; body?: string; confirmLabel?: string; destructive?: boolean }) => {
    setConfirmOpen(true);
@@ -148,7 +154,7 @@ export default function PosPage() {
    const max = item.stock > 0 ? item.stock : parsed;
    const next = Math.max(1, Math.min(parsed, max));
    if (next !== item.quantity) updateQuantity(item.productId, next);
-   if (parsed > max) toast(`Solo hay ${max} en existencia`, { icon: '⚠️' });
+   if (parsed > max) toast(`Solo hay ${max} en existencia`);
    }
    setEditingQty(null);
   };
@@ -196,6 +202,21 @@ export default function PosPage() {
   // Fetch products with pagination
   // G3.1 Carrito persistente por usuario: se hidrata cuando ya hay sesión.
   const userId = (session?.user as { id?: string } | undefined)?.id ?? null;
+ const parkKey = userId ? `pos-parked-${userId}` : null;
+ useEffect(() => {
+ if (!parkKey) return;
+ try {
+ const raw = window.localStorage.getItem(parkKey);
+ const arr = raw ? JSON.parse(raw) : [];
+ if (Array.isArray(arr)) setParkedSales(arr.filter((x) => x && Date.now() - Number(x.createdAt || 0) < 24 * 3600 * 1000));
+ } catch { /* sin almacenamiento */ }
+ }, [parkKey]);
+ const persistParked = useCallback((next: typeof parkedSales) => {
+ setParkedSales(next);
+ if (!parkKey) return;
+ try { window.localStorage.setItem(parkKey, JSON.stringify(next)); } catch { /* sin almacenamiento */ }
+ }, [parkKey, parkedSales]);
+ useEffect(() => { setActiveIdx(0); }, [debouncedSearch]);
   useEffect(() => {
    if (!userId) return;
    let alive = true;
@@ -491,6 +512,23 @@ export default function PosPage() {
 
   // Keyboard shortcuts
   const count = itemCount();
+ const clearCartWithUndo = useCallback((message = 'Carrito vaciado') => {
+ const snapshot = usePosStore.getState().cart;
+ if (snapshot.length === 0) return;
+ clearCart();
+ toast.custom((toastObj) => (
+ <div className="flex items-center gap-3 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-fg shadow-float">
+ <span>{message}</span>
+ <button
+ type="button"
+ onClick={() => { usePosStore.getState().setCart(snapshot); toast.dismiss(toastObj.id); }}
+ className="rounded-md bg-brand-strong px-2 py-1 text-caption font-medium text-white hover:bg-brand"
+ >
+ Deshacer
+ </button>
+ </div>
+ ), { duration: 8000 });
+ }, [clearCart]);
  const [selectedPid, setSelectedPid] = useState<number | null>(null);
   useEffect(() => {
     const handleKeyDown = async (e: KeyboardEvent) => {
@@ -505,15 +543,27 @@ export default function PosPage() {
      if (count > 0 && !dialogOpen) {
      setCashReceived(finalTotal);
      setCheckoutOpen(true);
+ setTimeout(() => cashInputRef.current?.focus(), 80);
      }
      }
-     if (e.key === 'Enter' && document.activeElement === searchRef.current) {
-     const term = searchTerm.trim();
-     if (term && products.length === 1) {
-     e.preventDefault();
-     handleBarcodeScan(products[0]);
-     }
-     }
+     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && document.activeElement === searchRef.current && products.length > 0) {
+ e.preventDefault();
+ setActiveIdx((i) => {
+ const n = products.length;
+ return e.key === 'ArrowDown' ? (i + 1) % n : (i - 1 + n) % n;
+ });
+ return;
+ }
+ if (e.key === 'Enter' && document.activeElement === searchRef.current) {
+ const term = searchTerm.trim();
+ if (term && products.length > 0) {
+ const chosen = products[Math.min(Math.max(activeIdx, 0), products.length - 1)];
+ if (chosen) {
+ e.preventDefault();
+ handleBarcodeScan(chosen);
+ }
+ }
+ }
      const tag = (e.target as HTMLElement | null)?.tagName;
      if (!tag || (tag !== 'INPUT' && tag !== 'TEXTAREA') ) {
      if (e.key === 'Delete' && selectedPid != null && !dialogOpen) {
@@ -539,16 +589,11 @@ export default function PosPage() {
      if ((e.key === 'n' || e.key === 'N') && !dialogOpen) {
      e.preventDefault();
      if (count > 0) {
-     const ok = await confirmAction({
-     title: '¿Empezar una venta nueva?',
-     body: 'Se vaciará el carrito actual y empezarás una venta en blanco.',
-     confirmLabel: 'Empezar venta nueva',
-     destructive: true,
-     });
-     if (ok) clearCart();
-     } else {
-     searchRef.current?.focus();
-     }
+ clearCartWithUndo('Venta nueva · carrito vaciado');
+ } else {
+ searchRef.current?.focus();
+ }
+ searchRef.current?.focus();
      }
      }
      if (e.key === 'Escape' && !dialogOpen) {
@@ -558,17 +603,17 @@ export default function PosPage() {
      };
      window.addEventListener('keydown', handleKeyDown);
      return () => window.removeEventListener('keydown', handleKeyDown);
-     }, [products, searchTerm, handleBarcodeScan, count, checkoutOpen, receiptOpen, scannerOpen, confirmOpen, finalTotal, clearCart, selectedPid, cart, removeItem, updateQuantity, confirmAction]);
+     }, [products, searchTerm, handleBarcodeScan, count, checkoutOpen, receiptOpen, scannerOpen, confirmOpen, finalTotal, clearCart, selectedPid, cart, removeItem, updateQuantity, confirmAction, activeIdx, clearCartWithUndo]);
 
   const handleAddItem = (product: Product) => {
     if (product.stock <= 0) {
       toast(`Sin stock: ${product.name}. Podrás cobrarlo pero quedará registrada la falta de existencia.`, {
-        icon: '⚠️',
+        icon: '',
       });
     }
     if (!product.supplierId) {
       toast(`Sin proveedor: ${product.name}. No podrá generarse la orden de compra.`, {
-        icon: '🏷️',
+        icon: '',
       });
     }
     addItem({
@@ -825,22 +870,22 @@ export default function PosPage() {
   return (
     <div className="relative -m-4 flex min-h-[calc(100vh-4rem)] flex-col gap-0 overflow-hidden lg:-m-6 lg:h-[calc(100vh-4rem)]">
  {/* Barra de pistas de teclado (idea 13) */}
- <div className="pointer-events-none absolute inset-x-0 bottom-1 z-20 flex justify-center px-3">
- <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 rounded-full border border-line bg-surface-2/90 px-3 py-1 text-caption text-fg-subtle shadow">
-  <span><span className="font-mono text-fg">F2</span> buscar</span>
-  <span className={cn(count === 0 && 'opacity-40')}><span className="font-mono text-fg">F3</span> cobrar</span>
-  <span className={cn(count === 0 && 'opacity-40')}><span className="font-mono text-fg">N</span> nueva venta</span>
-  <span className={cn(selectedPid == null && 'opacity-40')}><span className="font-mono text-fg">Supr</span> quitar</span>
-  <span className={cn(selectedPid == null && 'opacity-40')}><span className="font-mono text-fg">+/−</span> cantidad</span>
-  <span><span className="font-mono text-fg">F5</span> huella</span>
-  <span><span className="font-mono text-fg">Esc</span> limpiar búsqueda</span>
-  </div>
+ <div className="order-last flex justify-center border-t border-line bg-surface px-3 py-1.5">
+ <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-caption text-fg-muted">
+ <span className="flex items-center gap-1"><Kbd>F2</Kbd> buscar</span>
+ <span className={cn('flex items-center gap-1', count === 0 && 'opacity-40')}><Kbd>F3</Kbd> cobrar</span>
+ <span className={cn('flex items-center gap-1', count === 0 && 'opacity-40')}><Kbd>N</Kbd> nueva venta</span>
+ <span className={cn('flex items-center gap-1', selectedPid == null && 'opacity-40')}><Kbd>Supr</Kbd> quitar</span>
+ <span className={cn('flex items-center gap-1', selectedPid == null && 'opacity-40')}><Kbd>+/−</Kbd> cantidad</span>
+ <span className="flex items-center gap-1"><Kbd>F5</Kbd> huella</span>
+ <span className="flex items-center gap-1"><Kbd>Esc</Kbd> limpiar</span>
  </div>
-      {/* Floating Search Island */}
-      <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center px-4 lg:top-5">
-        <div className="pointer-events-auto w-full max-w-2xl">
-          {/* Island bar */}
-          <div className="flex items-center gap-1.5 rounded-2xl border border-line-strong/80 bg-surface-2/95 p-1.5 shadow-2xl shadow-black/50 backdrop-blur">
+ </div>
+      {/* Buscador: en flujo, no flotando sobre el carrito */}
+ <div className="relative z-20 flex justify-center border-b border-line bg-surface px-4 py-3">
+ <div className="w-full max-w-2xl">
+ {/* Barra de búsqueda */}
+ <div className="flex items-center gap-1.5 rounded-xl border border-line bg-surface p-1.5 shadow-card">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand" />
               <Input
@@ -872,14 +917,12 @@ export default function PosPage() {
             >
               <ScanLine className="h-4 w-4" />
             </Button>
-            <span className="hidden shrink-0 rounded bg-line px-2 py-1 text-xs text-fg-muted sm:inline">
-              F2
-            </span>
+            <Kbd className="hidden sm:inline-flex">F2</Kbd>
           </div>
 
           {/* Results — only visible when there's a search */}
           {searchTerm && (
-            <div className="mt-2 overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl shadow-black/50">
+            <div className="mt-2 overflow-hidden rounded-xl border border-line bg-surface shadow-float">
               {/* Department chips */}
               {departments.length > 0 && (
                 <div className="flex gap-2 overflow-x-auto border-b border-surface-2 px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -940,18 +983,21 @@ export default function PosPage() {
                 ) : (
                   <>
                     <div className="space-y-1.5">
-                      {products.map((product) => {
-                        const soldOut = product.stock <= 0;
-                        return (
-                          <div
-                            key={product.id}
-                            className={cn(
-                              'flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors',
-                              soldOut
-                                ? 'border-warn-800/40 bg-warn-950/20'
-                                : 'border-line bg-surface-2 hover:border-brand-strong/50 hover:bg-line'
-                            )}
-                          >
+                      {products.map((product, idx) => {
+ const soldOut = product.stock <= 0;
+ return (
+ <div
+ key={product.id}
+ onMouseEnter={() => setActiveIdx(idx)}
+ className={cn(
+ 'flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors',
+ idx === activeIdx
+ ? 'border-brand-strong bg-surface-3'
+ : soldOut
+ ? 'border-warn-800/40 bg-warn-950/20'
+ : 'border-line bg-surface-2 hover:border-brand-strong/50 hover:bg-line'
+ )}
+ >
                             <ProductThumb productId={product.id} version={product.imageUpdatedAt} size={32} alt={product.name} />
                              <div className="min-w-0 flex-1">
                              <p className="text-sm font-semibold leading-snug text-fg">
@@ -963,7 +1009,7 @@ export default function PosPage() {
                                 </p>
                               )}
                             </div>
-                            <span className="shrink-0 text-sm font-bold text-brand">
+                            <span className="shrink-0 text-sm font-semibold text-brand">
                               {formatCurrency(taxedPriceFor(product.price))}
                             </span>
                             <Badge
@@ -977,7 +1023,7 @@ export default function PosPage() {
                             <Button
                               size="sm"
                               onClick={() => handleAddItem(product)}
-                              className="h-8 w-[84px] shrink-0 bg-brand-strong text-xs font-bold text-brand hover:bg-brand"
+                              className="h-8 w-[84px] shrink-0 bg-brand-strong text-xs font-semibold text-brand hover:bg-brand"
                             >
                               <Plus className="mr-1 h-3.5 w-3.5" />
                               Agregar
@@ -1013,7 +1059,7 @@ export default function PosPage() {
         {/* Cart Header */}
         <div className="flex items-center justify-between border-b border-line bg-surface-2/60 px-6 py-3">
           <h2 className="flex items-center gap-2 text-lg font-semibold text-fg">
-            🛒 Venta Actual
+             Venta Actual
             {count > 0 && (
               <Badge variant="default" className="ml-1 rounded-full px-2 py-0 text-xs">
                 {count}
@@ -1021,24 +1067,38 @@ export default function PosPage() {
             )}
           </h2>
           {count > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={async () => {
-               const ok = await confirmAction({
-               title: '¿Vaciar el carrito?',
-               body: 'Se quitarán todos los productos de la venta actual.',
-               confirmLabel: 'Vaciar carrito',
-               destructive: true,
-               });
-               if (ok) clearCart();
-               }}
-              className="h-8 text-xs text-fg-muted hover:text-danger-400"
-            >
-              <Trash2 className="mr-1 h-3.5 w-3.5" />
-              Vaciar
-            </Button>
-          )}
+ <div className="flex items-center gap-1">
+ <Button
+ variant="ghost"
+ size="sm"
+ onClick={() => {
+ const entry = { id: Date.now(), items: cart, customer: selectedCustomer ? { id: selectedCustomer.id, name: selectedCustomer.name, tier: selectedCustomer.tier } : null, createdAt: Date.now() };
+ persistParked([entry, ...parkedSales]);
+ clearCart();
+ setSelectedCustomer(null);
+ toast.success('Venta dejada en espera');
+ }}
+ className="h-8 text-xs text-fg-muted"
+ title="Guardar el carrito y atender a otro cliente"
+ >
+ <Pause className="mr-1 h-3.5 w-3.5" /> En espera
+ </Button>
+ <Button
+ variant="ghost"
+ size="sm"
+ onClick={() => clearCartWithUndo('Carrito vaciado')}
+ className="h-8 text-xs text-fg-muted hover:text-danger-400"
+ >
+ <Trash2 className="mr-1 h-3.5 w-3.5" />
+ Vaciar
+ </Button>
+ </div>
+ )}
+ {parkedSales.length > 0 && (
+ <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setParkedOpen(true)}>
+ En espera ({parkedSales.length})
+ </Button>
+ )}
         </div>
 
         {/* G3.1 Aviso de venta sin cobrar de más de 12 h: nunca se restaura en silencio */}
@@ -1068,7 +1128,7 @@ export default function PosPage() {
          {/* G3.3 Recientes de la sesión (chips en flujo: nunca tapan el carrito) */}
  {!searchTerm && recent.length > 0 && (
  <div className="flex flex-wrap items-center gap-1.5 border-b border-line bg-surface-2/40 px-6 py-2">
- <span className="text-caption font-medium uppercase tracking-wider text-fg-subtle">Recientes</span>
+ <span className="text-caption font-medium text-fg-subtle">Recientes</span>
  {recent.map((r) => (
  <button
  key={r.productId}
@@ -1360,24 +1420,24 @@ export default function PosPage() {
             {/* Right column: totals + charge button */}
             <div className="flex flex-col justify-between gap-2">
               <div>
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-sm text-fg-muted">Subtotal</span>
-                  <span className="text-lg font-bold text-fg">
-                    {formatCurrency(taxedTotal)}
-                  </span>
-                </div>
+                <div className="flex items-center justify-between border-b border-dashed border-line py-1.5">
+ <span className="text-sm text-fg-muted">Subtotal</span>
+ <span className="font-mono text-title font-medium tabular-nums text-fg">
+ {formatCurrency(taxedTotal)}
+ </span>
+ </div>
 
  {activeTaxRules.length > 0 && (
  <div className="space-y-0.5 py-0.5">
  {activeTaxRules.map((rule) => (
  <div key={rule.id} className="flex items-center justify-between">
- <span className="flex min-w-0 items-center gap-1 text-xs text-warn-400">
+ <span className="flex min-w-0 items-center gap-1 text-xs text-warn-700 dark:text-warn-300">
        <Percent className="h-3 w-3 shrink-0" />
        <span className="truncate">{rule.name || `Impuesto ${rule.id}`} ({rule.percentage}%)</span>
      </span>
    </div>
  ))}
- <p className="text-right text-xs text-warn-300">Redondeado al entero</p>
+ <p className="text-right text-xs text-warn-700 dark:text-warn-300">Redondeado al entero</p>
  {taxPreview.taxedTotal !== taxPreview.baseTotal && (
  <div className="flex items-center justify-between text-xs text-fg-subtle">
  <span>Impuestos en esta venta</span>
@@ -1400,12 +1460,12 @@ export default function PosPage() {
 
                 <Separator className="my-1.5" />
 
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-base font-semibold text-fg">Total</span>
-                  <span className="text-2xl font-extrabold text-brand">
-                    {formatCurrency(finalTotal)}
-                  </span>
-                </div>
+                <div className="flex items-center justify-between border-t border-dashed border-line py-2">
+ <span className="text-base font-semibold text-fg">Total</span>
+ <span className="font-mono text-figure font-semibold tabular-nums text-brand-strong">
+ {formatCurrency(finalTotal)}
+ </span>
+ </div>
               </div>
 
               <div>
@@ -1413,8 +1473,8 @@ export default function PosPage() {
                  size="lg"
                  disabled={count === 0}
                  title={count === 0 ? 'Agrega productos para cobrar' : 'Cobrar (F3)'}
-                 onClick={() => { setCashReceived(finalTotal); setCheckoutOpen(true); }}
-                 className="w-full bg-brand-strong py-6 text-lg font-bold text-white hover:bg-brand"
+                 onClick={() => { setCashReceived(finalTotal); setCheckoutOpen(true); setTimeout(() => cashInputRef.current?.focus(), 80); }}
+ className="w-full bg-brand-strong py-6 text-lg font-semibold text-white hover:bg-brand"
                  >
                  Cobrar — {formatCurrency(finalTotal)}
                  </Button>
@@ -1424,7 +1484,7 @@ export default function PosPage() {
                  </p>
                  ) : (
                  <p className="mt-1.5 text-center text-caption text-fg-subtle">
-                 <span className="rounded bg-line px-1.5 py-0.5">F2</span> escanear · <span className="rounded bg-line px-1.5 py-0.5">F3</span> cobrar
+                 <Kbd>F2</Kbd> escanear · <Kbd>F3</Kbd> cobrar
                  </p>
                  )}
               </div>
@@ -1438,7 +1498,7 @@ export default function PosPage() {
         <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-md">
           <DialogHeader className="shrink-0">
             <DialogTitle className="flex items-center gap-2 text-fg">
-              🛒 Confirmar Venta
+               Confirmar Venta
             </DialogTitle>
             <DialogDescription>
               Revisa los detalles antes de cobrar
@@ -1463,7 +1523,7 @@ export default function PosPage() {
 
             {isCashMethod && (
               <div className="rounded-lg bg-surface-2/50 p-4">
-                <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-subtle">
+                <h4 className="mb-2 text-xs font-semibold text-fg-subtle">
                   Efectivo recibido
                 </h4>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -1487,7 +1547,7 @@ export default function PosPage() {
                       size="sm"
                       onClick={() => setCashReceived(bill)}
                       className={cn(
-                        'border-line-strong bg-surface text-xs font-bold text-fg hover:bg-line',
+                        'border-line-strong bg-surface text-xs font-semibold text-fg hover:bg-line',
                         cashReceived === bill && 'border-brand bg-brand/15 text-brand-strong'
                       )}
                     >
@@ -1496,11 +1556,13 @@ export default function PosPage() {
                   ))}
                 </div>
                 <Input
+ ref={cashInputRef}
                   type="number"
                   min={0}
                   step="0.01"
                   placeholder="Otro monto..."
                   value={cashReceived ?? ''}
+ onKeyDown={(e) => { if (e.key === 'Enter' && hasEnoughCash && !checkingOut) { e.preventDefault(); void handleCheckout(); } }}
                   onChange={(e) => {
                     const v = e.target.value;
                     setCashReceived(v === '' ? null : Math.max(0, Number(v)));
@@ -1511,7 +1573,7 @@ export default function PosPage() {
                   <span className="text-sm text-fg-muted">Cambio</span>
                   <span
                     className={cn(
-                      'text-2xl font-extrabold tabular-nums',
+                      'text-2xl font-semibold tabular-nums',
                       cashReceived !== null && cashReceived < finalTotal
                         ? 'text-danger-400'
                         : 'text-brand'
@@ -1544,7 +1606,7 @@ export default function PosPage() {
                 </span>
               </div>
               <Separator className="my-2" />
-              <div className="flex justify-between text-base font-bold">
+              <div className="flex justify-between text-base font-semibold">
                 <span className="text-fg-muted">Total</span>
                 <span className="text-brand">
                   {loyaltyDiscount > 0 ? (
@@ -1557,7 +1619,7 @@ export default function PosPage() {
             </div>
 
             <div>
-              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-subtle">
+              <h4 className="mb-2 text-xs font-semibold text-fg-subtle">
                 Productos
               </h4>
               <div className="max-h-40 space-y-1 overflow-y-auto">
@@ -1598,7 +1660,7 @@ export default function PosPage() {
                   Cobrando...
                 </span>
               ) : (
-                '✅ Confirmar y Cobrar'
+                ' Confirmar y Cobrar'
               )}
             </Button>
           </DialogFooter>
@@ -1648,6 +1710,39 @@ export default function PosPage() {
             </Button>
           </DialogFooter>
         </DialogContent>
+      <Dialog open={parkedOpen} onOpenChange={setParkedOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Ventas en espera</DialogTitle>
+            <DialogDescription>Retoma o descarta una venta guardada en este equipo.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            {parkedSales.length === 0 ? (
+              <p className="py-4 text-center text-small text-fg-muted">No hay ventas en espera.</p>
+            ) : parkedSales.map((sale) => (
+              <div key={sale.id} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface-2 p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-fg">
+                    {sale.items[0]?.name || 'Venta'}{sale.items.length > 1 ? ` +${sale.items.length - 1}` : ''}
+                  </p>
+                  <p className="text-caption text-fg-subtle">
+                    {new Date(sale.createdAt).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <Button size="sm" onClick={() => {
+                    persistParked(parkedSales.filter((x) => x.id !== sale.id));
+                    usePosStore.getState().setCart(sale.items);
+                    setParkedOpen(false);
+                    toast.success('Venta retomada');
+                  }}>Retomar</Button>
+                  <Button size="sm" variant="ghost" onClick={() => persistParked(parkedSales.filter((x) => x.id !== sale.id))}>Descartar</Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
       </Dialog>
     </div>
   );
@@ -1660,7 +1755,7 @@ function TicketReceipt({ sale }: { sale: SaleTicket }) {
   return (
     <div className="rounded-lg bg-surface-2/50 p-4 text-sm">
       <div className="mb-3 text-center">
-        <p className="font-bold text-fg">TICKET DE VENTA</p>
+        <p className="font-semibold text-fg">TICKET DE VENTA</p>
         <p className="text-xs text-fg-subtle">Venta #{sale.id}</p>
         <p className="text-xs text-fg-subtle">{date}</p>
       </div>
@@ -1707,13 +1802,13 @@ function TicketReceipt({ sale }: { sale: SaleTicket }) {
               <span className="min-w-0 truncate">Efectivo recibido</span>
               <span className="shrink-0">{formatCurrency(sale.cashReceived)}</span>
             </div>
-            <div className="flex justify-between gap-2 text-base font-bold text-brand">
+            <div className="flex justify-between gap-2 text-base font-semibold text-brand">
               <span className="min-w-0 truncate">Cambio</span>
               <span className="shrink-0">{formatCurrency(sale.change)}</span>
             </div>
           </>
         )}
-        <div className="flex justify-between gap-2 text-base font-bold text-brand">
+        <div className="flex justify-between gap-2 text-base font-semibold text-brand">
           <span className="min-w-0 truncate">Total</span>
           <span className="shrink-0">{formatCurrency(sale.total)}</span>
         </div>

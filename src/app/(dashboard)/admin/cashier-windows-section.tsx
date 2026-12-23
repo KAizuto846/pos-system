@@ -81,7 +81,7 @@ export function CashierWindowsSection() {
               />
               <span className="flex-1 text-fg">{w.label}</span>
               <code className="text-caption text-fg-subtle">{w.href}</code>
-              {disabled && <span className="text-caption uppercase text-fg-subtle">solo admin</span>}
+              {disabled && <span className="text-caption text-fg-subtle">solo admin</span>}
             </label>
           );
         })}

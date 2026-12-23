@@ -177,9 +177,9 @@ function getStatusBadge(status: string) {
     on_hold: 'En espera', ready: 'Listo',
   };
   if (status === 'on_hold') {
-    return <Badge variant="secondary" className="uppercase text-xs border-warn-600/60 text-warn-400">En espera</Badge>;
+    return <Badge variant="secondary" className="text-xs border-warn-600/60 text-warn-700 dark:text-warn-300">En espera</Badge>;
   }
-  return <Badge variant={v[status] || 'secondary'} className="uppercase text-xs">{l[status] || status}</Badge>;
+  return <Badge variant={v[status] || 'secondary'} className="text-xs">{l[status] || status}</Badge>;
 }
 
 function fmtSold(p: SoldProduct, key: string): string {
@@ -1318,7 +1318,7 @@ export default function OrdersPage() {
             case 'name': return cell({ content: orderItemName(item) });
             case 'quantity': return cell({ textAlign: 'center', content: String(item.quantity) + (item.isBox && item.unitsPerBox ? ' cja' : '') });
             case 'received': return cell({ textAlign: 'center', fontSize: '14px', color: '#94a3b8', content: String(item.receivedQuantity) });
-            case 'pending': return cell({ textAlign: 'center', fontSize: '14px', color: pending > 0 ? '#fbbf24' : '#34d399', content: pending > 0 ? String(pending) : '✓' });
+            case 'pending': return cell({ textAlign: 'center', fontSize: '14px', color: pending > 0 ? '#fbbf24' : '#34d399', content: pending > 0 ? String(pending) : '' });
             case 'price': return cell({ textAlign: 'right', fontFamily: 'monospace', fontSize: '12px', color: '#94a3b8', content: (item.product?.price ?? 0) > 0 ? '$' + (item.product?.price ?? 0).toFixed(2) : '—' });
             case 'supplierPrice': return cell({ textAlign: 'right', fontFamily: 'monospace', fontSize: '12px', color: '#94a3b8', content: unitCost > 0 ? '$' + unitCost.toFixed(2) : '—' });
             case 'profit': return cell({ textAlign: 'right', fontFamily: 'monospace', fontSize: '12px', color: lineProfit >= 0 ? '#34d399' : '#f87171', content: (lineProfit >= 0 ? '+' : '') + '$' + lineProfit.toFixed(2) });
@@ -1495,10 +1495,10 @@ export default function OrdersPage() {
                     </Button>
                     {showProfitInfo && orderedCount > 0 && (
                       <div className="rounded-lg border border-danger-600/50 bg-danger-900/30 px-4 py-2 text-right">
-                        <p className="text-caption uppercase tracking-wide text-fg-muted">
+                        <p className="text-caption text-fg-muted">
                           Pérdida estimada si no se venden las piezas extra
                         </p>
-                        <p className="text-xl font-bold text-danger-400">{formatCurrency(estimatedLoss)}</p>
+                        <p className="text-xl font-semibold text-danger-400">{formatCurrency(estimatedLoss)}</p>
                         {lossBreakdown.length > 0 && (
                           <div className="mt-1 space-y-0.5 border-t border-danger-800/60 pt-1">
                             {lossBreakdown.map((p) => (
@@ -1577,7 +1577,7 @@ export default function OrdersPage() {
                   </Button>
                   {formSupplierId && (
                     <Button type="button" variant="outline" size="sm" onClick={loadPendingItems} disabled={loadingPending}>
-                    <History className="mr-2 h-4 w-4" />{loadingPending ? 'Cargando...' : 'Pendientes de recibir'}
+                    <History className="mr-2 h-4 w-4" />{loadingPending ? 'Cargando…' : 'Pendientes de recibir'}
                     </Button>
                     )}
                     {pendingError && (
@@ -1858,7 +1858,7 @@ export default function OrdersPage() {
                     </div>
                     {ghostMatches.length > 0 && (
                       <div className="rounded-md border border-info-800/60 bg-surface divide-y divide-line/60 max-h-40 overflow-y-auto">
-                        <p className="px-2 pt-1.5 pb-1 text-caption uppercase tracking-wide text-fg-subtle">Productos existentes (nombre o código):</p>
+                        <p className="px-2 pt-1.5 pb-1 text-caption text-fg-subtle">Productos existentes (nombre o código):</p>
                         {ghostMatches.map(p => (
                           <button
                             key={p.id}
@@ -2375,7 +2375,7 @@ export default function OrdersPage() {
           <DialogFooter className="shrink-0 border-t border-line pt-3">
             <DialogClose asChild><Button variant="secondary">Cancelar</Button></DialogClose>
             <Button onClick={handleReceive} disabled={receiveLoading} className="bg-brand-strong hover:bg-brand-strong">
-              {receiveLoading ? 'Guardando...' : '✅ Confirmar Recepción'}
+              {receiveLoading ? 'Guardando...' : ' Confirmar Recepción'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2447,7 +2447,7 @@ export default function OrdersPage() {
                   </span>
                   <span className="text-warn-200/90">
                     Total aprox. (precio proveedor):{' '}
-                    <span className="font-bold text-warn-200">
+                    <span className="font-semibold text-warn-200">
                       {formatCurrency(selectedOrder.items.reduce((s, i) => s + i.quantity * (i.costPrice ?? i.product?.cost ?? 0), 0))}
                     </span>
                   </span>
@@ -2458,7 +2458,7 @@ export default function OrdersPage() {
               <div ref={exportRef} className="p-4 rounded-lg" style={{ background: '#f1f2f4' }}>
                 {/* Header info */}
                 <div className="text-center mb-4 pb-3 border-b border-line-strong">
-                  <h3 className="text-lg font-bold text-fg">Pedido #{selectedOrder.id}</h3>
+                  <h3 className="text-lg font-semibold text-fg">Pedido #{selectedOrder.id}</h3>
                   <p className="text-xs text-fg-muted">{formatDate(selectedOrder.createdAt)}</p>
                   <p className="text-sm text-fg-muted mt-1">Proveedor: <span className="font-medium">{selectedOrder.supplier?.name}</span></p>
                   {selectedOrder.notes && <p className="text-xs text-fg-muted mt-1">Notas: {selectedOrder.notes}</p>}
@@ -2491,12 +2491,12 @@ export default function OrdersPage() {
                             {item.isBox && item.unitsPerBox && (
                               <span className="ml-2 text-caption text-brand">x{item.unitsPerBox} por caja</span>
                             )}
-                            {isExtra && <span className="ml-2 text-caption font-bold text-danger-400 uppercase">Extra</span>}
-                            {!item.product && !isExtra && <span className="ml-2 text-caption font-bold text-info-400 uppercase">Sin inventario</span>}
+                            {isExtra && <span className="ml-2 text-caption font-semibold text-danger-400">Extra</span>}
+                            {!item.product && !isExtra && <span className="ml-2 text-caption font-semibold text-info-400">Sin inventario</span>}
                           </TableCell>
                           <TableCell className="text-center text-fg">{item.quantity}</TableCell>
                           <TableCell className="text-center text-fg-muted">{item.receivedQuantity}</TableCell>
-                          <TableCell className="text-center">{pending > 0 ? <span className="text-warn-400">{pending}</span> : <span className="text-brand">✓</span>}</TableCell>
+                          <TableCell className="text-center">{pending > 0 ? <span className="text-warn-400">{pending}</span> : <span className="text-brand"></span>}</TableCell>
                         </TableRow>
                       );
                     })}
@@ -2555,7 +2555,7 @@ export default function OrdersPage() {
                             )}
                           </TableCell>
                           <TableCell className="text-center text-fg-muted">{item.receivedQuantity}</TableCell>
-                          <TableCell className="text-center">{pending > 0 ? <span className="text-warn-400">{pending}</span> : <span className="text-brand">✓</span>}</TableCell>
+                          <TableCell className="text-center">{pending > 0 ? <span className="text-warn-400">{pending}</span> : <span className="text-brand"></span>}</TableCell>
                           <TableCell>
                             {editMode && item.receivedQuantity > 0 ? (
                               <span className="text-xs text-fg-subtle">{item.notes || '—'}</span>
@@ -2642,7 +2642,7 @@ export default function OrdersPage() {
 
               {editMode && (
                 <Button className="w-full" onClick={saveEditedItems} disabled={formLoading}>
-                  {formLoading ? 'Guardando...' : '💾 Guardar cambios'}
+                  {formLoading ? 'Guardando...' : ' Guardar cambios'}
                 </Button>
               )}
             </>

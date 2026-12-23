@@ -157,7 +157,7 @@ export default function SetupPage() {
          </p>
          <div className="mb-2 h-1.5 w-full overflow-hidden rounded-full bg-ink-700">
          <div
-         className="h-full rounded-full bg-ok-600 transition-all"
+         className="h-full rounded-full bg-ok-600 transition-colors"
          style={{ width: `${((currentStepIndex + 1) / steps.length) * 100}%` }}
          />
          </div>

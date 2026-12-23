@@ -21,6 +21,8 @@ export const SHORTCUTS: ShortcutDef[] = [
   { keys: 'G luego F', label: 'Ir a Finanzas', group: 'navegacion' },
   { keys: 'G luego T', label: 'Ir a Rentabilidad', group: 'navegacion' },
   { keys: 'F2', label: 'Enfocar la búsqueda de productos (POS)', group: 'pos' },
+ { keys: '↑ / ↓', label: 'Mover la selección en los resultados (POS)', group: 'pos' },
+ { keys: 'Enter', label: 'Agregar el producto seleccionado (POS)', group: 'pos' },
  { keys: 'F3', label: 'Cobrar la venta (POS)', group: 'pos' },
  { keys: 'F5', label: 'Escanear la huella del cliente (POS)', group: 'pos' },
  { keys: 'N', label: 'Empezar una venta nueva (POS)', group: 'pos' },

@@ -286,7 +286,7 @@ export default function ReportsPage() {
 
             <Button onClick={fetchReports} disabled={loading} variant="outline" className="gap-2">
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-              {loading ? 'Cargando...' : 'Actualizar'}
+              {loading ? 'Cargando…' : 'Actualizar'}
             </Button>
           </div>
         </CardContent>
@@ -552,42 +552,42 @@ export default function ReportsPage() {
                 {/* Summary grid */}
                 <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                    <p className="text-xs text-fg-muted uppercase tracking-wide">Ventas</p>
-                    <p className="text-xl font-bold text-fg mt-1">{selectedReport.totalSales}</p>
+                    <p className="text-xs text-fg-muted">Ventas</p>
+                    <p className="text-xl font-semibold text-fg mt-1">{selectedReport.totalSales}</p>
                   </div>
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                    <p className="text-xs text-fg-muted uppercase tracking-wide">Monto Total</p>
-                    <p className="text-xl font-bold text-brand mt-1">
+                    <p className="text-xs text-fg-muted">Monto Total</p>
+                    <p className="text-xl font-semibold text-brand mt-1">
                       {formatCurrency(selectedReport.totalAmount)}
                     </p>
                   </div>
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                    <p className="text-xs text-fg-muted uppercase tracking-wide">Costo Total</p>
-                    <p className="text-xl font-bold text-danger-400/80 mt-1">
+                    <p className="text-xs text-fg-muted">Costo Total</p>
+                    <p className="text-xl font-semibold text-danger-400/80 mt-1">
                       {formatCurrency(selectedReport.totalCost)}
                     </p>
                   </div>
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                    <p className="text-xs text-fg-muted uppercase tracking-wide">Devoluciones</p>
-                    <p className="text-xl font-bold text-danger-400 mt-1">
+                    <p className="text-xs text-fg-muted">Devoluciones</p>
+                    <p className="text-xl font-semibold text-danger-400 mt-1">
                       {selectedReport.totalRefunds} ({formatCurrency(selectedReport.refundAmount)})
                     </p>
                   </div>
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                    <p className="text-xs text-fg-muted uppercase tracking-wide">Neto</p>
-                    <p className="text-xl font-bold text-accent2-400 mt-1">
+                    <p className="text-xs text-fg-muted">Neto</p>
+                    <p className="text-xl font-semibold text-accent2-400 mt-1">
                       {formatCurrency(selectedReport.netAmount)}
                     </p>
                   </div>
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                    <p className="text-xs text-fg-muted uppercase tracking-wide">Ganancia Bruta</p>
-                    <p className="text-xl font-bold text-brand mt-1">
+                    <p className="text-xs text-fg-muted">Ganancia Bruta</p>
+                    <p className="text-xl font-semibold text-brand mt-1">
                     {formatCurrency(selectedReport.totalAmount - selectedReport.totalCost)}
                     </p>
                     </div>
                     <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                    <p className="text-xs text-fg-muted uppercase tracking-wide">Impuestos (neto de reembolsos)</p>
-                    <p className="text-xl font-bold text-fg mt-1">
+                    <p className="text-xs text-fg-muted">Impuestos (neto de reembolsos)</p>
+                    <p className="text-xl font-semibold text-fg mt-1">
                     {formatCurrency(selectedReport.totalTax || 0)}
                     </p>
                     </div>
@@ -595,27 +595,27 @@ export default function ReportsPage() {
 
                     {/* Payment breakdown */}
                 <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                <p className="text-xs text-fg-muted uppercase tracking-wide mb-3">Arqueo de Caja (efectivo)</p>
+                <p className="text-xs text-fg-muted mb-3">Arqueo de Caja (efectivo)</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                <p className="text-caption text-fg-subtle uppercase">Empezó con</p>
-                <p className="text-lg font-bold text-fg">{formatCurrency(selectedReport.openingAmount || 0)}</p>
+                <p className="text-caption text-fg-subtle">Empezó con</p>
+                <p className="text-lg font-semibold text-fg">{formatCurrency(selectedReport.openingAmount || 0)}</p>
                 </div>
                 <div>
-                <p className="text-caption text-fg-subtle uppercase">Entregó</p>
-                <p className="text-lg font-bold text-warn-700">
+                <p className="text-caption text-fg-subtle">Entregó</p>
+                <p className="text-lg font-semibold text-warn-700">
                 {selectedReport.cashDelivered != null ? formatCurrency(selectedReport.cashDelivered) : '—'}
                 </p>
                 </div>
                 <div>
-                <p className="text-caption text-fg-subtle uppercase">Dejó en caja</p>
-                <p className="text-lg font-bold text-brand">
+                <p className="text-caption text-fg-subtle">Dejó en caja</p>
+                <p className="text-lg font-semibold text-brand">
                 {selectedReport.cashLeft != null ? formatCurrency(selectedReport.cashLeft) : '—'}
                 </p>
                 </div>
                 <div>
-                <p className="text-caption text-fg-subtle uppercase">Entregado + Dejado</p>
-                <p className="text-lg font-bold text-fg">
+                <p className="text-caption text-fg-subtle">Entregado + Dejado</p>
+                <p className="text-lg font-semibold text-fg">
                 {selectedReport.cashDelivered != null ? formatCurrency((selectedReport.cashDelivered || 0) + (selectedReport.cashLeft || 0)) : '—'}
                 </p>
                 </div>
@@ -628,7 +628,7 @@ export default function ReportsPage() {
                 </div>
 
                 <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                <p className="text-xs text-fg-muted uppercase tracking-wide mb-3">Desglose por Forma de Pago</p>
+                <p className="text-xs text-fg-muted mb-3">Desglose por Forma de Pago</p>
                   {Object.entries(parsePaymentMethods(selectedReport.byPaymentMethod)).length === 0 ? (
                     <p className="text-sm text-fg-subtle">Sin datos de pago</p>
                   ) : (
@@ -651,7 +651,7 @@ export default function ReportsPage() {
                 {/* Products sold breakdown */}
                 {details.products.length > 0 && (
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                    <p className="text-xs text-fg-muted uppercase tracking-wide mb-3">
+                    <p className="text-xs text-fg-muted mb-3">
                       Desglose de Productos Vendidos ({details.products.length})
                     </p>
                     <div className="max-h-64 overflow-y-auto">
@@ -686,7 +686,7 @@ export default function ReportsPage() {
                 {/* Refunds breakdown */}
                 {details.refunds.length > 0 && (
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                    <p className="text-xs text-fg-muted uppercase tracking-wide mb-3">
+                    <p className="text-xs text-fg-muted mb-3">
                       Desglose de Devoluciones ({details.refunds.length})
                     </p>
                     <div className="space-y-2 max-h-48 overflow-y-auto">
@@ -706,7 +706,7 @@ export default function ReportsPage() {
                 {/* Income/Expense entries breakdown */}
                 {(entriesIncome.length > 0 || entriesExpense.length > 0) && (
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                    <p className="text-xs text-fg-muted uppercase tracking-wide mb-3">
+                    <p className="text-xs text-fg-muted mb-3">
                       Movimientos de Caja ({entriesIncome.length} ingresos · {entriesExpense.length} egresos)
                     </p>
                     <div className="space-y-2 max-h-48 overflow-y-auto">
@@ -730,7 +730,7 @@ export default function ReportsPage() {
                 {/* Notes */}
                 {selectedReport.notes && (
                   <div className="rounded-lg bg-surface/50 p-3 border border-line">
-                    <p className="text-xs text-fg-muted uppercase tracking-wide mb-1">Notas</p>
+                    <p className="text-xs text-fg-muted mb-1">Notas</p>
                     <p className="text-sm text-fg">{selectedReport.notes}</p>
                   </div>
                 )}

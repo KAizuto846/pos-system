@@ -235,7 +235,7 @@ export default function RentabilidadPage() {
                             key={hour}
                             title={`${DAYS[day]} ${hour}:00 · ${cell.count}`}
                             className="h-3 rounded-sm"
-                            style={{ backgroundColor: cell.count > 0 ? `rgba(16,185,129,${0.15 + intensity * 0.85})` : 'transparent' }}
+                            style={{ backgroundColor: cell.count > 0 ? `color-mix(in srgb, var(--color-brand) ${Math.round((0.15 + intensity * 0.85) * 100)}%, transparent)` : 'transparent' }}
                           />
                         );
                       })}

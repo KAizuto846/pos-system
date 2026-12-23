@@ -86,7 +86,7 @@ export function SyncStatusBadge() {
   return (
     <div className="flex items-center gap-2">
       {overall === "realtime" &&
-        badge("bg-brand shadow-[0_0_8px_rgba(16,185,129,0.8)]", "Tiempo real", Wifi)}
+        badge("bg-brand shadow-card", "Tiempo real", Wifi)}
       {overall === "online" &&
         badge("bg-info-400", "Conectado", Wifi)}
       {overall === "reconnecting" &&

@@ -8,6 +8,10 @@ import QueryProvider from "@/components/QueryProvider";
 import { RealtimeProvider } from "@/components/RealtimeProvider";
 import { UpdateNotification } from "@/components/UpdateNotification";
 import { ThemeApplier } from "@/components/ThemeApplier";
+import { Instrument_Sans, Geist_Mono } from "next/font/google";
+
+const fontSans = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument", display: "swap" });
+const fontMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 // Tema por usuario: se decide en SSR con la sesión activa y se fija como
 // clase en <html> — sin flash de tema incorrecto ni dependencia de
@@ -45,7 +49,7 @@ export default async function RootLayout({
  // Sin BD o sin sesión: claro por defecto
  }
  return (
- <html lang="es" className={themeClass}>
+ <html lang="es" className={`${themeClass} ${fontSans.variable} ${fontMono.variable}`}>
  <head>
         <link rel="apple-touch-icon" href="/icons/icon-192.png" />
       </head>

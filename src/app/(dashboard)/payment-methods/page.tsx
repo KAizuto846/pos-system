@@ -175,12 +175,12 @@ export default function PaymentMethodsPage() {
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 h-4 w-4" />
-              Create Payment Method
+              Crear método de pago
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Create Payment Method</DialogTitle>
+              <DialogTitle>Crear método de pago</DialogTitle>
               <DialogDescription>Add a new payment method</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleCreate}>
@@ -201,7 +201,7 @@ export default function PaymentMethodsPage() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="true">Yes</SelectItem>
+                      <SelectItem value="true">Sí</SelectItem>
                       <SelectItem value="false">No</SelectItem>
                     </SelectContent>
                   </Select>
@@ -283,7 +283,7 @@ export default function PaymentMethodsPage() {
       <Dialog open={editOpen} onOpenChange={(o) => { setEditOpen(o); if (!o) { resetForm(); setSelectedMethod(null); } }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Payment Method</DialogTitle>
+            <DialogTitle>Editar método de pago</DialogTitle>
             <DialogDescription>Update payment method information</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleEdit}>
@@ -304,7 +304,7 @@ export default function PaymentMethodsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="true">Yes</SelectItem>
+                    <SelectItem value="true">Sí</SelectItem>
                     <SelectItem value="false">No</SelectItem>
                   </SelectContent>
                 </Select>
@@ -323,14 +323,14 @@ export default function PaymentMethodsPage() {
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Payment Method</DialogTitle>
+            <DialogTitle>Eliminar método de pago</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete {selectedMethod?.name}? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="secondary">Cancel</Button>
+              <Button variant="secondary">Cancelar</Button>
             </DialogClose>
             <Button variant="destructive" onClick={handleDelete}>
               Delete

@@ -75,7 +75,7 @@ export function UpdateNotification() {
         type="button"
         variant="outline"
         size="sm"
-        className="fixed right-3 top-3 z-[100] bg-surface shadow-[0_8px_28px_-8px_rgba(22,24,26,0.3)] ring-1 ring-line"
+        className="fixed right-3 top-3 z-[100] bg-surface shadow-float ring-1 ring-line"
         onClick={checkForUpdates}
       >
         <RefreshCw />
@@ -90,7 +90,7 @@ export function UpdateNotification() {
         type="button"
         variant="outline"
         size="sm"
-        className="fixed right-3 top-3 z-[100] bg-surface shadow-[0_8px_28px_-8px_rgba(22,24,26,0.3)] ring-1 ring-line"
+        className="fixed right-3 top-3 z-[100] bg-surface shadow-float ring-1 ring-line"
         onClick={() => setDismissed(false)}
       >
         {status.type === "ready" ? <CheckCircle2 /> : <RefreshCw />}

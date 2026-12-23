@@ -110,7 +110,7 @@ export default function VencimientosPage() {
                      <TableCell className="font-medium text-fg">{item.product.name}</TableCell>
                      <TableCell className="text-fg-muted">{item.product.barcode || '—'}</TableCell>
                      <TableCell className="text-fg-muted">{item.product.stock}</TableCell>
-                     <TableCell className={danger ? 'text-danger-400 font-bold' : 'text-warn-y-400'}>
+                     <TableCell className={danger ? 'text-danger-400 font-semibold' : 'text-warn-y-400'}>
                        {item.totalQty}
                      </TableCell>
                      <TableCell className="text-fg-muted">
@@ -175,7 +175,7 @@ export default function VencimientosPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-danger-400">
+            <p className="text-3xl font-semibold text-danger-400">
               {summary?.expired.reduce((s, g) => s + g.totalQty, 0) || 0}
             </p>
             <p className="text-xs text-danger-500/70 mt-1">
@@ -191,7 +191,7 @@ export default function VencimientosPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-warn-y-400">
+            <p className="text-3xl font-semibold text-warn-y-400">
               {summary?.expiringToday.reduce((s, g) => s + g.totalQty, 0) || 0}
             </p>
             <p className="text-xs text-warn-y-500/70 mt-1">
@@ -207,7 +207,7 @@ export default function VencimientosPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-brand">
+            <p className="text-3xl font-semibold text-brand">
               {summary?.nearExpiry.reduce((s, g) => s + g.totalQty, 0) || 0}
             </p>
             <p className="text-xs text-brand/70 mt-1">

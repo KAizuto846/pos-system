@@ -250,6 +250,7 @@ export default function ProductsPage() {
 
   // Dialog states
   const [createOpen, setCreateOpen] = useState(false);
+ useEffect(() => { if (new URLSearchParams(window.location.search).get('nuevo') === '1') setCreateOpen(true); }, []);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [retireOpen, setRetireOpen] = useState(false);

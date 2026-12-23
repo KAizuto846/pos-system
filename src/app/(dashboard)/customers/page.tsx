@@ -64,6 +64,7 @@ export default function CustomersPage() {
   const [search, setSearch] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+ useEffect(() => { if (new URLSearchParams(window.location.search).get('nuevo') === '1') setShowAddModal(true); }, []);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', email: '' });

@@ -1,5 +1,7 @@
 'use client';
 
+import { formatDateTime } from '@/lib/utils';
+
 import { useState, useEffect } from 'react';
 import { Eye, RotateCcw, Search, Printer, FileDown } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -149,7 +151,7 @@ export default function SalesPage() {
       return ltrunc + ' '.repeat(Math.max(1, W - ltrunc.length - rtrunc.length)) + rtrunc;
     };
 
-    const date = new Date(sale.createdAt).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
+    const date = formatDateTime(sale.createdAt);
 
     const out: string[] = [];
     out.push(center('TICKET DE VENTA'));
@@ -314,16 +316,7 @@ export default function SalesPage() {
     return () => controller.abort();
   }, [page, appliedStartDate, appliedEndDate, refreshKey]);
 
-  const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr);
-    return d.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
+  const formatDate = (dateStr: string) => formatDateTime(dateStr);
 
   const openRefundDialog = (sale: Sale) => {
     setRefundSale(sale);
@@ -415,17 +408,41 @@ export default function SalesPage() {
     return sale.refunds.reduce((sum, r) => sum + r.amount, 0);
   };
 
-  return (
+   const applyQuickRange = (days: number | 'yesterday') => {
+ const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+ const end = new Date();
+ const start = new Date();
+ if (days === 'yesterday') {
+ end.setDate(end.getDate() - 1);
+ start.setDate(start.getDate() - 1);
+ } else if (days > 1) {
+ start.setDate(start.getDate() - (days - 1));
+ }
+ const s = fmt(start), e = fmt(end);
+ setStartDate(s); setEndDate(e); setAppliedStartDate(s); setAppliedEndDate(e); setPage(1);
+ };
+
+return (
     <div className="space-y-6">
       <div>
         <h2 className="text-h1 font-semibold tracking-tight text-fg">Historial de ventas</h2>
-        <p className="text-sm text-fg-muted mt-1">View all completed sales</p>
+        <p className="text-sm text-fg-muted mt-1">Ventas completadas del período</p>
       </div>
 
-      {/* Date Filters */}
+      {/* Rangos rápidos */}
+ <div className="flex flex-wrap items-center gap-2">
+ <span className="text-small text-fg-muted">Rango</span>
+ {([['Hoy', 0], ['Ayer', 'yesterday'], ['7 días', 7], ['30 días', 30]] as const).map(([label, days]) => (
+ <Button key={label} type="button" size="sm" variant="outline" className="h-9" onClick={() => applyQuickRange(days)}>
+ {label}
+ </Button>
+ ))}
+ </div>
+
+ {/* Date Filters */}
       <div className="flex flex-wrap items-end gap-4">
         <div className="space-y-2">
-          <Label htmlFor="startDate">Start Date</Label>
+          <Label htmlFor="startDate">Desde</Label>
           <Input
             id="startDate"
             type="date"
@@ -435,7 +452,7 @@ export default function SalesPage() {
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="endDate">End Date</Label>
+          <Label htmlFor="endDate">Hasta</Label>
           <Input
             id="endDate"
             type="date"
@@ -450,7 +467,7 @@ export default function SalesPage() {
             setAppliedStartDate(startDate);
             setAppliedEndDate(endDate);
           }}
-          size="sm"
+          className="h-11 px-4"
         >
           <Search className="mr-2 h-4 w-4" />
           Filter
@@ -613,7 +630,7 @@ export default function SalesPage() {
       <Dialog open={detailOpen} onOpenChange={(o) => { setDetailOpen(o); if (!o) setSelectedSale(null); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Sale #{selectedSale?.id}</DialogTitle>
+            <DialogTitle>Venta #{selectedSale?.id}</DialogTitle>
             <DialogDescription>
               {selectedSale && formatDate(selectedSale.createdAt)}
             </DialogDescription>
@@ -669,7 +686,7 @@ export default function SalesPage() {
                 </div>
               )}
 
-              <div className="flex justify-between border-t border-line pt-4 text-base font-bold">
+              <div className="flex justify-between border-t border-line pt-4 text-base font-semibold">
                 <span className="text-fg-muted">Total</span>
                 <span className="text-brand">${selectedSale.total.toFixed(2)}</span>
               </div>
@@ -683,7 +700,7 @@ export default function SalesPage() {
           )}
           <DialogFooter className="gap-2 sm:gap-0">
             <DialogClose asChild>
-              <Button variant="secondary">Close</Button>
+              <Button variant="secondary">Cerrar</Button>
             </DialogClose>
             <Button
               variant="outline"
@@ -709,7 +726,7 @@ export default function SalesPage() {
       <Dialog open={refundOpen} onOpenChange={(o) => { if (!o) setRefundOpen(false); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Reembolsar - Sale #{refundSale?.id}</DialogTitle>
+            <DialogTitle>Reembolsar - Venta #{refundSale?.id}</DialogTitle>
             <DialogDescription>
               Select a product and enter the refund details
             </DialogDescription>

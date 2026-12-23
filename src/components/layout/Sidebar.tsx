@@ -69,6 +69,7 @@ interface ShiftResult {
   refundAmount: number;
   netAmount: number;
   totalTax?: number;
+ openingAmount?: number;
   byPaymentMethod: string;
 }
 
@@ -191,7 +192,14 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
     return {};
   };
 
-  const loadShiftPreview = useCallback(async () => {
+  const pms = shiftPreview ? parsePm(shiftPreview.byPaymentMethod) : {};
+ const cashExpected = shiftPreview
+ ? (shiftPreview.openingAmount || 0) + Object.entries(pms).filter(([name]) => /efectivo|cash/i.test(name)).reduce((s, [, v]) => s + (v.cashReceived || 0) - (v.change || 0), 0)
+ : 0;
+ const cashCounted = (parseFloat(cashDeliveredInput) || 0) + (parseFloat(cashLeftInput) || 0);
+ const cashDiff = cashCounted - cashExpected;
+
+ const loadShiftPreview = useCallback(async () => {
     setLoadingPreview(true);
     try {
       const res = await fetch('/api/shift-reports', {
@@ -228,7 +236,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
    aria-current={active ? 'page' : undefined}
    title={shortcut ? `${link.label} · ${shortcut}` : link.label}
    className={cn(
-   'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+   'flex items-center gap-3 rounded-lg px-3 h-9 text-sm font-medium transition-colors',
    active
    ? 'bg-primary/20 text-primary shadow-[inset_2px_0_0_var(--color-primary)]'
    : 'text-fg-muted hover:bg-surface-3 hover:text-fg'
@@ -267,7 +275,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                 className="h-9 w-9 rounded-lg object-cover"
               />
             ) : (
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
                 {businessInitial}
               </div>
             )}
@@ -300,7 +308,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
          )}
          {filteredGroups.map((group, idx) => (
          <div key={group.title} className={cn(idx > 0 && 'mt-3 border-t border-line pt-2')}>
-         <p className="px-3 pb-1 text-caption font-semibold uppercase tracking-wider text-fg-subtle">{group.title}</p>
+         <p className="px-3 pb-1 text-caption font-semibold text-fg-subtle">{group.title}</p>
          <div className="space-y-0.5">{group.links.map(renderLink)}</div>
          </div>
          ))}
@@ -313,7 +321,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         href="/account"
         onClick={onClose}
         className={cn(
-        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+        'flex items-center gap-3 rounded-lg px-3 h-9 text-sm font-medium transition-colors',
         isActive('/account')
         ? 'bg-primary/20 text-primary'
         : 'text-fg-muted hover:bg-surface-3 hover:text-fg'
@@ -328,7 +336,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         className="h-8 w-8 flex-shrink-0 rounded-full object-cover ring-1 ring-line"
         />
         ) : (
-        <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
+        <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary/15 text-sm font-semibold text-primary">
         {(session?.user?.name || 'U').trim().charAt(0).toUpperCase()}
         </span>
         )}
@@ -339,7 +347,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         href="/settings"
         onClick={onClose}
             className={cn(
-              'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+              'flex items-center gap-3 rounded-lg px-3 h-9 text-sm font-medium transition-colors',
               isActive('/settings')
                 ? 'bg-primary/20 text-primary'
                 : 'text-fg-muted hover:bg-surface-3 hover:text-fg'
@@ -408,19 +416,19 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                     </div>
                     <div className="flex items-center justify-between rounded-lg border border-line bg-surface-3/60 px-4 py-2.5">
                       <span className="text-sm text-fg-subtle">Ventas totales</span>
-                      <span className="text-lg font-bold text-fg">{(shiftResult ?? shiftPreview)!.totalSales}</span>
+                      <span className="text-lg font-semibold text-fg">{(shiftResult ?? shiftPreview)!.totalSales}</span>
                     </div>
                     <div className="flex items-center justify-between rounded-lg border border-line bg-surface-3/60 px-4 py-2.5">
                     <span className="text-sm text-fg-subtle">Monto total</span>
-                    <span className="text-lg font-bold text-ok-400">{formatCurrency((shiftResult ?? shiftPreview)!.totalAmount)}</span>
+                    <span className="text-lg font-semibold text-ok-400">{formatCurrency((shiftResult ?? shiftPreview)!.totalAmount)}</span>
                     </div>
                     <div className="flex items-center justify-between rounded-lg border border-line bg-surface-3/60 px-4 py-2.5">
                     <span className="text-sm text-fg-subtle">Impuestos netos</span>
-                    <span className="text-lg font-bold text-fg">{formatCurrency((shiftResult ?? shiftPreview)!.totalTax || 0)}</span>
+                    <span className="text-lg font-semibold text-fg">{formatCurrency((shiftResult ?? shiftPreview)!.totalTax || 0)}</span>
                     </div>
 
                     <div>
-                      <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-fg-subtle">
+                      <p className="mb-1.5 text-xs font-semibold text-fg-subtle">
                         Por método de pago
                       </p>
                       <div className="space-y-1.5">
@@ -471,7 +479,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
                     <div className="flex items-center justify-between rounded-lg bg-surface-3 px-4 py-3">
                     <span className="text-sm font-semibold text-fg">Neto del turno</span>
-                    <span className="text-xl font-extrabold text-ok-400">
+                    <span className="text-xl font-semibold text-ok-400">
                     {formatCurrency((shiftResult ?? shiftPreview)!.netAmount)}
                     </span>
                     </div>
@@ -479,7 +487,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                     {!shiftResult && (
                     <>
                     <Separator className="my-1" />
-                    <p className="text-xs font-semibold uppercase tracking-wider text-fg-subtle">
+                    <p className="text-xs font-semibold text-fg-subtle">
                     Arqueo de caja (efectivo)
                     </p>
                     <div className="grid grid-cols-2 gap-2">
@@ -511,6 +519,28 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                     <p className="text-caption text-fg-subtle">
                     El dinero que entregas + el que dejas en caja se comparan con lo que debería haber según tus ventas en efectivo.
                     </p>
+ {shiftPreview && (
+ <div className="space-y-1 rounded-lg border border-dashed border-line bg-surface px-3 py-2 text-small">
+ <div className="flex justify-between">
+ <span className="text-fg-muted">Esperado en caja</span>
+ <span className="font-mono tabular-nums text-fg">{formatCurrency(cashExpected)}</span>
+ </div>
+ {(cashDeliveredInput || cashLeftInput) && (
+ <>
+ <div className="flex justify-between">
+ <span className="text-fg-muted">Contado</span>
+ <span className="font-mono tabular-nums text-fg">{formatCurrency(cashCounted)}</span>
+ </div>
+ <div className="flex justify-between border-t border-dashed border-line pt-1">
+ <span className="font-medium text-fg">Diferencia</span>
+ <span className={cn('font-mono font-semibold tabular-nums', Math.abs(cashDiff) < 0.005 ? 'text-brand-strong' : 'text-danger-600 dark:text-danger-300')}>
+ {formatCurrency(cashDiff)}
+ </span>
+ </div>
+ </>
+ )}
+ </div>
+ )}
                     <label className="flex items-center gap-2 text-small text-fg-muted">
                     <input
                     type="checkbox"

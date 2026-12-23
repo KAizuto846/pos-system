@@ -25,7 +25,7 @@ export default function WhatsAppPage() {
   const [qrPng, setQrPng] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [testTo, setTestTo] = useState('');
-  const [testText, setTestText] = useState('Prueba desde el POS ✅');
+  const [testText, setTestText] = useState('Prueba desde el POS ');
   const [busy, setBusy] = useState(false);
   const [rules, setRules] = useState<Record<string, { active: boolean; target: string }>>({});
   const [users, setUsers] = useState<UserRow[]>([]);

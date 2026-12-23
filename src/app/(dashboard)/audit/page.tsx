@@ -345,12 +345,12 @@ export default function AuditPage() {
          <Table>
                    <TableHeader>
                      <TableRow className="border-line bg-surface-2/80 hover:bg-surface-2/80">
-                       <TableHead className="w-24 text-xs uppercase text-fg-muted">Fecha</TableHead>
-                       <TableHead className="w-32 text-xs uppercase text-fg-muted">Usuario</TableHead>
-                       <TableHead className="w-24 text-xs uppercase text-fg-muted">Acción</TableHead>
-                       <TableHead className="w-32 text-xs uppercase text-fg-muted">Entidad</TableHead>
-                       <TableHead className="text-xs uppercase text-fg-muted">Descripción</TableHead>
-                       <TableHead className="w-32 text-xs uppercase text-fg-muted">IP</TableHead>
+                       <TableHead className="w-24 text-xs text-fg-muted">Fecha</TableHead>
+                       <TableHead className="w-32 text-xs text-fg-muted">Usuario</TableHead>
+                       <TableHead className="w-24 text-xs text-fg-muted">Acción</TableHead>
+                       <TableHead className="w-32 text-xs text-fg-muted">Entidad</TableHead>
+                       <TableHead className="text-xs text-fg-muted">Descripción</TableHead>
+                       <TableHead className="w-32 text-xs text-fg-muted">IP</TableHead>
                      </TableRow>
                    </TableHeader>
                    <TableBody>
@@ -410,7 +410,7 @@ export default function AuditPage() {
                                  <div className="mt-2 space-y-2 border-t border-line pt-2">
                                    {changes.length > 0 && (
                                      <div className="rounded-md border border-line bg-surface-2/60 p-2">
-                                       <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-fg-subtle">
+                                       <p className="mb-1 text-caption font-semibold text-fg-subtle">
                                          Cambios (antes → después)
                                        </p>
                                        <div className="space-y-1">
@@ -431,7 +431,7 @@ export default function AuditPage() {
                                    )}
                                    {parseDetails(log.details) && (
                                      <p className="break-words text-xs text-fg-muted">
-                                       <span className="font-semibold uppercase tracking-wide text-fg-subtle text-caption">Detalle: </span>
+                                       <span className="font-semibold text-fg-subtle text-caption">Detalle: </span>
                                        {parseDetails(log.details)}
                                      </p>
                                    )}

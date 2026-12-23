@@ -219,12 +219,12 @@ export default function UsersPage() {
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 h-4 w-4" />
-              Create User
+              Crear usuario
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Create User</DialogTitle>
+              <DialogTitle>Crear usuario</DialogTitle>
               <DialogDescription>Add a new user to the system</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleCreate}>
@@ -312,7 +312,7 @@ export default function UsersPage() {
                                <TableCell className="font-medium text-fg">{user.name}</TableCell>
                                <TableCell className="text-fg-muted">{user.username}</TableCell>
                                <TableCell>
-                                 <Badge variant={user.role === 'ADMIN' ? 'default' : 'secondary'} className="uppercase">
+                                 <Badge variant={user.role === 'ADMIN' ? 'default' : 'secondary'}>
                                    {user.role === 'ADMIN' ? 'Admin' : user.role === 'HELPER' ? 'Ayudante' : 'Cajero'}
                                  </Badge>
                                </TableCell>
@@ -347,7 +347,7 @@ export default function UsersPage() {
       <Dialog open={editOpen} onOpenChange={(o) => { setEditOpen(o); if (!o) resetForm(); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit User</DialogTitle>
+            <DialogTitle>Editar usuario</DialogTitle>
             <DialogDescription>Update user information</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleEdit}>
@@ -400,14 +400,14 @@ export default function UsersPage() {
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete User</DialogTitle>
+            <DialogTitle>Eliminar usuario</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete {selectedUser?.name}? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="secondary">Cancel</Button>
+              <Button variant="secondary">Cancelar</Button>
             </DialogClose>
             <Button variant="destructive" onClick={handleDelete}>
               Delete

@@ -653,7 +653,7 @@ export function SyncSection() {
         <CardContent className="space-y-4">
           {/* Paso 1 */}
           <div className="flex items-start gap-3 rounded-md border border-line bg-surface/40 px-4 py-3">
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-strong/20 text-brand text-sm font-bold shrink-0 mt-0.5">1</div>
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-strong/20 text-brand text-sm font-semibold shrink-0 mt-0.5">1</div>
             <div className="min-w-0">
               <p className="text-sm font-medium text-fg">Conecta todos los equipos a la misma red</p>
               <p className="text-xs text-fg-muted mt-0.5">
@@ -665,7 +665,7 @@ export function SyncSection() {
 
           {/* Paso 2 */}
           <div className="flex items-start gap-3 rounded-md border border-line bg-surface/40 px-4 py-3">
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-strong/20 text-brand text-sm font-bold shrink-0 mt-0.5">2</div>
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-strong/20 text-brand text-sm font-semibold shrink-0 mt-0.5">2</div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-fg">Permite la app en el Firewall de Windows</p>
               <p className="text-xs text-fg-muted mt-0.5">
@@ -690,7 +690,7 @@ export function SyncSection() {
 
           {/* Paso 3 */}
           <div className="flex items-start gap-3 rounded-md border border-line bg-surface/40 px-4 py-3">
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-strong/20 text-brand text-sm font-bold shrink-0 mt-0.5">3</div>
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-strong/20 text-brand text-sm font-semibold shrink-0 mt-0.5">3</div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>

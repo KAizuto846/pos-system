@@ -386,7 +386,7 @@ export default function TaxesPage() {
           <Percent className="h-5 w-5" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-fg">Impuestos</h1>
+          <h1 className="text-xl font-semibold text-fg">Impuestos</h1>
           <p className="text-sm text-fg-muted">Recargos que se suman al precio según horario, productos y condiciones de la venta</p>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">

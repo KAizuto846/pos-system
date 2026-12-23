@@ -529,7 +529,7 @@ export default function SettingsPage() {
                       title={p.name}
                       onClick={() => setPalette(p.id)}
                       className={cn(
-                        'flex h-9 w-9 items-center justify-center rounded-full transition-transform hover:scale-110',
+                        'flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-surface-3',
                         palette === p.id && 'ring-2 ring-ink-100 ring-offset-2 ring-offset-ink-800'
                       )}
                       style={{ backgroundColor: p.swatch }}

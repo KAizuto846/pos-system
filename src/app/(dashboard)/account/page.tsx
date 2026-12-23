@@ -154,7 +154,7 @@ export default function AccountPage() {
  className="h-32 w-32 rounded-full object-cover ring-2 ring-line"
  />
  ) : (
- <div className="flex h-32 w-32 items-center justify-center rounded-full bg-primary/15 text-4xl font-bold text-primary">
+ <div className="flex h-32 w-32 items-center justify-center rounded-full bg-primary/15 text-4xl font-semibold text-primary">
  {initial}
  </div>
  )}

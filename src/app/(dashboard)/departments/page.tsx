@@ -161,12 +161,12 @@ export default function DepartmentsPage() {
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 h-4 w-4" />
-              Create Department
+              Crear departamento
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Create Department</DialogTitle>
+              <DialogTitle>Crear departamento</DialogTitle>
               <DialogDescription>Add a new department</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleCreate}>
@@ -257,7 +257,7 @@ export default function DepartmentsPage() {
       <Dialog open={editOpen} onOpenChange={(o) => { setEditOpen(o); if (!o) { resetForm(); setSelectedDepartment(null); } }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit Department</DialogTitle>
+            <DialogTitle>Editar departamento</DialogTitle>
             <DialogDescription>Update department information</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleEdit}>
@@ -289,14 +289,14 @@ export default function DepartmentsPage() {
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Department</DialogTitle>
+            <DialogTitle>Eliminar departamento</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete {selectedDepartment?.name}? This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="secondary">Cancel</Button>
+              <Button variant="secondary">Cancelar</Button>
             </DialogClose>
             <Button variant="destructive" onClick={handleDelete}>
               Delete

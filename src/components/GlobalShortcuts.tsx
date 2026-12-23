@@ -35,16 +35,22 @@ export default function GlobalShortcuts({ isAdmin, role }: { isAdmin: boolean; r
   const inputRef = useRef<HTMLInputElement | null>(null);
   const gAt = useRef(0);
 
-  const commands = useMemo(
-   () =>
-   NAV_PAGES.filter((p) => (!p.adminOnly || isAdmin) && isWindowAllowed(effectiveRole, p.href, cashierWindows)).map((p) => ({
-   id: p.href,
-   label: p.label,
-   hint: p.href,
-   href: p.href,
-   })),
-   [isAdmin, effectiveRole, cashierWindows]
-  );
+  const commands = useMemo(() => {
+ const nav = NAV_PAGES
+ .filter((p) => (!p.adminOnly || isAdmin) && isWindowAllowed(effectiveRole, p.href, cashierWindows))
+ .map((p) => ({ id: p.href, label: p.label, hint: p.href, href: p.href }));
+ const actions = [
+ { id: 'action:new-sale', label: 'Nueva venta', hint: 'POS', href: '/pos?nueva=1', admin: false, window: '/pos' },
+ { id: 'action:new-customer', label: 'Nuevo cliente', hint: 'Clientes', href: '/customers?nuevo=1', admin: false, window: '/customers' },
+ { id: 'action:new-product', label: 'Nuevo producto', hint: 'Inventario', href: '/products?nuevo=1', admin: true, window: '/products' },
+ { id: 'action:sales', label: 'Ventas de hoy', hint: 'Historial', href: '/sales', admin: false, window: '/sales' },
+ { id: 'action:admin', label: 'Abrir Administración', hint: 'Configuración', href: '/admin', admin: true, window: '/admin' },
+ { id: 'action:export-inventory', label: 'Exportar inventario (CSV)', hint: 'Descargar', href: '/api/products/export?format=csv', admin: true, window: '' },
+ ]
+ .filter((a) => (!a.admin || isAdmin) && (!a.window || isWindowAllowed(effectiveRole, a.window, cashierWindows)))
+ .map((a) => ({ id: a.id, label: a.label, hint: a.hint, href: a.href }));
+ return [...nav, ...actions];
+ }, [isAdmin, effectiveRole, cashierWindows]);
 
   const results = useMemo(() => {
     const base = query.trim()
@@ -185,8 +191,8 @@ export default function GlobalShortcuts({ isAdmin, role }: { isAdmin: boolean; r
                     if (item?.href) go(item.href, item.id);
                   }
                 }}
-                placeholder="Ir a una ventana…"
-                aria-label="Buscar ventana"
+                placeholder="Ir a una ventana o ejecutar una acción…"
+                aria-label="Buscar ventana o acción"
                 className="w-full bg-transparent text-body text-fg outline-none placeholder:text-fg-subtle"
               />
               <kbd className="hidden rounded border border-line px-1.5 py-0.5 text-caption text-fg-subtle sm:block">Esc</kbd>

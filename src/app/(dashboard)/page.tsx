@@ -34,6 +34,8 @@ import {
  SelectContent,
  SelectItem,
 } from '@/components/ui/select';
+import { formatCurrency } from '@/lib/utils';
+import OnboardingCard from '@/components/OnboardingCard';
 
 interface LowStockProduct {
  id: number;
@@ -88,13 +90,6 @@ function downloadTextFile(filename: string, content: string) {
  a.click();
  document.body.removeChild(a);
  URL.revokeObjectURL(url);
-}
-
-function greeting(): string {
- const h = new Date().getHours();
- if (h < 12) return 'Buenos días';
- if (h < 19) return 'Buenas tardes';
- return 'Buenas noches';
 }
 
 export default function DashboardPage() {
@@ -247,25 +242,18 @@ export default function DashboardPage() {
  </button>
  </div>
  )}
- {/* ── Hero: saludo + venta de hoy ── */}
+ {/* ── Hero: Hoy + tema ── */}
  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
  <div>
- <h1 className="text-h1 font-semibold tracking-tight text-fg">
- {greeting()}{session?.user?.name ? `, ${session.user.name}` : ''}
- </h1>
- <p className="mt-1 text-body text-fg-muted capitalize">{today}</p>
+ <h2 className="text-h1 font-semibold tracking-tight text-fg">Hoy</h2>
+ <p className="mt-1 text-body text-fg-muted">{today}</p>
  </div>
  <div className="flex items-center gap-3">
  <UserThemeToggle />
- <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5 shadow-[0_1px_3px_rgba(22,24,26,0.06)]">
- <TrendingUp className="h-4 w-4 text-brand-strong" />
- <span className="text-sm text-fg-muted">Venta de hoy</span>
- <span className="text-lg font-bold text-brand-strong">
- {loading ? '…' : `$${(stats?.todayRevenue || 0).toFixed(2)}`}
- </span>
  </div>
  </div>
- </div>
+
+ <OnboardingCard hasProducts={(stats?.totalProducts ?? 0) > 0} />
 
  {/* ── Métricas: ingreso protagonista + secundarias ── */}
  <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -280,17 +268,17 @@ export default function DashboardPage() {
  ))
  ) : (
  <>
- <Card className="border border-brand-strong/30 bg-gradient-to-br from-brand-strong to-ok-600 text-white shadow-[0_8px_24px_-8px_rgba(5,150,105,0.4)] lg:col-span-2">
+ <Card className="border border-line bg-surface shadow-card lg:col-span-2">
  <CardContent className="flex h-full flex-col justify-between gap-6 pt-6">
  <div className="flex items-center justify-between">
- <span className="text-sm font-medium text-white/85">Ingresos de hoy</span>
- <DollarSign className="h-5 w-5 text-white/80" />
+ <span className="text-sm font-medium text-fg-muted">Ingresos de hoy</span>
+ <DollarSign className="h-5 w-5 text-brand-strong" aria-hidden />
  </div>
- <div className="flex flex-wrap items-end justify-between gap-3">
- <span className="text-4xl font-bold tracking-tight">
- ${(stats?.todayRevenue || 0).toFixed(2)}
+ <div className="flex flex-wrap items-end justify-between gap-3 border-t border-dashed border-line pt-4">
+ <span className="font-mono text-figure font-semibold tracking-tight text-fg tabular-nums">
+ {formatCurrency(stats?.todayRevenue || 0)}
  </span>
- <span className="rounded-full bg-white/15 px-3 py-1 text-sm font-medium">
+ <span className="text-small text-fg-muted">
  {stats?.todaySales ?? 0} {stats?.todaySales === 1 ? 'venta' : 'ventas'}
  </span>
  </div>
@@ -305,7 +293,7 @@ export default function DashboardPage() {
  <Package className="h-4 w-4 text-brand-strong" />
  </div>
  </div>
- <div className="mt-3 text-3xl font-bold tracking-tight text-fg">
+ <div className="mt-3 text-3xl font-semibold tracking-tight text-fg">
  {stats?.totalProducts ?? 0}
  </div>
  <p className="mt-1 text-small text-fg-subtle">en catálogo</p>
@@ -320,7 +308,7 @@ export default function DashboardPage() {
  <Users className="h-4 w-4 text-info-b-600" />
  </div>
  </div>
- <div className="mt-3 text-3xl font-bold tracking-tight text-fg">
+ <div className="mt-3 text-3xl font-semibold tracking-tight text-fg">
  {stats?.totalUsers ?? 0}
  </div>
  <p className="mt-1 text-small text-fg-subtle">registrados</p>

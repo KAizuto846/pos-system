@@ -89,14 +89,14 @@ export default function LoginPage() {
 
       <main className="relative w-full max-w-[400px] animate-fade-in">
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-strong text-lg font-semibold text-white shadow-[0_6px_18px_-8px_rgba(5,150,105,0.45)] ring-1 ring-brand/20">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-strong text-lg font-semibold text-white shadow-card ring-1 ring-brand/20">
             P
           </div>
           <h1 className="text-title font-medium tracking-tight text-fg">Iniciar Sesión</h1>
           <p className="mt-1.5 text-small text-fg-muted">Ingresa tus credenciales para continuar</p>
         </div>
 
-        <div className="rounded-2xl border border-line bg-surface p-6 shadow-[0_24px_60px_-28px_rgba(22,24,26,0.25)] transition-colors hover:border-line-strong">
+        <div className="rounded-2xl border border-line bg-surface p-6 shadow-float transition-colors hover:border-line-strong">
           <form id="login-form" onSubmit={handleSubmit} className="space-y-4">
             {error && (
               <div

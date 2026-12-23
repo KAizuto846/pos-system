@@ -403,7 +403,7 @@ export default function CalendarPage() {
  <CardTitle className="text-lg text-fg">{MONTHS[month]} {year}</CardTitle>
  </CardHeader>
  <CardContent>
- <div className="mb-1 grid grid-cols-7 gap-1 text-center text-caption font-semibold uppercase tracking-wider text-fg-subtle">
+ <div className="mb-1 grid grid-cols-7 gap-1 text-center text-caption font-semibold text-fg-subtle">
  {WEEKDAYS.map((d) => <div key={d}>{d}</div>)}
  </div>
  <div className="grid grid-cols-7 gap-1">

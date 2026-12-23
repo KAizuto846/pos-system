@@ -6,7 +6,8 @@ import {
   DollarSign, TrendingUp, TrendingDown, Wallet, Calendar,
   Plus, ArrowUpFromLine, ArrowDownToLine, History, RefreshCw,
   Loader2, Search, Package, Filter, Clock, Landmark,
-  ArrowRightLeft, Download, Upload, RotateCcw, ListChecks
+  ArrowRightLeft, Download, Upload, RotateCcw, ListChecks,
+ ShoppingCart, HandCoins, Banknote, CreditCard, ClipboardList, Undo2, HelpCircle, type LucideIcon,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
@@ -112,19 +113,24 @@ const CATEGORY_LABELS: Record<string, string> = {
  other: 'Otro',
 };
 
-const CATEGORY_ICONS: Record<string, string> = {
- sales: '🛒',
- manual_deposit: '💰',
- profit_withdrawal: '💵',
- profit_cost_withdrawal: '💳',
- operating_expense: '📋',
- purchase: '📦',
- extra_purchase: '➕',
- transfer: '🔄',
- refund: '↩️',
- cash_opening: '🏦',
- other: '❓',
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+ sales: ShoppingCart,
+ manual_deposit: HandCoins,
+ profit_withdrawal: Banknote,
+ profit_cost_withdrawal: CreditCard,
+ operating_expense: ClipboardList,
+ purchase: Package,
+ extra_purchase: Plus,
+ transfer: ArrowRightLeft,
+ refund: Undo2,
+ cash_opening: Landmark,
+ other: HelpCircle,
 };
+
+function CategoryIcon({ cat }: { cat: string }) {
+ const Icon = CATEGORY_ICONS[cat] || HelpCircle;
+ return <Icon className="h-4 w-4 text-fg-muted" aria-hidden />;
+}
 
 // Gráfica de tendencia diaria: SVG inline sin librerías. Línea de ventas
 // con área suave y ejes mínimos — para ver el ritmo, no para auditoría.
@@ -531,8 +537,8 @@ export default function FinancePage() {
       }
 
       toast.success(
-        cashType === 'INCOME' ? '💰 Ingreso registrado' :
-        cashType === 'EXPENSE' ? '💸 Egreso registrado' : '🔄 Transferencia registrada'
+        cashType === 'INCOME' ? ' Ingreso registrado' :
+        cashType === 'EXPENSE' ? ' Egreso registrado' : ' Transferencia registrada'
       );
       setCashDialogOpen(false);
       setCashAmount('');
@@ -662,18 +668,18 @@ export default function FinancePage() {
 
   const CATEGORY_OPTIONS = {
     INCOME: [
-      { value: 'manual_deposit', label: '💰 Depósito manual' },
-      { value: 'other', label: '❓ Otro ingreso' },
+      { value: 'manual_deposit', label: ' Depósito manual' },
+      { value: 'other', label: ' Otro ingreso' },
     ],
     EXPENSE: [
-      { value: 'profit_withdrawal', label: '💵 Retiro de ganancias' },
-      { value: 'profit_cost_withdrawal', label: '💳 Retiro (ganancias + costos)' },
-      { value: 'operating_expense', label: '📋 Gasto operativo' },
-      { value: 'purchase', label: '📦 Compra mercancía' },
-      { value: 'other', label: '❓ Otro' },
+      { value: 'profit_withdrawal', label: ' Retiro de ganancias' },
+      { value: 'profit_cost_withdrawal', label: ' Retiro (ganancias + costos)' },
+      { value: 'operating_expense', label: ' Gasto operativo' },
+      { value: 'purchase', label: ' Compra mercancía' },
+      { value: 'other', label: ' Otro' },
     ],
     TRANSFER: [
-      { value: 'transfer', label: '🔄 Transferencia' },
+      { value: 'transfer', label: ' Transferencia' },
     ],
   };
 
@@ -681,24 +687,24 @@ export default function FinancePage() {
   <div className="space-y-6">
   {/* ── Hero: ¿cómo va el día? ── */}
   {compare && (
-  <div className="rounded-2xl border border-brand-strong/25 bg-gradient-to-br from-brand-strong to-ok-600 p-5 text-white shadow-[0_8px_24px_-8px_rgba(5,150,105,0.4)]">
+  <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
   <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
   <div>
-  <p className="text-sm font-medium text-white/80">Hoy · ganancia bruta</p>
-  <p className="text-4xl font-bold tracking-tight">
+  <p className="text-sm font-medium text-fg-muted">Hoy · ganancia bruta</p>
+  <p className="font-mono text-figure font-semibold tracking-tight text-fg tabular-nums">
   {formatCurrency(compare.profit.today)}
   
   </p>
   </div>
   <div className="grid grid-cols-2 gap-4 sm:gap-6">
-  <div className="rounded-xl bg-white/10 px-4 py-3">
-  <p className="text-xs font-medium text-white/75">Venta de hoy</p>
-  <p className="text-xl font-bold">{formatCurrency(compare.revenue.today)}</p>
-  <p className="mt-0.5 text-small text-white/70">
+  <div className="rounded-xl border border-line bg-surface-3/60 px-4 py-3">
+  <p className="text-xs font-medium text-fg-muted">Venta de hoy</p>
+  <p className="text-xl font-semibold">{formatCurrency(compare.revenue.today)}</p>
+  <p className="mt-0.5 text-small text-fg-subtle">
   {compare.revenue.yesterday > 0 ? (
   <>
   ayer {formatCurrency(compare.revenue.yesterday)}{' '}
-  <span className={compare.revenue.today >= compare.revenue.yesterday ? 'text-ok-200 font-semibold' : 'text-danger-200 font-semibold'}>
+  <span className={compare.revenue.today >= compare.revenue.yesterday ? 'text-ok-600 dark:text-ok-300 font-semibold' : 'text-danger-600 dark:text-danger-300 font-semibold'}>
   {compare.revenue.today >= compare.revenue.yesterday ? '▲' : '▼'}{' '}
   {Math.abs(Math.round((compare.revenue.today / Math.max(1, compare.revenue.yesterday) - 1) * 100))}%
   </span>
@@ -706,14 +712,14 @@ export default function FinancePage() {
   ) : 'sin ventas ayer'}
   </p>
   </div>
-  <div className="rounded-xl bg-white/10 px-4 py-3">
-  <p className="text-xs font-medium text-white/75">Ganancia de hoy</p>
-  <p className="text-xl font-bold">{formatCurrency(compare.profit.today)}</p>
-  <p className="mt-0.5 text-small text-white/70">
+  <div className="rounded-xl border border-line bg-surface-3/60 px-4 py-3">
+  <p className="text-xs font-medium text-fg-muted">Ganancia de hoy</p>
+  <p className="text-xl font-semibold">{formatCurrency(compare.profit.today)}</p>
+  <p className="mt-0.5 text-small text-fg-subtle">
   {compare.profit.yesterday > 0 ? (
   <>
   ayer {formatCurrency(compare.profit.yesterday)}{' '}
-  <span className={compare.profit.today >= compare.profit.yesterday ? 'text-ok-200 font-semibold' : 'text-danger-200 font-semibold'}>
+  <span className={compare.profit.today >= compare.profit.yesterday ? 'text-ok-600 dark:text-ok-300 font-semibold' : 'text-danger-600 dark:text-danger-300 font-semibold'}>
   {compare.profit.today >= compare.profit.yesterday ? '▲' : '▼'}{' '}
   {Math.abs(Math.round((compare.profit.today / Math.max(1, compare.profit.yesterday) - 1) * 100))}%
   </span>
@@ -729,7 +735,7 @@ export default function FinancePage() {
   {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-h1 font-semibold tracking-tight text-fg">💰 Finanzas</h2>
+          <h2 className="text-h1 font-semibold tracking-tight text-fg"> Finanzas</h2>
           <p className="text-sm text-fg-muted mt-1">Control de caja, ventas, ganancias y desglose de productos</p>
         </div>
         <div className="flex-col flex gap-2">
@@ -985,7 +991,7 @@ export default function FinancePage() {
                   <Separator className="bg-ink-100" />
                   <div className="flex justify-between items-center">
                     <span className="text-fg-muted">Disponible</span>
-                    <span className={`font-bold ${pm.available >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
+                    <span className={`font-semibold ${pm.available >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
                       {formatCurrency(pm.available)}
                     </span>
                   </div>
@@ -1004,7 +1010,7 @@ export default function FinancePage() {
  <Card className="border-line bg-surface">
  <CardHeader className="flex flex-row items-center justify-between pb-2">
  <CardTitle className="text-sm font-semibold text-fg flex items-center gap-2">
- 🧾 Gastos fijos del mes
+  Gastos fijos del mes
  <Badge variant="outline" className="text-caption border-line-strong text-fg-muted">
  {formatCurrency(summary.fixed?.monthlyTotal || 0)}
  </Badge>
@@ -1035,9 +1041,9 @@ export default function FinancePage() {
  {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
         <TabsList className="bg-ink-100 border border-line">
-          <TabsTrigger value="resumen" className="data-[state=active]:bg-surface data-[state=active]:shadow-sm">📊 Resumen</TabsTrigger>
-          <TabsTrigger value="historial" className="data-[state=active]:bg-surface data-[state=active]:shadow-sm">📜 Historial</TabsTrigger>
-          <TabsTrigger value="productos" className="data-[state=active]:bg-surface data-[state=active]:shadow-sm">📦 Desgloce Productos</TabsTrigger>
+          <TabsTrigger value="resumen" className="data-[state=active]:bg-surface data-[state=active]:shadow-sm"> Resumen</TabsTrigger>
+          <TabsTrigger value="historial" className="data-[state=active]:bg-surface data-[state=active]:shadow-sm"> Historial</TabsTrigger>
+          <TabsTrigger value="productos" className="data-[state=active]:bg-surface data-[state=active]:shadow-sm"> Desgloce Productos</TabsTrigger>
         </TabsList>
 
         <TabsContent value="resumen" className="space-y-4">
@@ -1060,22 +1066,22 @@ export default function FinancePage() {
                   <CardTitle className="text-sm font-semibold text-fg">Flujo de Caja</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <p className="text-xs font-medium text-fg-subtle uppercase tracking-wide">Ingresos</p>
+                  <p className="text-xs font-medium text-fg-subtle">Ingresos</p>
                   {Object.entries(summary.cash.incomeByCategory).map(([cat, amt]) => (
                     <div key={cat} className="flex justify-between items-center">
                       <span className="flex items-center gap-2 text-sm">
-                        <span>{CATEGORY_ICONS[cat] || '💰'}</span>
+                        <CategoryIcon cat={cat} />
                         <span className="text-fg-muted">{CATEGORY_LABELS[cat] || cat}</span>
                       </span>
                       <span className="font-semibold text-brand">+{formatCurrency(amt)}</span>
                     </div>
                   ))}
                   <Separator className="bg-ink-100" />
-                  <p className="text-xs font-medium text-fg-subtle uppercase tracking-wide">Egresos</p>
+                  <p className="text-xs font-medium text-fg-subtle">Egresos</p>
                   {Object.entries(summary.cash.expenseByCategory).map(([cat, amt]) => (
                     <div key={cat} className="flex justify-between items-center">
                       <span className="flex items-center gap-2 text-sm">
-                        <span>{CATEGORY_ICONS[cat] || '💸'}</span>
+                        <CategoryIcon cat={cat} />
                         <span className="text-fg-muted">{CATEGORY_LABELS[cat] || cat}</span>
                       </span>
                       <span className="font-semibold text-danger-600">-{formatCurrency(amt)}</span>
@@ -1086,7 +1092,7 @@ export default function FinancePage() {
                     <span className="flex items-center gap-2 text-sm text-warn-700">
                       <Wallet className="h-4 w-4" /> Balance
                     </span>
-                    <span className={`font-bold text-lg ${summary.cash.balance >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
+                    <span className={`font-semibold text-lg ${summary.cash.balance >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
                       {formatCurrency(summary.cash.balance)}
                     </span>
                   </div>
@@ -1117,11 +1123,11 @@ export default function FinancePage() {
                   {summary.sales.withdrawn?.total > 0 && (
                     <>
                       <Separator className="bg-ink-100" />
-                      <p className="text-xs font-medium text-warn-700 uppercase tracking-wide">Retirado de caja</p>
+                      <p className="text-xs font-medium text-warn-700">Retirado de caja</p>
                       {summary.sales.withdrawn.profitOnly > 0 && (
                         <div className="flex justify-between items-center">
                           <span className="flex items-center gap-1 text-sm text-fg-muted">
-                            💵 Solo ganancias
+                             Solo ganancias
                           </span>
                           <span className="font-semibold text-warn-700">-{formatCurrency(summary.sales.withdrawn.profitOnly)}</span>
                         </div>
@@ -1129,7 +1135,7 @@ export default function FinancePage() {
                       {summary.sales.withdrawn.profitFromCombined > 0 && (
                         <div className="flex justify-between items-center">
                           <span className="flex items-center gap-1 text-sm text-fg-muted">
-                            💳 De ganancias (retiro mixto)
+                             De ganancias (retiro mixto)
                           </span>
                           <span className="font-semibold text-warn-700">-{formatCurrency(summary.sales.withdrawn.profitFromCombined)}</span>
                         </div>
@@ -1137,7 +1143,7 @@ export default function FinancePage() {
                       {summary.sales.withdrawn.costFromCombined > 0 && (
                         <div className="flex justify-between items-center">
                           <span className="flex items-center gap-1 text-sm text-fg-muted">
-                            📦 De costos (retiro mixto)
+                             De costos (retiro mixto)
                           </span>
                           <span className="font-semibold text-warn-700">-{formatCurrency(summary.sales.withdrawn.costFromCombined)}</span>
                         </div>
@@ -1148,7 +1154,7 @@ export default function FinancePage() {
                   <Separator className="bg-ink-100" />
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-fg font-medium">Ganancia neta (disponible)</span>
-                    <span className="font-bold text-lg text-brand">{formatCurrency(summary.sales.profit)}</span>
+                    <span className="font-semibold text-lg text-brand">{formatCurrency(summary.sales.profit)}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-fg-muted">Margen sobre efectivo</span>
@@ -1156,11 +1162,11 @@ export default function FinancePage() {
                   </div>
                   <Separator className="bg-ink-100" />
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-fg-muted">💰 Ganancias disponibles para retiro</span>
+                    <span className="text-sm text-fg-muted"> Ganancias disponibles para retiro</span>
                     <span className="font-semibold text-brand">{formatCurrency(summary.sales.availableProfit)}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-fg-muted">💳 Ganancias + Costos disponibles</span>
+                    <span className="text-sm text-fg-muted"> Ganancias + Costos disponibles</span>
                     <span className="font-semibold text-warn-700">{formatCurrency(summary.sales.combinedAvailable)}</span>
                   </div>
                   <p className="text-xs text-fg-subtle mt-2">
@@ -1210,7 +1216,7 @@ export default function FinancePage() {
                         </div>
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-fg truncate flex items-center gap-1">
-                            {CATEGORY_ICONS[entry.category] || ''}
+                            <CategoryIcon cat={entry.category} />
                             {entry.description || CATEGORY_LABELS[entry.category] || (entry.type === 'INCOME' ? 'Ingreso' : 'Egreso')}
                           </p>
                           <div className="flex items-center gap-2 text-xs text-fg-subtle">
@@ -1224,7 +1230,7 @@ export default function FinancePage() {
                           </div>
                         </div>
                       </div>
-                      <span className={`shrink-0 text-sm font-bold ${
+                      <span className={`shrink-0 text-sm font-semibold ${
                         entry.type === 'INCOME' ? 'text-brand' : 'text-danger-600'
                       }`}>
                         {entry.type === 'INCOME' ? '+' : '-'}{formatCurrency(entry.amount)}
@@ -1486,8 +1492,8 @@ export default function FinancePage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-fg">
-              {cashType === 'INCOME' ? '💰 Registrar Ingreso' :
-               cashType === 'EXPENSE' ? '💸 Registrar Egreso' : '🔄 Registrar Transferencia'}
+              {cashType === 'INCOME' ? ' Registrar Ingreso' :
+               cashType === 'EXPENSE' ? ' Registrar Egreso' : ' Registrar Transferencia'}
             </DialogTitle>
             <DialogDescription>
               {cashType === 'EXPENSE'
@@ -1527,13 +1533,13 @@ export default function FinancePage() {
                   </Select>
                   {cashType === 'EXPENSE' && cashCategory === 'profit_withdrawal' && (
                     <p className="text-xs text-brand">
-                      💡 Retirarás SOLO de las ganancias acumuladas (precio - costo).
+                       Retirarás SOLO de las ganancias acumuladas (precio - costo).
                       Disponible: {summary ? formatCurrency(summary.sales.availableProfit) : '—'}
                     </p>
                   )}
                   {cashType === 'EXPENSE' && cashCategory === 'profit_cost_withdrawal' && (
                     <p className="text-xs text-warn-700">
-                      💡 Retirarás de ganancias + costos (el total de ventas).
+                       Retirarás de ganancias + costos (el total de ventas).
                       Disponible: {summary ? formatCurrency(summary.sales.combinedAvailable) : '—'}
                     </p>
                   )}
@@ -1546,7 +1552,7 @@ export default function FinancePage() {
                 <Input id="cash-amount" type="number" step="0.01" min="0.01"
                   value={cashAmount} onChange={e => setCashAmount(e.target.value)}
                   placeholder="0.00" required
-                  className="border-line bg-canvas text-fg text-lg font-bold" />
+                  className="border-line bg-canvas text-fg text-lg font-semibold" />
               </div>
 
               {/* Description */}
@@ -1620,8 +1626,8 @@ export default function FinancePage() {
                     Registrando...
                   </span>
                 ) : (
-                  cashType === 'INCOME' ? '✅ Registrar ingreso' :
-                  cashType === 'EXPENSE' ? '✅ Registrar egreso' : '✅ Registrar'
+                  cashType === 'INCOME' ? ' Registrar ingreso' :
+                  cashType === 'EXPENSE' ? ' Registrar egreso' : ' Registrar'
                 )}
               </Button>
             </DialogFooter>
