@@ -1,4 +1,5 @@
 'use client';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
@@ -231,6 +232,7 @@ function localDateStr(d = new Date()) { return `${d.getFullYear()}-${String(d.ge
 
 // ─── Component ───
 export default function OrdersPage() {
+ const confirm = useConfirm();
   const { data: session } = useSession();
   const isAdmin = session?.user?.role === 'ADMIN';
   // Datos simbólicos (ganancia/pérdida estimada) solo visibles para admin;
@@ -239,6 +241,13 @@ export default function OrdersPage() {
 
   // ── Data ──
   const [orders, setOrders] = useState<Order[]>([]);
+   // G3.5: vistas de la lista de pedidos (antes todo mezclado en una sola tabla).
+   type OrderTab = 'incoming' | 'hold' | 'history';
+   const [orderTab, setOrderTab] = useState<OrderTab>('incoming');
+   const orderIncoming = orders.filter((o) => ['pending', 'ready', 'partial'].includes(o.status));
+   const orderHold = orders.filter((o) => o.status === 'on_hold');
+   const orderHistory = orders.filter((o) => ['received', 'cancelled'].includes(o.status));
+   const visibleOrders = orderTab === 'incoming' ? orderIncoming : orderTab === 'hold' ? orderHold : orderHistory;
   const [orderPage, setOrderPage] = useState(1);
   const [orderPagination, setOrderPagination] = useState<Pagination>({
     page: 1, limit: 25, total: 0, totalPages: 0, hasMore: false,
@@ -306,6 +315,7 @@ export default function OrdersPage() {
   const [manualColumns, setManualColumns] = useState<Record<string, Record<string, string>>>({});
   const [pendingItems, setPendingItems] = useState<SoldProduct[] | null>(null);
   const [loadingPending, setLoadingPending] = useState(false);
+   const [pendingError, setPendingError] = useState<string | null>(null);
  const [ordersError, setOrdersError] = useState('');
   const [exportCols, setExportCols] = useState<Set<string>>(new Set(DEFAULT_EXPORT_COLUMNS));
 
@@ -476,7 +486,7 @@ export default function OrdersPage() {
           }
           setPendingItems(pendProducts);
         }
-      } catch {}
+      } catch (e) { console.warn('calculateSales: no se pudieron leer los pendientes', e); }
 
       setSoldProducts(merged);
       setSalesInfo({
@@ -490,9 +500,10 @@ export default function OrdersPage() {
 
   // ── Load pending items ──
   const loadPendingItems = async () => {
-    if (!formSupplierId) return;
-    setLoadingPending(true);
-    try {
+   if (!formSupplierId) return;
+   setLoadingPending(true);
+   setPendingError(null);
+   try {
       const res = await fetch(`/api/orders/pending-items?supplierId=${formSupplierId}`);
       const data = await res.json();
       if (res.ok && data.products?.length > 0) {
@@ -510,9 +521,12 @@ export default function OrdersPage() {
           setQuantities(qty);
         }
       }
-    } catch {}
-    finally { setLoadingPending(false); }
-  };
+      } catch (e) {
+      setPendingError('No se pudieron cargar los pendientes de recibir. Revisa la conexión e inténtalo otra vez.');
+      console.warn('loadPendingItems', e);
+      }
+      finally { setLoadingPending(false); }
+      };
 
   // ── Manual product search ──
   useEffect(() => {
@@ -1010,7 +1024,7 @@ export default function OrdersPage() {
 
   // Marca un pedido "en espera" como listo
   const setOrderReady = async (order: Order) => {
-    if (!window.confirm(`¿Marcar el pedido #${order.id} como listo?`)) return;
+    if (!(await confirm({ title: `¿Marcar el pedido #${order.id} como listo?`, body: 'Se avisará al proveedor y el pedido saldrá de «en espera».', confirmLabel: 'Marcar como listo' }))) return;
     try {
       const res = await fetch(`/api/orders/${order.id}`, {
         method: 'PUT',
@@ -1451,7 +1465,7 @@ export default function OrdersPage() {
       {/* ── Header ── */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-fg">Pedidos a Proveedores</h2>
+          <h2 className="text-h1 font-semibold tracking-tight text-fg">Pedidos a Proveedores</h2>
           <p className="text-sm text-fg-muted mt-1">
             Genera pedidos basados en ventas reales + recepción parcial + exportación
           </p>
@@ -1481,14 +1495,14 @@ export default function OrdersPage() {
                     </Button>
                     {showProfitInfo && orderedCount > 0 && (
                       <div className="rounded-lg border border-danger-600/50 bg-danger-900/30 px-4 py-2 text-right">
-                        <p className="text-[10px] uppercase tracking-wide text-fg-muted">
+                        <p className="text-caption uppercase tracking-wide text-fg-muted">
                           Pérdida estimada si no se venden las piezas extra
                         </p>
                         <p className="text-xl font-bold text-danger-400">{formatCurrency(estimatedLoss)}</p>
                         {lossBreakdown.length > 0 && (
                           <div className="mt-1 space-y-0.5 border-t border-danger-800/60 pt-1">
                             {lossBreakdown.map((p) => (
-                              <div key={p.productId} className="flex items-center justify-between gap-3 text-[11px] text-fg-muted">
+                              <div key={p.productId} className="flex items-center justify-between gap-3 text-caption text-fg-muted">
                                 <span className="max-w-[220px] truncate">{p.name} x{p.qty}</span>
                                 <span className="font-mono text-fg-muted">
                                   {formatCurrency(p.unitCost)} c/u = {formatCurrency(p.total)}
@@ -1497,11 +1511,11 @@ export default function OrdersPage() {
                             ))}
                           </div>
                         )}
-                        <p className="mt-1 text-[10px] text-fg-subtle">
+                        <p className="mt-1 text-caption text-fg-subtle">
                           Total invertido en piezas que no han salido por venta (precio proveedor). Información simbólica.
                         </p>
                         <div className="mt-2 space-y-1 border-t border-danger-800/60 pt-2">
-                          <div className="flex items-center justify-between gap-3 text-[11px] text-fg-muted">
+                          <div className="flex items-center justify-between gap-3 text-caption text-fg-muted">
                             <span>Ganancia Neta (proyectada)</span>
                             <span className="font-mono text-brand">{formatCurrency(projectedProfit)}</span>
                           </div>
@@ -1563,9 +1577,17 @@ export default function OrdersPage() {
                   </Button>
                   {formSupplierId && (
                     <Button type="button" variant="outline" size="sm" onClick={loadPendingItems} disabled={loadingPending}>
-                      <History className="mr-2 h-4 w-4" />{loadingPending ? 'Cargando...' : 'Pendientes de recibir'}
+                    <History className="mr-2 h-4 w-4" />{loadingPending ? 'Cargando...' : 'Pendientes de recibir'}
                     </Button>
-                  )}
+                    )}
+                    {pendingError && (
+                    <div role="alert" className="flex basis-full items-center gap-2 rounded-lg border border-danger-200 bg-danger-50 px-3 py-2 text-small text-danger-700 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-300">
+                    <span>{pendingError}</span>
+                    <Button type="button" variant="outline" size="sm" className="h-7 text-small" onClick={() => { void loadPendingItems(); }}>
+                    Reintentar
+                    </Button>
+                    </div>
+                    )}
                   <Button type="button" variant="outline" size="sm" onClick={() => { setShowManualAdd(true); setManualSearch(''); setManualResults([]); }}>
                     <PlusCircle className="mr-2 h-4 w-4" />Agregar producto
                   </Button>
@@ -1589,7 +1611,7 @@ export default function OrdersPage() {
  <span className="font-medium text-fg">{c.name}</span>
  <span className="text-fg-subtle">{c.phone}</span>
  {c.items.map((it) => (
- <button key={it.wishlistId} type="button" className="rounded border border-line bg-surface px-2 py-0.5 text-[11px] hover:border-brand-strong" onClick={() => addDemandToOrder(it.productId, it.quantity, c.name)}>
+ <button key={it.wishlistId} type="button" className="rounded border border-line bg-surface px-2 py-0.5 text-caption hover:border-brand-strong" onClick={() => addDemandToOrder(it.productId, it.quantity, c.name)}>
  {it.name} ×{it.quantity} · sumar
  </button>
  ))}
@@ -1682,16 +1704,16 @@ export default function OrdersPage() {
                                 <TableCell className="text-sm text-fg">
                                   {boxName(product)}
                                   {product.soldByBox && product.unitsPerBox && (
-                                    <Badge variant="outline" className="ml-2 text-brand border-brand-strong text-[10px]">x{product.unitsPerBox} por caja</Badge>
+                                    <Badge variant="outline" className="ml-2 text-brand border-brand-strong text-caption">x{product.unitsPerBox} por caja</Badge>
                                   )}
                                   {product.ghost && (
-                                    <Badge variant="outline" className="ml-2 text-info-400 border-info-700 text-[10px]">sin inventario</Badge>
+                                    <Badge variant="outline" className="ml-2 text-info-400 border-info-700 text-caption">sin inventario</Badge>
                                   )}
                                   {product.source === 'pendiente' && (
-                                    <Badge variant="outline" className="ml-2 text-warn-400 border-warn-600 text-[10px]">pendiente</Badge>
+                                    <Badge variant="outline" className="ml-2 text-warn-400 border-warn-600 text-caption">pendiente</Badge>
                                   )}
                                   {product.soldByBox && product.unitsPerBox && (
-                                    <div className="text-[11px] text-fg-subtle mt-0.5">
+                                    <div className="text-caption text-fg-subtle mt-0.5">
                                       {(() => {
                                         const qty = quantities[String(product.productId)] || 0;
                                         const base = (product.totalSoldUnits ?? 0) + (product.boxRemainder ?? 0);
@@ -1712,7 +1734,7 @@ export default function OrdersPage() {
                                       onChange={e => { const v = parseInt(e.target.value) || 0; setQuantities(prev => ({ ...prev, [String(product.productId)]: Math.max(0, v) })); }}
                                       className="w-20 h-8 text-center text-sm" />
                                     {product.soldByBox && product.unitsPerBox && (
-                                      <span className="text-[10px] text-fg-subtle whitespace-nowrap">
+                                      <span className="text-caption text-fg-subtle whitespace-nowrap">
                                         caja{quantities[String(product.productId)] !== 1 ? 's' : ''}
                                       </span>
                                     )}
@@ -1811,7 +1833,7 @@ export default function OrdersPage() {
                               <span className="block text-sm text-fg">
                                 {boxName(p)}
                                 {p.soldByBox && p.unitsPerBox && (
-                                  <span className="ml-2 text-[10px] text-brand">x{p.unitsPerBox} por caja</span>
+                                  <span className="ml-2 text-caption text-brand">x{p.unitsPerBox} por caja</span>
                                 )}
                               </span>
                               <span className="block text-xs text-fg-subtle font-mono">{p.barcode || '—'} · Stock: {p.stock} · ${p.price.toFixed(2)}</span>
@@ -1829,14 +1851,14 @@ export default function OrdersPage() {
                       <span className="text-sm font-medium text-info-300 flex items-center gap-2">
                         <PlusCircle className="h-4 w-4" /> Producto sin inventario
                       </span>
-                      <p className="text-[11px] text-info-300/70 mt-0.5">
+                      <p className="text-caption text-info-300/70 mt-0.5">
                         Rellénalo como si lo tuvieras: se guarda en el pedido y al confirmar su recepción se crea solo en el inventario.
                         Busca por nombre o código antes de darlo de alta para no duplicar productos.
                       </p>
                     </div>
                     {ghostMatches.length > 0 && (
                       <div className="rounded-md border border-info-800/60 bg-surface divide-y divide-line/60 max-h-40 overflow-y-auto">
-                        <p className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-wide text-fg-subtle">Productos existentes (nombre o código):</p>
+                        <p className="px-2 pt-1.5 pb-1 text-caption uppercase tracking-wide text-fg-subtle">Productos existentes (nombre o código):</p>
                         {ghostMatches.map(p => (
                           <button
                             key={p.id}
@@ -1850,7 +1872,7 @@ export default function OrdersPage() {
                         ))}
                       </div>
                     )}
-                    {ghostSearching && <p className="text-[11px] text-fg-subtle">Buscando productos...</p>}
+                    {ghostSearching && <p className="text-caption text-fg-subtle">Buscando productos...</p>}
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-12">
                       <div className="sm:col-span-5">
                         <Input placeholder="Nombre *" value={ghostName} onChange={e => setGhostName(e.target.value)} onKeyDown={handleGhostKeyDown} />
@@ -1933,11 +1955,32 @@ export default function OrdersPage() {
 
       {/* ── Orders List ── */}
       <Card className="border-line bg-surface-2">
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>ID</TableHead>
+       <CardContent className="p-0">
+       <div className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2" role="tablist" aria-label="Vistas de pedidos">
+       {([
+       ['incoming', 'Por recibir', orderIncoming.length],
+       ['hold', 'En espera', orderHold.length],
+       ['history', 'Historial', orderHistory.length],
+       ] as Array<[OrderTab, string, number]>).map(([key, label, n]) => (
+       <button
+       key={key}
+       type="button"
+       role="tab"
+       aria-selected={orderTab === key}
+       onClick={() => setOrderTab(key)}
+       className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-small font-medium transition-colors ${
+       orderTab === key ? 'bg-primary/15 text-primary' : 'text-fg-muted hover:bg-line hover:text-fg'
+       }`}
+       >
+       {label}
+       <span className="rounded-full bg-line px-1.5 text-caption text-fg-muted">{n}</span>
+       </button>
+       ))}
+       </div>
+       <Table>
+       <TableHeader>
+       <TableRow>
+       <TableHead>ID</TableHead>
                 <TableHead>Proveedor</TableHead>
                 <TableHead>Cajero</TableHead>
                 <TableHead>Estado</TableHead>
@@ -1952,7 +1995,7 @@ export default function OrdersPage() {
             <TableBody>
               {loading ? Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>{Array.from({ length: 10 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-full bg-line" /></TableCell>)}</TableRow>
-              )) : orders.length === 0 ? (
+              )) : visibleOrders.length === 0 ? (
                 <TableRow><TableCell colSpan={10} className="py-8 text-center">
                 {ordersError ? (
                   <div className="space-y-2">
@@ -1961,10 +2004,10 @@ export default function OrdersPage() {
                     <button type="button" className="text-xs font-semibold text-brand underline" onClick={() => fetchOrders(1)}>Reintentar</button>
                   </div>
                 ) : (
-                  <span className="text-fg-muted">No hay pedidos creados</span>
+                  <span className="text-fg-muted">No hay pedidos en esta vista</span>
                 )}
               </TableCell></TableRow>
-              ) : orders.map(order => {
+              ) : visibleOrders.map(order => {
                 const totalQty = order.items.reduce((s, i) => s + i.quantity, 0);
                 const totalRecv = order.items.reduce((s, i) => s + i.receivedQuantity, 0);
                 const approxTotal = order.items.reduce((s, i) => s + i.quantity * (i.costPrice ?? i.product?.cost ?? 0), 0);
@@ -2104,12 +2147,12 @@ export default function OrdersPage() {
                             <div className="text-sm font-medium text-fg">
                               {itemName}
                               {isBox && unit > 0 && (
-                                <span className="ml-2 rounded border border-brand-strong/60 px-1.5 py-0.5 text-[10px] text-brand">x{unit} por caja</span>
+                                <span className="ml-2 rounded border border-brand-strong/60 px-1.5 py-0.5 text-caption text-brand">x{unit} por caja</span>
                               )}
                             </div>
                             <div className="font-mono text-xs text-fg-subtle">
                               {item.product?.barcode || item.productBarcode || '—'}
-                              {!item.product && <span className="ml-2 rounded bg-info-950/60 px-1.5 py-0.5 text-[10px] text-info-400 border border-info-700/50">se creará al recibir</span>}
+                              {!item.product && <span className="ml-2 rounded bg-info-950/60 px-1.5 py-0.5 text-caption text-info-400 border border-info-700/50">se creará al recibir</span>}
                               <span className="ml-2 text-fg-muted">Stock actual: {currentStock}</span>
                               {isBox && unit > 0 && <span className="ml-2 text-fg-subtle">= {receivedPieces} piezas</span>}
                             </div>
@@ -2124,11 +2167,11 @@ export default function OrdersPage() {
                             />
                             {(receiveBarcodes[item.id] ?? '') !== '' &&
                              (receiveBarcodes[item.id] ?? '') !== (item.product?.barcode || item.productBarcode || '') && (
-                              <div className="text-[10px] text-info-400 mt-0.5">se actualizará</div>
+                              <div className="text-caption text-info-400 mt-0.5">se actualizará</div>
                             )}
                           </TableCell>
                           <TableCell className="text-center text-fg-muted">
-                            {item.quantity}{isBox && unit > 0 && <div className="text-[10px] text-fg-subtle">{item.quantity * unit} pzas</div>}
+                            {item.quantity}{isBox && unit > 0 && <div className="text-caption text-fg-subtle">{item.quantity * unit} pzas</div>}
                           </TableCell>
                           <TableCell className="text-center">
                             <Input
@@ -2137,7 +2180,7 @@ export default function OrdersPage() {
                               onChange={e => setReceiveQuantities(prev => ({ ...prev, [item.id]: Math.min(item.quantity, Math.max(0, parseInt(e.target.value) || 0)) }))}
                               className="w-20 h-8 text-center mx-auto"
                             />
-                            {pending > 0 && <div className="text-[10px] text-warn-400 mt-0.5">{pending} cajas faltan</div>}
+                            {pending > 0 && <div className="text-caption text-warn-400 mt-0.5">{pending} cajas faltan</div>}
                           </TableCell>
                           <TableCell className="text-center">
                             <Input
@@ -2146,7 +2189,7 @@ export default function OrdersPage() {
                               onChange={e => setReceiveFinalStocks(prev => ({ ...prev, [item.id]: e.target.value }))}
                               className="w-24 h-8 text-center mx-auto text-xs"
                             />
-                            <div className="text-[10px] text-fg-subtle mt-0.5">piezas finales</div>
+                            <div className="text-caption text-fg-subtle mt-0.5">piezas finales</div>
                           </TableCell>
                           <TableCell className="text-center">
                             <Input
@@ -2187,13 +2230,13 @@ export default function OrdersPage() {
                     <span className="text-sm font-medium text-danger-300 flex items-center gap-2">
                       <AlertTriangle className="h-4 w-4" /> Piezas extras (no pedidas)
                     </span>
-                    <p className="text-[11px] text-danger-300/70 mt-0.5">
+                    <p className="text-caption text-danger-300/70 mt-0.5">
                       Estas piezas restan de la ganancia neta. Al confirmar se descuentan en finanzas.
                     </p>
                   </div>
                   {receiveExtras.length > 0 && (
                     <div className="text-right">
-                      <div className="text-[11px] text-fg-muted">Costo total: {formatCurrency(extraTotalCost)}</div>
+                      <div className="text-caption text-fg-muted">Costo total: {formatCurrency(extraTotalCost)}</div>
                     </div>
                   )}
                 </div>
@@ -2201,28 +2244,28 @@ export default function OrdersPage() {
                 {receiveExtras.map(extra => (
                   <div key={extra.key} className="grid grid-cols-2 gap-2 items-end sm:grid-cols-12 rounded-md border border-danger-200 bg-danger-50 p-2">
                     <div className="sm:col-span-3">
-                      <Label className="text-[10px] text-danger-300/80">Producto</Label>
+                      <Label className="text-caption text-danger-300/80">Producto</Label>
                       <div className="text-sm text-danger-100 font-medium truncate flex items-center gap-1.5">
                         <span className="truncate">{extra.name}</span>
                         {extra.productId === null && (
-                          <span className="shrink-0 rounded bg-info-950/60 px-1.5 py-0.5 text-[10px] text-info-400 border border-info-700/50">sin inventario</span>
+                          <span className="shrink-0 rounded bg-info-950/60 px-1.5 py-0.5 text-caption text-info-400 border border-info-700/50">sin inventario</span>
                         )}
                       </div>
                     </div>
                     <div className="sm:col-span-2">
-                      <Label className="text-[10px] text-danger-300/80">Cantidad</Label>
+                      <Label className="text-caption text-danger-300/80">Cantidad</Label>
                       <Input type="number" min="1" value={extra.quantity} onChange={e => updateExtra(extra.key, 'quantity', e.target.value)} className="h-8 text-xs" />
                     </div>
                     <div className="sm:col-span-2">
-                      <Label className="text-[10px] text-danger-300/80">Caduca (MM/AAAA)</Label>
+                      <Label className="text-caption text-danger-300/80">Caduca (MM/AAAA)</Label>
                       <Input type="text" value={extra.expiresAt} onChange={e => updateExtra(extra.key, 'expiresAt', e.target.value)} placeholder="opcional" className="h-8 text-xs" />
                     </div>
                     <div className="sm:col-span-2">
-                      <Label className="text-[10px] text-danger-300/80">P. Proveedor</Label>
+                      <Label className="text-caption text-danger-300/80">P. Proveedor</Label>
                       <Input type="number" step="0.01" min="0" value={extra.costPrice} onChange={e => updateExtra(extra.key, 'costPrice', e.target.value)} className="h-8 text-xs" />
                     </div>
                     <div className="sm:col-span-2">
-                      <Label className="text-[10px] text-danger-300/80">P. Venta</Label>
+                      <Label className="text-caption text-danger-300/80">P. Venta</Label>
                       <Input type="number" step="1" min="0" value={extra.price} onChange={e => updateExtra(extra.key, 'price', e.target.value)} className="h-8 text-xs" />
                     </div>
                     <div className="sm:col-span-1 flex justify-end">
@@ -2288,17 +2331,17 @@ export default function OrdersPage() {
               {/* Total de la nota + método de pago */}
               <div className="rounded-md border border-line bg-surface-2/40 p-3 space-y-3">
                 <span className="text-sm font-medium text-fg-muted">Total de la nota pagada</span>
-                <p className="text-[11px] text-fg-subtle">
+                <p className="text-caption text-fg-subtle">
                   Si indicas el total pagado de la nota, ese monto descuenta el costo de las piezas en finanzas;
                   los extras restan de la ganancia neta. Opcional.
                 </p>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
-                    <Label className="text-[10px] text-fg-subtle">Total nota (USD)</Label>
+                    <Label className="text-caption text-fg-subtle">Total nota (USD)</Label>
                     <Input type="number" step="0.01" min="0" value={receiveNoteTotal} onChange={e => setReceiveNoteTotal(e.target.value)} placeholder="0.00" className="h-8 text-xs text-right" />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] text-fg-subtle">Método de pago</Label>
+                    <Label className="text-caption text-fg-subtle">Método de pago</Label>
                     <Select value={receivePaymentMethodId} onValueChange={setReceivePaymentMethodId}>
                       <SelectTrigger className="h-8 text-xs">
                         <SelectValue placeholder="Seleccionar..." />
@@ -2446,10 +2489,10 @@ export default function OrdersPage() {
                           <TableCell className={`text-sm ${isExtra ? 'text-danger-300' : 'text-fg'}`}>
                             {orderItemName(item)}
                             {item.isBox && item.unitsPerBox && (
-                              <span className="ml-2 text-[10px] text-brand">x{item.unitsPerBox} por caja</span>
+                              <span className="ml-2 text-caption text-brand">x{item.unitsPerBox} por caja</span>
                             )}
-                            {isExtra && <span className="ml-2 text-[10px] font-bold text-danger-400 uppercase">Extra</span>}
-                            {!item.product && !isExtra && <span className="ml-2 text-[10px] font-bold text-info-400 uppercase">Sin inventario</span>}
+                            {isExtra && <span className="ml-2 text-caption font-bold text-danger-400 uppercase">Extra</span>}
+                            {!item.product && !isExtra && <span className="ml-2 text-caption font-bold text-info-400 uppercase">Sin inventario</span>}
                           </TableCell>
                           <TableCell className="text-center text-fg">{item.quantity}</TableCell>
                           <TableCell className="text-center text-fg-muted">{item.receivedQuantity}</TableCell>
@@ -2497,9 +2540,9 @@ export default function OrdersPage() {
                           <TableCell className="text-sm font-medium text-fg">
                             {orderItemName(item)}
                             {item.isBox && item.unitsPerBox && (
-                              <span className="ml-2 rounded border border-brand-strong/60 px-1.5 py-0.5 text-[10px] text-brand">x{item.unitsPerBox} por caja</span>
+                              <span className="ml-2 rounded border border-brand-strong/60 px-1.5 py-0.5 text-caption text-brand">x{item.unitsPerBox} por caja</span>
                             )}
-                            {!item.product && <span className="ml-2 rounded bg-info-950/60 px-1.5 py-0.5 text-[10px] text-info-400 border border-info-700/50">sin inventario</span>}
+                            {!item.product && <span className="ml-2 rounded bg-info-950/60 px-1.5 py-0.5 text-caption text-info-400 border border-info-700/50">sin inventario</span>}
                           </TableCell>
                           <TableCell className="text-center">
                             {editMode ? (
@@ -2546,7 +2589,7 @@ export default function OrdersPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-fg-muted">Agregar producto</span>
                     {selectedOrder.supplierId > 0 && (
-                      <span className="text-[10px] text-fg-subtle">El costo se toma del proveedor del pedido</span>
+                      <span className="text-caption text-fg-subtle">El costo se toma del proveedor del pedido</span>
                     )}
                   </div>
                   <div className="flex gap-2">

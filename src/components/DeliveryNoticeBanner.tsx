@@ -109,7 +109,7 @@ export default function DeliveryNoticeBanner() {
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <Badge variant="outline" className="border-warn-600/50 text-warn-300 text-[10px]">
+              <Badge variant="outline" className="border-warn-600/50 text-warn-300 text-caption">
                 pendiente
               </Badge>
               <Button

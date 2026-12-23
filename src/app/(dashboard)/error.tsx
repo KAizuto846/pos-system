@@ -20,7 +20,7 @@ export default function DashboardError({
     <div className="mx-auto max-w-xl space-y-3 rounded-xl border border-danger-600/50 bg-danger-600/15 px-5 py-6 text-sm text-danger-300">
       <h2 className="text-base font-semibold text-danger-400">Esta pantalla no se pudo cargar</h2>
       <p className="text-xs break-words">{error.message || "Error desconocido"}</p>
-      {error.digest ? <p className="text-[11px] text-fg-muted">Código: {error.digest}</p> : null}
+      {error.digest ? <p className="text-caption text-fg-muted">Código: {error.digest}</p> : null}
       <div className="flex gap-3 pt-1">
         <button
           type="button"

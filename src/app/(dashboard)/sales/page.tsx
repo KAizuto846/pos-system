@@ -418,7 +418,7 @@ export default function SalesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-fg">Sales History</h2>
+        <h2 className="text-h1 font-semibold tracking-tight text-fg">Historial de ventas</h2>
         <p className="text-sm text-fg-muted mt-1">View all completed sales</p>
       </div>
 

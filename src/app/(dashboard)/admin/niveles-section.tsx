@@ -130,8 +130,8 @@ export function NivelesSection() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-[18px] font-semibold text-fg">Niveles de cliente</h2>
-          <p className="text-[15px] text-fg-muted">
+          <h2 className="text-title font-semibold text-fg">Niveles de cliente</h2>
+          <p className="text-body text-fg-muted">
             Definen el descuento de fidelización del POS y el ascenso de nivel en Ventas.
           </p>
         </div>
@@ -158,7 +158,7 @@ export function NivelesSection() {
             <Card key={tier.key + index}>
               <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div>
-                  <CardTitle className="text-[17px]">{tier.label || tier.key}</CardTitle>
+                  <CardTitle className="text-body">{tier.label || tier.key}</CardTitle>
                   <CardDescription>
                     Clave: <code>{tier.key}</code>{tier.isDefault ? ' · nivel predeterminado' : ''}
                   </CardDescription>
@@ -236,7 +236,7 @@ export function NivelesSection() {
                     />
                   </div>
                   <div className="flex items-end gap-4 sm:col-span-2">
-                    <label className="flex items-center gap-2 text-[15px] text-fg">
+                    <label className="flex items-center gap-2 text-body text-fg">
                       <input
                         type="checkbox"
                         className="h-4 w-4"
@@ -245,7 +245,7 @@ export function NivelesSection() {
                       />
                       Activo
                     </label>
-                    <label className="flex items-center gap-2 text-[15px] text-fg">
+                    <label className="flex items-center gap-2 text-body text-fg">
                       <input
                         type="checkbox"
                         className="h-4 w-4"
@@ -266,7 +266,7 @@ export function NivelesSection() {
         </div>
       )}
 
-      <p className="text-[13px] text-fg-muted">
+      <p className="text-small text-fg-muted">
         El descuento por unidad es el menor entre <code>margen × descuento%</code> y <code>margen × tope%</code>:
         nunca deja el precio por debajo del costo. Los niveles se aplican solo a productos marcados con descuento por fidelización.
       </p>

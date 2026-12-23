@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Plus, Pencil, Trash2, PackageOpen, Search, Download, X, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, History, ScanLine, Archive } from 'lucide-react';
+import { Plus, Pencil, Trash2, PackageOpen, Search, Download, X, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, History, ScanLine, Archive, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { friendlyError } from '@/lib/errors';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -161,6 +162,13 @@ export default function ProductsPage() {
   const [filterMinStockMin, setFilterMinStockMin] = useState('');
   const [filterMinStockMax, setFilterMinStockMax] = useState('');
  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const advancedFields = [filterPriceMin, filterPriceMax, filterCostMin, filterCostMax, filterStockMin, filterStockMax, filterMinStockMin, filterMinStockMax];
+  const advancedActive = advancedFields.filter(Boolean).length;
+  const clearAdvanced = () => {
+  setFilterPriceMin(''); setFilterPriceMax(''); setFilterCostMin(''); setFilterCostMax('');
+  setFilterStockMin(''); setFilterStockMax(''); setFilterMinStockMin(''); setFilterMinStockMax('');
+  };
   // Chips de vista (§11): aplican filtros y los reflejan en ?vista= para que
   // el enlace se pueda compartir/recargar.
   const applyQuick = (k: 'all' | 'active' | 'inactive' | 'low' | 'out') => {
@@ -187,7 +195,45 @@ export default function ProductsPage() {
   const LIMIT = 50;
   const LAST_PAGE_KEY = 'pos-products-last-page';
 
-  const filtersSig = [
+  // G4.2: los filtros se reflejan en la URL para poder compartir el enlace.
+   useEffect(() => {
+   try {
+   const sp = new URL(window.location.href).searchParams;
+   const dep = sp.get('dep'); if (dep) setFilterDepartment(dep);
+   const prov = sp.get('prov'); if (prov) setFilterSupplier(prov);
+   const est = sp.get('estado'); if (est) setFilterActive(est);
+   const tipo = sp.get('tipo'); if (tipo) setFilterPiece(tipo);
+   const pmin = sp.get('precioMin'); if (pmin) setFilterPriceMin(pmin);
+   const pmax = sp.get('precioMax'); if (pmax) setFilterPriceMax(pmax);
+   const cmin = sp.get('costoMin'); if (cmin) setFilterCostMin(cmin);
+   const cmax = sp.get('costoMax'); if (cmax) setFilterCostMax(cmax);
+   const smin = sp.get('stockMin'); if (smin) setFilterStockMin(smin);
+   const smax = sp.get('stockMax'); if (smax) setFilterStockMax(smax);
+   const mmin = sp.get('msMin'); if (mmin) setFilterMinStockMin(mmin);
+   const mmax = sp.get('msMax'); if (mmax) setFilterMinStockMax(mmax);
+   if ([pmin, pmax, cmin, cmax, smin, smax, mmin, mmax].some(Boolean)) setShowAdvanced(true);
+   } catch { /* URL no disponible */ }
+   }, []);
+
+   useEffect(() => {
+   try {
+   const u = new URL(window.location.href);
+   const put = (k: string, v: string, def = '') => {
+   if (v && v !== def) u.searchParams.set(k, v); else u.searchParams.delete(k);
+   };
+   put('dep', filterDepartment, 'all');
+   put('prov', filterSupplier, 'all');
+   put('estado', filterActive, 'true');
+   put('tipo', filterPiece, 'all');
+   put('precioMin', filterPriceMin); put('precioMax', filterPriceMax);
+   put('costoMin', filterCostMin); put('costoMax', filterCostMax);
+   put('stockMin', filterStockMin); put('stockMax', filterStockMax);
+   put('msMin', filterMinStockMin); put('msMax', filterMinStockMax);
+   window.history.replaceState(null, '', u.toString());
+   } catch { /* sin URL */ }
+   }, [filterDepartment, filterSupplier, filterActive, filterPiece, filterPriceMin, filterPriceMax, filterCostMin, filterCostMax, filterStockMin, filterStockMax, filterMinStockMin, filterMinStockMax]);
+
+   const filtersSig = [
     search, filterDepartment, filterSupplier, filterActive, filterPiece,
     filterPriceMin, filterPriceMax, filterCostMin, filterCostMax,
     filterStockMin, filterStockMax, filterMinStockMin, filterMinStockMax,
@@ -523,7 +569,7 @@ export default function ProductsPage() {
     setFormLoading(false);
 
     if (!res.ok) {
-      setFormError(data.error || 'Error creating product');
+      setFormError(friendlyError(data.error, 'No se pudo crear el producto.'));
       return;
     }
 
@@ -598,7 +644,7 @@ export default function ProductsPage() {
     setFormLoading(false);
     const data = await res.json();
     if (!res.ok) {
-      setFormError(data.error || 'Error updating product');
+      setFormError(friendlyError(data.error, 'No se pudo guardar el producto.'));
       return;
     }
 
@@ -1007,7 +1053,7 @@ export default function ProductsPage() {
       </label>
       {formSoldByBox && (
         <>
-          <p className="text-[11px] text-fg-subtle">
+          <p className="text-caption text-fg-subtle">
             Se vende al público por pieza, pero en el pedido al proveedor se pide como &quot;Caja de ...&quot;.
             No crea ningún producto en inventario.
           </p>
@@ -1032,7 +1078,7 @@ export default function ProductsPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-fg">Productos</h2>
+          <h2 className="text-h1 font-semibold tracking-tight text-fg">Productos</h2>
           <p className="text-sm text-fg-muted mt-1">Administra tu inventario de productos</p>
         </div>
         <div className="flex gap-2">
@@ -1059,16 +1105,16 @@ export default function ProductsPage() {
               <form onSubmit={handleCreate}>
                 <div className="grid gap-4 py-4">
                   {formError && (
-                    <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">
-                      {formError}
-                    </div>
-                  )}
+                   <div role="alert" aria-live="polite" className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-small text-danger-700 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-300">
+                   {formError}
+                   </div>
+                   )}
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="create-name">Nombre</Label>
                       <Input id="create-name" value={formName} onChange={(e) => setFormName(e.target.value)} required />
                       {formName.trim() && /CT\/\(?\d+\)\s*$/i.test(formName.trim()) && (
-                        <p className="text-[11px] text-info-400">
+                        <p className="text-caption text-info-400">
                           Es una caja: se creará automáticamente su producto &quot;Pieza de ...&quot; (código S+código de la caja).
                         </p>
                       )}
@@ -1167,6 +1213,7 @@ export default function ProductsPage() {
               size="icon"
               className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-fg-muted hover:text-primary"
               title="Leer código de barras con la cámara"
+ aria-label="Leer código de barras con la cámara"
               onClick={() => setScannerOpen(true)}
             >
               <ScanLine className="h-4 w-4" />
@@ -1223,43 +1270,64 @@ export default function ProductsPage() {
             </Select>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-          <div className="space-y-1">
-            <Label className="text-[10px] text-fg-subtle">Precio mín</Label>
+        <div className="flex flex-wrap items-center gap-2">
+         <Button
+         type="button"
+         size="sm"
+         variant="outline"
+         aria-expanded={showAdvanced}
+         aria-controls="filtros-avanzados"
+         onClick={() => setShowAdvanced((v) => !v)}
+         >
+         <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+         Más filtros
+         {advancedActive > 0 && <Badge variant="default" className="ml-1.5">{advancedActive}</Badge>}
+         </Button>
+         {advancedActive > 0 && (
+         <Button type="button" size="sm" variant="ghost" onClick={clearAdvanced}>
+         Limpiar filtros
+         </Button>
+         )}
+         </div>
+         {showAdvanced && (
+         <div id="filtros-avanzados" className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-surface-2/60 p-3 md:grid-cols-4 xl:grid-cols-8">
+         <div className="space-y-1">
+         <Label className="text-caption text-fg-subtle">Precio mín</Label>
             <Input type="number" step="0.01" min="0" placeholder="0.00" value={filterPriceMin} onChange={(e) => setFilterPriceMin(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px] text-fg-subtle">Precio máx</Label>
+            <Label className="text-caption text-fg-subtle">Precio máx</Label>
             <Input type="number" step="0.01" min="0" placeholder="0.00" value={filterPriceMax} onChange={(e) => setFilterPriceMax(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px] text-fg-subtle">Costo mín</Label>
+            <Label className="text-caption text-fg-subtle">Costo mín</Label>
             <Input type="number" step="0.01" min="0" placeholder="0.00" value={filterCostMin} onChange={(e) => setFilterCostMin(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px] text-fg-subtle">Costo máx</Label>
+            <Label className="text-caption text-fg-subtle">Costo máx</Label>
             <Input type="number" step="0.01" min="0" placeholder="0.00" value={filterCostMax} onChange={(e) => setFilterCostMax(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px] text-fg-subtle">Stock mín</Label>
+            <Label className="text-caption text-fg-subtle">Stock mín</Label>
             <Input type="number" min="0" placeholder="0" value={filterStockMin} onChange={(e) => setFilterStockMin(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px] text-fg-subtle">Stock máx</Label>
+            <Label className="text-caption text-fg-subtle">Stock máx</Label>
             <Input type="number" min="0" placeholder="0" value={filterStockMax} onChange={(e) => setFilterStockMax(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px] text-fg-subtle">Stock mín. mín</Label>
+            <Label className="text-caption text-fg-subtle">Stock mín. mín</Label>
             <Input type="number" min="0" placeholder="0" value={filterMinStockMin} onChange={(e) => setFilterMinStockMin(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label className="text-[10px] text-fg-subtle">Stock mín. máx</Label>
-            <Input type="number" min="0" placeholder="0" value={filterMinStockMax} onChange={(e) => setFilterMinStockMax(e.target.value)} />
-          </div>
-        </div>
-      </div>
+           <Label className="text-caption text-fg-subtle">Stock mín. máx</Label>
+           <Input type="number" min="0" placeholder="0" value={filterMinStockMax} onChange={(e) => setFilterMinStockMax(e.target.value)} />
+           </div>
+           </div>
+           )}
+           </div>
 
-      {/* Gestión de piezas: solo leyenda informativa, sin acciones manuales */}
+           {/* Gestión de piezas: solo leyenda informativa, sin acciones manuales */}
       <Card className="border-line bg-surface-2">
         <CardHeader className="pb-3">
           <span className="text-base font-semibold leading-none tracking-tight flex items-center gap-2">
@@ -1285,7 +1353,7 @@ export default function ProductsPage() {
             <span className="text-base font-semibold leading-none tracking-tight flex items-center gap-2">
               <PackageOpen className="h-4 w-4 text-brand" />
               Gestión de cajas
-              <span className="inline-flex items-center rounded-md border border-line-strong px-2 py-0.5 text-[10px] font-semibold text-fg-muted ml-1">
+              <span className="inline-flex items-center rounded-md border border-line-strong px-2 py-0.5 text-caption font-semibold text-fg-muted ml-1">
                 {boxProducts.length} productos
               </span>
             </span>
@@ -1329,7 +1397,7 @@ export default function ProductsPage() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="font-medium text-fg text-sm truncate">{box.name}</span>
-                            <Badge variant="outline" className="text-[10px] border-brand-strong text-brand">
+                            <Badge variant="outline" className="text-caption border-brand-strong text-brand">
                               Caja de ...
                             </Badge>
                           </div>
@@ -1382,9 +1450,23 @@ export default function ProductsPage() {
                            ))
                          ) : products.length === 0 ? (
                            <TableRow>
-                             <TableCell colSpan={10} className="text-center text-fg-muted py-8">
-                               No se encontraron productos
-                             </TableCell>
+                             <TableCell colSpan={10} className="py-10 text-center">
+                              <p className="text-body font-medium text-fg">No se encontraron productos</p>
+                              <p className="mt-1 text-small text-fg-subtle">Prueba con otro término de búsqueda o quita algún filtro.</p>
+                              <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="mt-3"
+                              onClick={() => {
+                              setSearch('');
+                              setFilterDepartment('all'); setFilterSupplier('all'); setFilterActive('true'); setFilterPiece('all');
+                              setLowStockOnly(false); clearAdvanced();
+                              }}
+                              >
+                              Quitar filtros
+                              </Button>
+                              </TableCell>
                            </TableRow>
                          ) : (
                            products.map((product) => (
@@ -1395,6 +1477,7 @@ export default function ProductsPage() {
  productId={product.id}
  version={imageVersions[product.id] ?? product.imageUpdatedAt ?? null}
  size={32}
+ alt={product.name}
  />
  <span className="truncate">{product.name}</span>
  </div>
@@ -1404,8 +1487,9 @@ export default function ProductsPage() {
                                <TableCell className="text-danger-400/80 font-mono text-xs">${product.cost.toFixed(2)}</TableCell>
                                <TableCell>
                                  <Badge variant={product.stock <= product.minStock ? 'destructive' : 'default'}>
-                                   {product.stock}
-                                 </Badge>
+                                  {product.stock <= 0 ? 'Cero' : product.stock}
+                                  {product.stock > 0 && product.stock <= product.minStock ? ' · Bajo' : ''}
+                                  </Badge>
                                </TableCell>
                                <TableCell className="text-fg-muted text-xs">{product.minStock}</TableCell>
                                <TableCell className="text-fg-muted">{product.department?.name || '—'}</TableCell>
@@ -1421,31 +1505,31 @@ export default function ProductsPage() {
                                  )}
                                </TableCell>
                                <TableCell className="text-right">
-                                 <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                 <div className="flex justify-end gap-1">
                                    <Button
                                      variant="ghost" size="icon"
                                      onClick={() => { setSelectedProduct(product); setStockAdjust('0'); setStockWithBatches(false); setStockOpen(true); }}
                                      title="Ajustar stock"
-                                   >
+                                    aria-label="Ajustar stock">
                                      <PackageOpen className="h-4 w-4 text-warn-400" />
                                    </Button>
-                                   <Button variant="ghost" size="icon" onClick={() => openEdit(product)}>
+                                   <Button variant="ghost" size="icon" aria-label={`Editar ${product.name}`} onClick={() => openEdit(product)}>
                                    <Pencil className="h-4 w-4 text-fg-muted" />
                                    </Button>
                                    <Button variant="ghost" size="icon"
                                    onClick={() => openMovements({ id: product.id, name: product.name })}
                                    title="Ver movimientos de stock"
-                                   >
+                                    aria-label="Ver movimientos de stock">
                                    <History className="h-4 w-4 text-info-500" />
                                    </Button>
                                    <Button variant="ghost" size="icon"
                                    onClick={() => { setSelectedProduct(product); setRetireReason('unsold'); setRetireNote(''); setRetireOpen(true); }}
                                    title="Retirar (conserva el historial)"
                                    disabled={!product.active}
-                                   >
+                                    aria-label="Retirar (conserva el historial)">
                                    <Archive className="h-4 w-4 text-warn-400" />
                                    </Button>
-                                   <Button variant="ghost" size="icon" onClick={() => { setSelectedProduct(product); setDeleteOpen(true); }}>
+                                   <Button variant="ghost" size="icon" aria-label={`Eliminar ${product.name}`} onClick={() => { setSelectedProduct(product); setDeleteOpen(true); }}>
                                      <Trash2 className="h-4 w-4 text-danger-400" />
                                    </Button>
                                  </div>
@@ -1524,10 +1608,10 @@ export default function ProductsPage() {
               const busy = loading || loadingMore;
               return (
                 <div className="flex items-center gap-1">
-                  <Button variant="outline" size="icon" className="h-8 w-8" disabled={page <= 1 || busy} onClick={() => goToPage(1)} title="Primera página">
+                  <Button variant="outline" size="icon" className="h-8 w-8" disabled={page <= 1 || busy} onClick={() => goToPage(1)} title="Primera página" aria-label="Primera página">
                     <ChevronsLeft className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="outline" size="icon" className="h-8 w-8" disabled={page <= 1 || busy} onClick={() => goToPage(page - 1)} title="Página anterior">
+                  <Button variant="outline" size="icon" className="h-8 w-8" disabled={page <= 1 || busy} onClick={() => goToPage(page - 1)} title="Página anterior" aria-label="Página anterior">
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </Button>
                   {pages.map((p) => (
@@ -1535,17 +1619,18 @@ export default function ProductsPage() {
                       key={p}
                       variant={p === page ? 'default' : 'outline'}
                       size="icon"
-                      className={`h-8 w-8 text-xs ${p === page ? 'bg-brand-strong hover:bg-brand' : ''}`}
+                      aria-label={`Ir a la página ${p}`}
+ className={`h-8 w-8 text-xs ${p === page ? 'bg-brand-strong hover:bg-brand' : ''}`}
                       disabled={busy}
                       onClick={() => goToPage(p)}
                     >
                       {p}
                     </Button>
                   ))}
-                  <Button variant="outline" size="icon" className="h-8 w-8" disabled={page >= totalPages || busy} onClick={() => goToPage(page + 1)} title="Página siguiente">
+                  <Button variant="outline" size="icon" className="h-8 w-8" disabled={page >= totalPages || busy} onClick={() => goToPage(page + 1)} title="Página siguiente" aria-label="Página siguiente">
                     <ChevronRight className="h-3.5 w-3.5" />
                   </Button>
-                  <Button variant="outline" size="icon" className="h-8 w-8" disabled={page >= totalPages || busy} onClick={() => goToPage(totalPages)} title="Última página">
+                  <Button variant="outline" size="icon" className="h-8 w-8" disabled={page >= totalPages || busy} onClick={() => goToPage(totalPages)} title="Última página" aria-label="Última página">
                     <ChevronsRight className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -1565,8 +1650,8 @@ export default function ProductsPage() {
           <form onSubmit={handleEdit}>
             <div className="grid gap-4 py-4">
               {formError && (
-              <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">{formError}</div>
-              )}
+               <div role="alert" aria-live="polite" className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-small text-danger-700 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-300">{formError}</div>
+               )}
               {selectedProduct && (
               <ProductImageEditor
               productId={selectedProduct.id}
@@ -1599,7 +1684,7 @@ export default function ProductsPage() {
                 <div className="space-y-3 rounded-md border border-info-800/60 bg-info-950/20 p-3">
                   <div>
                     <Label className="text-fg-muted">Precio por unidad suelta</Label>
-                    <p className="text-[11px] text-fg-subtle mt-0.5">
+                    <p className="text-caption text-fg-subtle mt-0.5">
                       Se guarda en {editingPiece.name} ({editingPiece.barcode})
                     </p>
                   </div>
@@ -1660,7 +1745,7 @@ export default function ProductsPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <Label>Lotes / Caducidad</Label>
-                    <p className="text-[11px] text-fg-subtle mt-0.5">
+                    <p className="text-caption text-fg-subtle mt-0.5">
                       Piezas por lote: {batchTotal} · Sin asignar: {Math.max(0, (parseInt(formStock) || 0) - batchTotal)} · Caducidad opcional (día = último del mes)
                     </p>
                   </div>
@@ -1678,19 +1763,19 @@ export default function ProductsPage() {
                       return (
                         <div key={index} className={`grid grid-cols-2 gap-2 items-center sm:grid-cols-12 rounded-md border p-2 ${b.removed ? 'border-danger-200 bg-danger-50 opacity-50' : 'border-line bg-surface-2/60'}`}>
                           <div className="sm:col-span-3 space-y-1">
-                            <Label className="text-[10px] text-fg-subtle">Piezas</Label>
+                            <Label className="text-caption text-fg-subtle">Piezas</Label>
                             <Input type="number" min="0" value={b.quantity} onChange={(e) => updateBatchRow(index, 'quantity', e.target.value)} className="h-7 text-xs" placeholder="0" disabled={b.removed} />
                           </div>
                           <div className="sm:col-span-2 space-y-1">
-                            <Label className="text-[10px] text-fg-subtle">Mes</Label>
+                            <Label className="text-caption text-fg-subtle">Mes</Label>
                             <Input type="number" min="1" max="12" value={b.month} onChange={(e) => updateBatchRow(index, 'month', e.target.value)} className="h-7 text-xs" placeholder="MM" disabled={b.removed} />
                           </div>
                           <div className="sm:col-span-3 space-y-1">
-                            <Label className="text-[10px] text-fg-subtle">Año</Label>
+                            <Label className="text-caption text-fg-subtle">Año</Label>
                             <Input type="number" min="2020" max="2200" value={b.year} onChange={(e) => updateBatchRow(index, 'year', e.target.value)} className="h-7 text-xs" placeholder="AAAA" disabled={b.removed} />
                           </div>
                           <div className="sm:col-span-3 space-y-1">
-                            <Label className="text-[10px] text-fg-subtle">Costo</Label>
+                            <Label className="text-caption text-fg-subtle">Costo</Label>
                             <Input type="number" step="0.01" min="0" value={b.costPrice} onChange={(e) => updateBatchRow(index, 'costPrice', e.target.value)} className="h-7 text-xs" placeholder={formCost || '0.00'} disabled={b.removed} />
                           </div>
                           <div className="sm:col-span-1 flex justify-end">
@@ -1732,7 +1817,7 @@ export default function ProductsPage() {
               <div className="space-y-2">
               <Label>Motivo del ajuste (obligatorio)</Label>
               <select
-              className="h-10 w-full rounded-md border border-line bg-surface px-3 text-[14px] text-fg"
+              className="h-10 w-full rounded-md border border-line bg-surface px-3 text-body text-fg"
               value={stockReason}
               onChange={(e) => setStockReason(e.target.value)}
               >
@@ -1744,7 +1829,7 @@ export default function ProductsPage() {
               <option>Otro</option>
               </select>
               <Input value={stockNote} onChange={(e) => setStockNote(e.target.value)} placeholder="Nota opcional (ej. conteo del 15 dic)" maxLength={200} />
-              <p className="text-[11px] text-fg-subtle">El ajuste queda en el libro de movimientos con tu nombre y este motivo.</p>
+              <p className="text-caption text-fg-subtle">El ajuste queda en el libro de movimientos con tu nombre y este motivo.</p>
               </div>
               <label className="flex items-start gap-2 text-xs text-fg-muted">
               <input
@@ -1798,7 +1883,7 @@ export default function ProductsPage() {
  <div className="space-y-2">
  <Label>Motivo</Label>
  <select
- className="h-11 w-full rounded-md border border-line bg-surface px-3 text-[15px] text-fg"
+ className="h-11 w-full rounded-md border border-line bg-surface px-3 text-body text-fg"
  value={retireReason}
  onChange={(e) => setRetireReason(e.target.value)}
  >
@@ -1839,22 +1924,22 @@ export default function ProductsPage() {
  </DialogHeader>
  <div className="max-h-[420px] space-y-2 overflow-y-auto py-2">
  {suggestionsLoading ? (
- <p className="py-6 text-center text-[15px] text-fg-muted">Calculando…</p>
+ <p className="py-6 text-center text-body text-fg-muted">Calculando…</p>
  ) : suggestions.length === 0 ? (
- <p className="py-6 text-center text-[15px] text-fg-muted">Sin candidatos a retiro.</p>
+ <p className="py-6 text-center text-body text-fg-muted">Sin candidatos a retiro.</p>
  ) : (
  suggestions.map((s) => (
  <div key={s.productId} className="flex flex-col gap-2 rounded-md border border-line p-3 sm:flex-row sm:items-center sm:justify-between">
  <div className="min-w-0">
- <p className="truncate text-[15px] font-medium text-fg">
+ <p className="truncate text-body font-medium text-fg">
  {s.name}{' '}
  <span className={s.verdict === 'retire' ? 'text-danger-600' : 'text-warn-700'}>
  · {s.score} ({s.verdict === 'retire' ? 'retirar' : 'revisar'})
  </span>
  </p>
- <p className="text-[13px] text-fg-muted">{s.reason}</p>
+ <p className="text-small text-fg-muted">{s.reason}</p>
  {s.penalties.length > 0 && (
- <p className="text-[12px] text-fg-subtle">
+ <p className="text-small text-fg-subtle">
  Penalizaciones: {s.penalties.map((p) => `${p.reason} (${p.points})`).join(' · ')}
  </p>
  )}
@@ -1883,41 +1968,41 @@ export default function ProductsPage() {
  {movementsSummary && (
  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
  <div className="rounded-md border border-line p-2">
- <p className="text-[12px] text-fg-muted">Vendidos 30 días</p>
- <p className="text-[17px] font-semibold text-fg">{movementsSummary.sold30}</p>
+ <p className="text-small text-fg-muted">Vendidos 30 días</p>
+ <p className="text-body font-semibold text-fg">{movementsSummary.sold30}</p>
  </div>
  <div className="rounded-md border border-line p-2">
- <p className="text-[12px] text-fg-muted">Vendidos 90 días</p>
- <p className="text-[17px] font-semibold text-fg">{movementsSummary.sold90}</p>
+ <p className="text-small text-fg-muted">Vendidos 90 días</p>
+ <p className="text-body font-semibold text-fg">{movementsSummary.sold90}</p>
  </div>
  <div className="rounded-md border border-line p-2">
- <p className="text-[12px] text-fg-muted">Libro suma</p>
- <p className="text-[17px] font-semibold text-fg">{movementsSummary.sum}</p>
+ <p className="text-small text-fg-muted">Libro suma</p>
+ <p className="text-body font-semibold text-fg">{movementsSummary.sum}</p>
  </div>
  <div className="rounded-md border border-line p-2">
- <p className="text-[12px] text-fg-muted">Última venta</p>
- <p className="text-[15px] font-medium text-fg">
+ <p className="text-small text-fg-muted">Última venta</p>
+ <p className="text-body font-medium text-fg">
  {movementsSummary.lastSaleAt ? new Date(movementsSummary.lastSaleAt).toLocaleDateString('es-MX') : 'nunca'}
  </p>
  </div>
  </div>
  )}
  {movementsLoading ? (
- <p className="py-6 text-center text-[15px] text-fg-muted">Cargando…</p>
+ <p className="py-6 text-center text-body text-fg-muted">Cargando…</p>
  ) : movements.length === 0 ? (
- <p className="py-4 text-center text-[15px] text-fg-muted">
+ <p className="py-4 text-center text-body text-fg-muted">
  Sin movimientos registrados todavía. Los ajustes manuales de stock sí quedan aquí.
  </p>
  ) : (
  <div className="max-h-[320px] divide-y divide-line overflow-y-auto rounded-md border border-line">
  {movements.map((m) => (
- <div key={m.id} className="flex items-center justify-between gap-3 px-3 py-2 text-[14px]">
+ <div key={m.id} className="flex items-center justify-between gap-3 px-3 py-2 text-body">
  <div className="min-w-0">
  <p className="text-fg">
  <span className={m.delta > 0 ? 'text-ok-600' : 'text-danger-600'}>{m.delta > 0 ? '+' : ''}{m.delta}</span>{' '}
  <span className="text-fg-muted">{m.reason}{m.refType ? ` · ${m.refType}` : ''}</span>
  </p>
- <p className="truncate text-[12px] text-fg-subtle">
+ <p className="truncate text-small text-fg-subtle">
  {new Date(m.at).toLocaleString('es-MX')}{m.actorName ? ` · ${m.actorName}` : ''}
  </p>
  </div>

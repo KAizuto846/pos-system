@@ -36,16 +36,18 @@ function CollapsibleSection({
  description,
  children,
  defaultOpen = false,
+ id,
 }: {
  title: string;
  icon: React.ComponentType<{ className?: string }>;
  description: string;
  children: React.ReactNode;
  defaultOpen?: boolean;
+ id?: string;
 }) {
  const [open, setOpen] = useState(defaultOpen);
  return (
- <Card>
+ <Card id={id} className="scroll-mt-24">
  <button
  type="button"
  onClick={() => setOpen(!open)}
@@ -57,8 +59,8 @@ function CollapsibleSection({
  <Icon className="h-4.5 w-4.5 text-brand-strong" />
  </div>
  <div className="min-w-0">
- <CardTitle className="text-[15px] font-semibold text-fg">{title}</CardTitle>
- <p className="truncate text-[13px] text-fg-muted">{description}</p>
+ <CardTitle className="text-body font-semibold text-fg">{title}</CardTitle>
+ <p className="truncate text-small text-fg-muted">{description}</p>
  </div>
  </div>
  {open ? (
@@ -211,11 +213,32 @@ export default function AdminPage() {
  return (
  <div className="mx-auto max-w-3xl space-y-6">
  <div>
- <h1 className="text-2xl font-bold text-fg">Administración</h1>
- <p className="mt-1 text-[15px] text-fg-muted">
- Configuración del sistema. Los cambios se aplican de inmediato a todos los usuarios.
- </p>
- </div>
+ <h1 className="text-h1 font-semibold tracking-tight text-fg">Administración</h1>
+ <p className="mt-1 text-body text-fg-muted">
+  Configuración del sistema. Los cambios se aplican de inmediato a todos los usuarios.
+  </p>
+  </div>
+
+  {/* G3.6: índice de secciones con scroll suave */}
+  <nav aria-label="Secciones de administración" className="flex flex-wrap gap-1.5 rounded-xl border border-line bg-surface-2/70 p-2">
+  {[
+  ['sec-ia', 'Agente IA'],
+  ['sec-niveles', 'Niveles'],
+  ['sec-descuentos', 'Descuentos'],
+  ['sec-ventanas', 'Ventanas del cajero'],
+  ['sec-importar', 'Datos y respaldos'],
+  ['sec-reportes', 'Reportes por correo'],
+  ['sec-sync', 'Sincronización'],
+  ].map(([id, label]) => (
+  <a
+  key={id}
+  href={`#${id}`}
+  className="rounded-full px-3 py-1 text-small text-fg-muted transition-colors hover:bg-line hover:text-fg"
+  >
+  {label}
+  </a>
+  ))}
+  </nav>
 
  {/* ── Apertura de caja: frecuencia ── */}
  <Card>
@@ -262,7 +285,7 @@ export default function AdminPage() {
  )}
  </div>
 
- <div className="flex items-start gap-2 rounded-lg border border-line bg-canvas p-3 text-[13px] text-fg-muted">
+ <div className="flex items-start gap-2 rounded-lg border border-line bg-canvas p-3 text-small text-fg-muted">
  <Info className="mt-0.5 h-4 w-4 shrink-0 text-info-600" />
  <div className="space-y-1">
  <p>
@@ -311,10 +334,10 @@ export default function AdminPage() {
  <div className="space-y-4">
  <div className="flex items-center justify-between gap-4">
  <div className="space-y-0.5">
- <p className="text-[15px] font-medium text-fg">
+ <p className="text-body font-medium text-fg">
  {escapeEnabled ? 'Activado' : 'Desactivado'}
  </p>
- <p className="text-[13px] text-fg-muted">
+ <p className="text-small text-fg-muted">
  {escapeEnabled
  ? 'El modal muestra "Tengo una palabra clave".'
  : 'El modal queda totalmente bloqueado hasta abrir caja.'}
@@ -344,7 +367,7 @@ export default function AdminPage() {
  autoComplete="off"
  className="max-w-sm"
  />
- <p className="text-[12px] text-fg-subtle">
+ <p className="text-small text-fg-subtle">
  Sin espacios · 3–40 caracteres. No distingue mayúsculas. Se comparte
  solo con quien deba tenerla.
  </p>
@@ -360,7 +383,7 @@ export default function AdminPage() {
  {escapeSaving ? 'Guardando…' : 'Guardar escape'}
  </Button>
 
- <div className="flex items-start gap-2 rounded-lg border border-line bg-canvas p-3 text-[13px] text-fg-muted">
+ <div className="flex items-start gap-2 rounded-lg border border-line bg-canvas p-3 text-small text-fg-muted">
  <Info className="mt-0.5 h-4 w-4 shrink-0 text-info-600" />
  <p>
  Cada uso de la palabra clave queda{' '}
@@ -376,6 +399,7 @@ export default function AdminPage() {
 
  {/* ── Agente de IA: proveedor compatible con OpenAI ── */}
  <CollapsibleSection
+ id="sec-ia"
  title="Agente de IA — proveedor"
  icon={Bot}
  description="URL compatible con OpenAI, modelo y API key del agente y de las imágenes de publicidad"
@@ -385,6 +409,7 @@ export default function AdminPage() {
 
  {/* ── Niveles de cliente ── */}
  <CollapsibleSection
+ id="sec-niveles"
  title="Niveles de cliente"
  icon={Award}
  description="Umbrales, % de descuento y tope de margen por nivel"
@@ -394,6 +419,7 @@ export default function AdminPage() {
 
  {/* ── Descuentos ── */}
  <CollapsibleSection
+ id="sec-descuentos"
  title="Descuentos"
  icon={Tag}
  description="Reglas de descuento, cupones y su uso del mes"
@@ -403,6 +429,7 @@ export default function AdminPage() {
 
  {/* ── Ventanas visibles para el cajero ── */}
  <CollapsibleSection
+ id="sec-ventanas"
  title="Ventanas visibles para el cajero"
  icon={LayoutList}
  description="Elige qué ventanas puede abrir el cajero desde su menú"
@@ -412,6 +439,7 @@ export default function AdminPage() {
 
  {/* ── Importar datos (desplegable) ── */}
  <CollapsibleSection
+ id="sec-importar"
  title="Importar datos"
  icon={Upload}
  description="Cargar productos, proveedores y departamentos desde DBF, CSV, Excel o JSON"
@@ -421,6 +449,7 @@ export default function AdminPage() {
 
  {/* ── Reportes por correo (desplegable) ── */}
  <CollapsibleSection
+ id="sec-reportes"
  title="Reportes por correo"
  icon={Mail}
  description="Envío automático de cortes de turno (CSV + imagen) a tu correo, con la frecuencia y periodo que elijas"
@@ -430,6 +459,7 @@ export default function AdminPage() {
 
  {/* ── Sincronización (desplegable) ── */}
  <CollapsibleSection
+ id="sec-sync"
  title="Sincronización"
  icon={RefreshCw}
  description="Estado de sincronización entre dispositivos, relay y acceso desde el teléfono"

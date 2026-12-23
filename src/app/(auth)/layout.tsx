@@ -15,10 +15,10 @@ export default function AuthLayout({
           <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-strong text-lg font-semibold text-white shadow-[0_6px_16px_-8px_rgba(5,150,105,0.4)]">
             P
           </div>
-          <h1 className="text-[22px] font-medium tracking-tight text-fg">
+          <h1 className="text-title font-medium tracking-tight text-fg">
             POS System
           </h1>
-          <p className="mt-1.5 text-[13px] text-fg-muted">
+          <p className="mt-1.5 text-small text-fg-muted">
             Punto de Venta — Gestión de inventario
           </p>
         </div>

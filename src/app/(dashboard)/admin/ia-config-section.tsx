@@ -75,7 +75,7 @@ export function AiConfigSection() {
     }
   };
 
-  if (!cfg) return <p className="text-[14px] text-fg-muted">Cargando…</p>;
+  if (!cfg) return <p className="text-body text-fg-muted">Cargando…</p>;
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
@@ -97,10 +97,10 @@ export function AiConfigSection() {
       <div className="space-y-1">
         <Label>Modelo de imágenes (opcional)</Label>
         <Input value={cfg.imageModel ?? ''} onChange={(e) => setCfg({ ...cfg, imageModel: e.target.value })} placeholder="p. ej. flux-3.0-klein" />
-        <p className="text-[11px] text-fg-subtle">Se usa en Crear publicidad (Mensajes y anuncios). Si queda vacío, la pieza se hace con canvas.</p>
+        <p className="text-caption text-fg-subtle">Se usa en Crear publicidad (Mensajes y anuncios). Si queda vacío, la pieza se hace con canvas.</p>
       </div>
       <div className="flex items-end">
-        <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+        <label className="flex items-center gap-2 text-small text-fg-muted">
           <input type="checkbox" className="h-4 w-4" checked={cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} />
           Agente activado
         </label>
@@ -112,10 +112,10 @@ export function AiConfigSection() {
         </Button>
       </div>
       {probe && (
-        <div className={`sm:col-span-2 rounded-md border p-3 text-[13px] ${probe.ok ? 'border-ok-500/50 text-fg' : 'border-danger-500/50 text-danger-400'}`}>
+        <div className={`sm:col-span-2 rounded-md border p-3 text-small ${probe.ok ? 'border-ok-500/50 text-fg' : 'border-danger-500/50 text-danger-400'}`}>
           <p>{probe.message}</p>
           {probe.models && probe.models.length > 0 && (
-            <p className="mt-1 text-[12px] text-fg-subtle">Modelos: {probe.models.slice(0, 12).join(', ')}{probe.models.length > 12 ? '…' : ''}</p>
+            <p className="mt-1 text-small text-fg-subtle">Modelos: {probe.models.slice(0, 12).join(', ')}{probe.models.length > 12 ? '…' : ''}</p>
           )}
         </div>
       )}

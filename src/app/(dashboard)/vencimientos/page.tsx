@@ -147,7 +147,7 @@ export default function VencimientosPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-fg flex items-center gap-2">
+          <h1 className="text-h1 font-semibold tracking-tight text-fg flex items-center gap-2">
             <Calendar className="h-6 w-6 text-brand" />
             Control de Vencimientos
           </h1>
@@ -161,7 +161,7 @@ export default function VencimientosPage() {
       </div>
 
       {error && (
-        <div className="rounded-lg bg-danger-500/10 p-3 text-[13px] text-danger-300">
+        <div className="rounded-lg bg-danger-500/10 p-3 text-small text-danger-300">
           {error}
         </div>
       )}
@@ -308,7 +308,7 @@ export default function VencimientosPage() {
                           {n.title}
                         </p>
                         <p className="text-xs text-fg-subtle mt-0.5">{n.message}</p>
-                        <p className="text-[10px] text-line-strong mt-1">
+                        <p className="text-caption text-line-strong mt-1">
                           {new Date(n.createdAt).toLocaleDateString('es-MX', {
                             year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
                           })}

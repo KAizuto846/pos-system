@@ -188,19 +188,19 @@ export default function CashOpeningModal({
  {error ? (
  <p className="text-center text-xs text-danger-600">{error}</p>
  ) : (
- <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-fg-subtle">
+ <p className="flex items-center justify-center gap-1.5 text-center text-caption text-fg-subtle">
  <Lock className="h-3 w-3" />
  Debes registrar la apertura para usar el sistema.
  </p>
  )}
  </div>
 
- <Button type="submit" className="h-12 w-full text-[15px]" disabled={saving || checking}>
+ <Button type="submit" className="h-12 w-full text-body" disabled={saving || checking}>
  {saving ? "Registrando…" : "Iniciar caja"}
  </Button>
 
  {hours ? (
- <p className="text-center text-[11px] text-fg-subtle">
+ <p className="text-center text-caption text-fg-subtle">
  Se te pedirá de nuevo cada {hours} {hours === 1 ? "hora" : "horas"}.
  </p>
  ) : null}
@@ -211,7 +211,7 @@ export default function CashOpeningModal({
  <button
  type="button"
  onClick={() => setShowEscape(true)}
- className="flex w-full items-center justify-center gap-1.5 pt-1 text-[12px] text-fg-subtle transition-colors hover:text-fg-muted"
+ className="flex w-full items-center justify-center gap-1.5 pt-1 text-small text-fg-subtle transition-colors hover:text-fg-muted"
  >
  <KeyRound className="h-3 w-3" />
  Tengo una palabra clave
@@ -220,7 +220,7 @@ export default function CashOpeningModal({
 
  {escapeEnabled && showEscape && (
  <div className="space-y-2 rounded-lg border border-line bg-canvas p-3">
- <Label htmlFor="cash-escape-input" className="text-[13px] text-fg-muted">
+ <Label htmlFor="cash-escape-input" className="text-small text-fg-muted">
  Palabra clave
  </Label>
  <div className="flex gap-2">
@@ -232,7 +232,7 @@ export default function CashOpeningModal({
  setEscapeInput(e.target.value);
  if (escapeError) setEscapeError("");
  }}
- className="h-9 text-[14px]"
+ className="h-9 text-body"
  placeholder="Escríbela aquí"
  autoFocus
  />
@@ -250,7 +250,7 @@ export default function CashOpeningModal({
  {escapeError ? (
  <p className="text-xs text-danger-600">{escapeError}</p>
  ) : (
- <p className="text-[11px] text-fg-subtle">
+ <p className="text-caption text-fg-subtle">
  Continúa sin registrar la apertura. Quedará registrado en la auditoría que usaste la palabra clave.
  </p>
  )}

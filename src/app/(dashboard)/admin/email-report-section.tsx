@@ -121,13 +121,13 @@ export function EmailReportSection() {
  <div className="space-y-4">
  <div className="flex items-center justify-between gap-4">
  <div className="space-y-0.5">
- <p className="text-[15px] font-medium text-fg">
+ <p className="text-body font-medium text-fg">
  {cfg.enabled ? 'Activado' : 'Desactivado'}
  {cfg.enabled && cfg.dueNow && (
  <span className="ml-2 text-xs text-warn-700">— pendiente de enviar</span>
  )}
  </p>
- <p className="text-[13px] text-fg-muted">
+ <p className="text-small text-fg-muted">
  {cfg.lastSent
  ? `Último envío: ${new Date(cfg.lastSent).toLocaleString('es-MX')}`
  : 'Nunca se ha enviado'}
@@ -152,7 +152,7 @@ export function EmailReportSection() {
  onChange={(e) => setCfg({ ...cfg, to: e.target.value })}
  onBlur={() => cfg.to !== cfg.to && save({ to: cfg.to })}
  />
- <p className="text-[11px] text-fg-subtle">Varios correos separados por coma</p>
+ <p className="text-caption text-fg-subtle">Varios correos separados por coma</p>
  </div>
  <div className="space-y-1.5">
  <Label htmlFor="order-email-to">Correo para pedidos (registro automático)</Label>
@@ -164,7 +164,7 @@ export function EmailReportSection() {
  onChange={(e) => setCfg({ ...cfg, orderEmailTo: e.target.value })}
  onBlur={() => save({ orderEmailTo: cfg.orderEmailTo })}
  />
- <p className="text-[11px] text-fg-subtle">Cada pedido se envía aquí con imagen y CSV adjuntos</p>
+ <p className="text-caption text-fg-subtle">Cada pedido se envía aquí con imagen y CSV adjuntos</p>
  </div>
  <div className="space-y-1.5">
  <Label htmlFor="email-period">Periodo que cubre el reporte</Label>
@@ -242,7 +242,7 @@ export function EmailReportSection() {
  </div>
 
  <div className="rounded-lg border border-line bg-surface-3/40 p-3 space-y-3">
- <p className="text-[13px] font-medium text-fg flex items-center gap-2">
+ <p className="text-small font-medium text-fg flex items-center gap-2">
  <Mail className="h-4 w-4" /> Cuenta que envía (Gmail + contraseña de aplicación)
  </p>
  <div className="grid gap-3 sm:grid-cols-2">
@@ -269,7 +269,7 @@ export function EmailReportSection() {
  />
  </div>
  </div>
- <p className="text-[11px] text-fg-subtle">
+ <p className="text-caption text-fg-subtle">
  Gmail → mi cuenta → Seguridad → verificación en 2 pasos → Contraseñas de aplicación.
  Servidor <code>{cfg.smtpHost}</code> puerto <code>{cfg.smtpPort}</code> (correcto para Gmail).
  </p>
@@ -290,7 +290,7 @@ export function EmailReportSection() {
  </div>
 
  <div className="rounded-lg border border-line p-3 space-y-2">
- <p className="text-[13px] font-medium text-fg flex items-center gap-2">
+ <p className="text-small font-medium text-fg flex items-center gap-2">
  <CalendarRange className="h-4 w-4" /> Enviar un rango específico
  </p>
  <div className="flex flex-wrap items-center gap-2">

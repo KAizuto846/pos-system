@@ -276,7 +276,7 @@ export default function AuditPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-2xl font-bold text-fg">
+          <h2 className="flex items-center gap-2 text-h1 font-semibold tracking-tight text-fg">
             <ShieldCheck className="h-6 w-6 text-brand" />
             Registro de Auditoría
           </h2>
@@ -391,7 +391,7 @@ export default function AuditPage() {
                              </TableCell>
                              <TableCell>
                                <p className="text-sm font-medium text-fg">{log.userName || `#${log.userId}`}</p>
-                               <p className="text-[11px] text-fg-subtle">{log.userRole}</p>
+                               <p className="text-caption text-fg-subtle">{log.userRole}</p>
                              </TableCell>
                              <TableCell>
                                <Badge variant="outline" className={cn('text-xs', style.className)}>
@@ -410,7 +410,7 @@ export default function AuditPage() {
                                  <div className="mt-2 space-y-2 border-t border-line pt-2">
                                    {changes.length > 0 && (
                                      <div className="rounded-md border border-line bg-surface-2/60 p-2">
-                                       <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-fg-subtle">
+                                       <p className="mb-1 text-caption font-semibold uppercase tracking-wide text-fg-subtle">
                                          Cambios (antes → después)
                                        </p>
                                        <div className="space-y-1">
@@ -431,7 +431,7 @@ export default function AuditPage() {
                                    )}
                                    {parseDetails(log.details) && (
                                      <p className="break-words text-xs text-fg-muted">
-                                       <span className="font-semibold uppercase tracking-wide text-fg-subtle text-[10px]">Detalle: </span>
+                                       <span className="font-semibold uppercase tracking-wide text-fg-subtle text-caption">Detalle: </span>
                                        {parseDetails(log.details)}
                                      </p>
                                    )}
@@ -480,7 +480,7 @@ export default function AuditPage() {
         </div>
       )}
 
-      <div className="flex items-center gap-2 text-[11px] text-fg-subtle">
+      <div className="flex items-center gap-2 text-caption text-fg-subtle">
         <LogIn className="h-3 w-3" />
         Los inicios de sesión, creaciones, ediciones (con valores previos), ajustes de stock y recepciones se registran automáticamente. Haz clic en una fila para ver el detalle.
       </div>

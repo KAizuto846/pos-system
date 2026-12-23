@@ -50,8 +50,8 @@ export default function ForgotPasswordPage() {
           <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-strong text-lg font-semibold text-white shadow-[0_6px_16px_-8px_rgba(5,150,105,0.4)]">
             P
           </div>
-          <h1 className="text-[22px] font-medium tracking-tight text-fg">Recuperar acceso</h1>
-          <p className="mt-1.5 text-[13px] text-fg-muted">
+          <h1 className="text-title font-medium tracking-tight text-fg">Recuperar acceso</h1>
+          <p className="mt-1.5 text-small text-fg-muted">
             Ingresa tu usuario o correo de recuperación
           </p>
         </div>
@@ -59,25 +59,25 @@ export default function ForgotPasswordPage() {
         <div className="rounded-2xl border border-line/70 bg-surface-2/40 p-6">
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
-              <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-3 py-2.5 text-[12px] text-danger-300">
+              <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-3 py-2.5 text-small text-danger-300">
                 {error}
               </div>
             )}
             {message && (
-              <div className="rounded-lg border border-brand/25 bg-brand/10 px-3 py-2.5 text-[12px] text-ok-300">
+              <div className="rounded-lg border border-brand/25 bg-brand/10 px-3 py-2.5 text-small text-ok-300">
                 <p>{message}</p>
                 {devUrl && (
                   <div className="mt-3 rounded-lg bg-canvas p-3">
-                    <p className="text-[11px] font-medium uppercase tracking-wider text-fg-subtle">
+                    <p className="text-caption font-medium uppercase tracking-wider text-fg-subtle">
                       Enlace (solo desarrollo)
                     </p>
                     <Link
                       href={devUrl}
-                      className="mt-1 block break-all text-[12px] font-medium text-brand hover:underline"
+                      className="mt-1 block break-all text-small font-medium text-brand hover:underline"
                     >
                       {devUrl}
                     </Link>
-                    <p className="mt-1 text-[11px] text-fg-subtle">
+                    <p className="mt-1 text-caption text-fg-subtle">
                       Cópialo y ábrelo para poner una nueva contraseña. En producción esto llegaría a tu correo.
                     </p>
                   </div>
@@ -97,7 +97,7 @@ export default function ForgotPasswordPage() {
                 disabled={loading}
                 autoFocus
               />
-              <p className="text-[11px] text-fg-subtle">
+              <p className="text-caption text-fg-subtle">
                 Si configuraste un correo de recuperación en Usuarios, también puedes usarlo aquí.
               </p>
             </div>
@@ -106,7 +106,7 @@ export default function ForgotPasswordPage() {
               {loading ? 'Generando enlace…' : 'Generar enlace de recuperación'}
             </Button>
 
-            <div className="flex items-center justify-between text-[12px]">
+            <div className="flex items-center justify-between text-small">
               <Link href="/login" className="text-fg-muted hover:text-fg hover:underline">
                 ← Volver a iniciar sesión
               </Link>

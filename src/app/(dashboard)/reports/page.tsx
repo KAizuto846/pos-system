@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -191,7 +192,7 @@ export default function ReportsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-fg">
+          <h2 className="text-h1 font-semibold tracking-tight text-fg">
             {isAdmin ? 'Reportes de Turno' : 'Mis Turnos'}
           </h2>
           <p className="text-sm text-fg-muted mt-1">
@@ -306,7 +307,7 @@ export default function ReportsPage() {
             {loading ? (
               <Skeleton className="h-8 w-16 bg-line" />
             ) : (
-              <div className="text-2xl font-bold text-fg">{totalShifts}</div>
+              <div className="text-h1 font-semibold tracking-tight text-fg">{totalShifts}</div>
             )}
           </CardContent>
         </Card>
@@ -322,7 +323,7 @@ export default function ReportsPage() {
             {loading ? (
               <Skeleton className="h-8 w-16 bg-line" />
             ) : (
-              <div className="text-2xl font-bold text-fg">{totalSalesCount}</div>
+              <div className="text-h1 font-semibold tracking-tight text-fg">{totalSalesCount}</div>
             )}
           </CardContent>
         </Card>
@@ -338,7 +339,7 @@ export default function ReportsPage() {
             {loading ? (
               <Skeleton className="h-8 w-16 bg-line" />
             ) : (
-              <div className="text-2xl font-bold text-fg">
+              <div className="text-h1 font-semibold tracking-tight text-fg">
                 {formatCurrency(totalAmountSum)}
               </div>
             )}
@@ -356,7 +357,7 @@ export default function ReportsPage() {
             {loading ? (
               <Skeleton className="h-8 w-16 bg-line" />
             ) : (
-              <div className="text-2xl font-bold text-fg">
+              <div className="text-h1 font-semibold tracking-tight text-fg">
                 {formatCurrency(totalNetSum)}
               </div>
             )}
@@ -384,10 +385,24 @@ export default function ReportsPage() {
               ))}
             </div>
           ) : reports.length === 0 ? (
-            <div className="text-center py-12">
-              <BarChart3 className="mx-auto h-12 w-12 text-line-strong mb-4" />
-              <p className="text-fg-muted">No hay reportes de turno en este período</p>
-            </div>
+            <EmptyState
+             icon={BarChart3}
+             title="No hay reportes de turno en este período"
+             hint="Prueba con un rango de fechas más amplio."
+             action={
+             <Button
+             variant="outline"
+             size="sm"
+             onClick={() => {
+             const fmt = (d: Date) => d.toISOString().slice(0, 10);
+             setDateFrom(fmt(new Date(Date.now() - 30 * 86400000)));
+             setDateTo(fmt(new Date()));
+             }}
+             >
+             Ver últimos 30 días
+             </Button>
+             }
+             />
           ) : (
             <div className="overflow-x-auto -mx-1 px-1">
              <Table>
@@ -583,23 +598,23 @@ export default function ReportsPage() {
                 <p className="text-xs text-fg-muted uppercase tracking-wide mb-3">Arqueo de Caja (efectivo)</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                <p className="text-[10px] text-fg-subtle uppercase">Empezó con</p>
+                <p className="text-caption text-fg-subtle uppercase">Empezó con</p>
                 <p className="text-lg font-bold text-fg">{formatCurrency(selectedReport.openingAmount || 0)}</p>
                 </div>
                 <div>
-                <p className="text-[10px] text-fg-subtle uppercase">Entregó</p>
+                <p className="text-caption text-fg-subtle uppercase">Entregó</p>
                 <p className="text-lg font-bold text-warn-700">
                 {selectedReport.cashDelivered != null ? formatCurrency(selectedReport.cashDelivered) : '—'}
                 </p>
                 </div>
                 <div>
-                <p className="text-[10px] text-fg-subtle uppercase">Dejó en caja</p>
+                <p className="text-caption text-fg-subtle uppercase">Dejó en caja</p>
                 <p className="text-lg font-bold text-brand">
                 {selectedReport.cashLeft != null ? formatCurrency(selectedReport.cashLeft) : '—'}
                 </p>
                 </div>
                 <div>
-                <p className="text-[10px] text-fg-subtle uppercase">Entregado + Dejado</p>
+                <p className="text-caption text-fg-subtle uppercase">Entregado + Dejado</p>
                 <p className="text-lg font-bold text-fg">
                 {selectedReport.cashDelivered != null ? formatCurrency((selectedReport.cashDelivered || 0) + (selectedReport.cashLeft || 0)) : '—'}
                 </p>

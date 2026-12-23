@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import {
@@ -26,8 +26,8 @@ import {
  RefreshCw,
  CheckCircle2,
  Loader2,
- ShieldCheck,
- CalendarDays, TrendingUp, Workflow, MessageCircle, Megaphone } from 'lucide-react';
+  ShieldCheck,
+  CalendarDays, TrendingUp, Workflow, MessageCircle, Megaphone, Search, XCircle } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
 import toast from 'react-hot-toast';
 import { cn, formatCurrency } from '@/lib/utils';
@@ -40,6 +40,8 @@ import VersionBadge from '@/components/VersionBadge';
 import { useBusiness } from '@/hooks/useBusiness';
 import { useWindowAccess } from '@/hooks/useWindowAccess';
 import { cashierVisibleHrefs } from '@/lib/window-access';
+import { NAV_PAGES } from '@/lib/shortcuts';
+import { usePosStore, removeStoredCart } from '@/store/pos-store';
 import {
   Dialog,
   DialogContent,
@@ -123,6 +125,18 @@ const extraLinks = [
  { href: '/reports', label: 'Reportes', icon: BarChart3 },
 ];
 
+interface LinkDef {
+ href: string;
+ label: string;
+ icon: React.ComponentType<{ className?: string }>;
+}
+
+// G5: enlaces agrupados por uso para que el ADMIN no vea una columna de 20 filas sin jerarquía.
+const navGroups: Array<{ title: string; adminOnly?: boolean; links: LinkDef[] }> = [
+ { title: 'Operación', links: [...navLinks, ...extraLinks] },
+ { title: 'Administración', adminOnly: true, links: adminLinks },
+];
+
 export default function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -145,6 +159,31 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
   const [shiftResult, setShiftResult] = useState<ShiftResult | null>(null);
   const [shiftPreview, setShiftPreview] = useState<ShiftResult | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
+   const [navQuery, setNavQuery] = useState('');
+
+   // Atajo de navegación («G luego P») por ruta, para el tooltip del enlace.
+   const shortcutByHref = useMemo(() => {
+   const map = new Map<string, string>();
+   for (const page of NAV_PAGES) map.set(page.href, `G luego ${page.letter}`);
+   return map;
+   }, []);
+
+   const normalizedQuery = navQuery.trim().toLowerCase();
+   const filteredGroups = useMemo(
+   () =>
+   navGroups
+   .filter((g) => !g.adminOnly || isAdmin)
+   .map((g) => ({
+   ...g,
+   links: g.links.filter((link) => {
+   if (!isAdmin && !visibleForRole.has(link.href)) return false;
+   if (normalizedQuery && !link.label.toLowerCase().includes(normalizedQuery)) return false;
+   return true;
+   }),
+   }))
+   .filter((g) => g.links.length > 0),
+   [isAdmin, visibleForRole, normalizedQuery]
+   );
 
   const buildShiftPayload = () => {
     // Sin fechas: el servidor calcula el rango del turno (inicia donde termino
@@ -177,26 +216,29 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
     return pathname.startsWith(href);
   };
 
-  const renderLink = (link: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }) => {
-    const Icon = link.icon;
-    const active = isActive(link.href);
-    return (
-      <Link
-        key={link.href}
-        href={link.href}
-        onClick={onClose}
-        className={cn(
-          'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-          active
-            ? 'bg-primary/20 text-primary'
-            : 'text-fg-muted hover:bg-surface-3 hover:text-fg'
-        )}
-      >
-        <Icon className="h-5 w-5 flex-shrink-0" />
-        <span>{link.label}</span>
-      </Link>
-    );
-  };
+  const renderLink = (link: LinkDef) => {
+   const Icon = link.icon;
+   const active = isActive(link.href);
+   const shortcut = shortcutByHref.get(link.href);
+   return (
+   <Link
+   key={link.href}
+   href={link.href}
+   onClick={onClose}
+   aria-current={active ? 'page' : undefined}
+   title={shortcut ? `${link.label} · ${shortcut}` : link.label}
+   className={cn(
+   'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+   active
+   ? 'bg-primary/20 text-primary shadow-[inset_2px_0_0_var(--color-primary)]'
+   : 'text-fg-muted hover:bg-surface-3 hover:text-fg'
+   )}
+   >
+   <Icon className="h-5 w-5 flex-shrink-0" />
+   <span className="truncate">{link.label}</span>
+   </Link>
+   );
+   };
 
   return (
     <>
@@ -240,22 +282,29 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-        {navLinks
- .filter((link) => (isAdmin ? true : visibleForRole.has(link.href)))
- .map(renderLink)}
-          {isAdmin && (
-            <>
-              <div className="my-2 border-t border-line pt-2">
-                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-fg-subtle">Administración</p>
-              </div>
-              {adminLinks.map(renderLink)}
-            </>
-          )}
-          {extraLinks
- .filter((link) => (isAdmin ? true : visibleForRole.has(link.href)))
- .map(renderLink)}
-            </nav>
+        <nav className="flex-1 overflow-y-auto py-3 px-3" aria-label="Ventanas del sistema">
+         <div className="relative mb-2 px-1">
+         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-subtle" aria-hidden />
+         <Input
+         value={navQuery}
+         onChange={(e) => setNavQuery(e.target.value)}
+         placeholder="Buscar ventana…"
+         aria-label="Buscar ventana en el menú"
+         className="h-8 border-line bg-canvas pl-8 text-small"
+         />
+         </div>
+         {filteredGroups.length === 0 && (
+         <p className="flex items-center gap-2 px-3 py-3 text-small text-fg-subtle">
+         <XCircle className="h-4 w-4 shrink-0" aria-hidden /> Sin ventanas que coincidan
+         </p>
+         )}
+         {filteredGroups.map((group, idx) => (
+         <div key={group.title} className={cn(idx > 0 && 'mt-3 border-t border-line pt-2')}>
+         <p className="px-3 pb-1 text-caption font-semibold uppercase tracking-wider text-fg-subtle">{group.title}</p>
+         <div className="space-y-0.5">{group.links.map(renderLink)}</div>
+         </div>
+         ))}
+         </nav>
 
         {/* Bottom Actions */}
         <div className="border-t border-line p-3 space-y-2">
@@ -459,10 +508,10 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                     />
                     </div>
                     </div>
-                    <p className="text-[10px] text-fg-subtle">
+                    <p className="text-caption text-fg-subtle">
                     El dinero que entregas + el que dejas en caja se comparan con lo que debería haber según tus ventas en efectivo.
                     </p>
-                    <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+                    <label className="flex items-center gap-2 text-small text-fg-muted">
                     <input
                     type="checkbox"
                     className="h-4 w-4"
@@ -524,7 +573,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
 
                   if (!res.ok) {
                   const err = await res.json();
-                  alert('Error al cerrar turno: ' + (err.error || 'Error desconocido'));
+                  toast.error('No se pudo cerrar el turno: ' + (err.error || 'Error desconocido'));
                   return;
                   }
 
@@ -535,7 +584,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                   else if (report.emailResult) toast.error(report.emailResult.error || 'No se pudo enviar el resumen por correo');
                   }
                   } catch (error) {
-                  alert('Error de conexión al cerrar turno');
+                  toast.error('Error de conexión al cerrar turno. Inténtalo de nuevo.');
                   console.error('Error closing shift:', error);
                   } finally {
                   setClosingShift(false);
@@ -564,8 +613,12 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
             onClick={async () => {
                   // v5: no dependemos del redirect del servidor (puede resolver
                   // a una URL absoluta errónea detrás de proxies/host distinto).
-                  await signOut({ redirect: false });
-                  window.location.href = '/login';
+                  try {
+                   usePosStore.getState().clearCart();
+                   removeStoredCart();
+                   } catch { /* sin almacenamiento local */ }
+                   await signOut({ redirect: false });
+                   window.location.href = '/login';
                 }}
           >
             <LogOut className="h-5 w-5" />

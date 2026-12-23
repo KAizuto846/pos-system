@@ -479,7 +479,7 @@ export function ImportSection() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
- <h1 className="text-2xl font-bold text-fg">Datos: respaldos, importar y exportar</h1>
+ <h1 className="text-h1 font-semibold tracking-tight text-fg">Datos: respaldos, importar y exportar</h1>
           <p className="mt-1 text-sm text-fg-muted">
  Tres bloques separados: <strong className="text-fg">datos del propio POS</strong> (respaldo JSON), <strong className="text-fg">exportar a CSV</strong> (inventario y finanzas) e <strong className="text-fg">importar desde otros programas</strong> (.dbf y .csv).
           </p>
@@ -581,7 +581,7 @@ export function ImportSection() {
  className="border-line-strong bg-surface text-fg"
  disabled={!backupConfig.cloud || backupConfig.cloud.provider === 'none'}
  />
- <p className="text-[11px] text-fg-subtle">
+ <p className="text-caption text-fg-subtle">
  Vincula tu cuenta en la app de escritorio del proveedor (Google Drive, OneDrive o Dropbox) y pega aquí
  la ruta local de la carpeta sincronizada: cada respaldo se copia ahí automáticamente.
  </p>
@@ -624,7 +624,7 @@ export function ImportSection() {
               <div key={f.name} className="flex items-center justify-between rounded-md border border-line bg-surface/40 px-3 py-2">
               <div className="min-w-0">
               <p className="truncate text-sm font-medium text-fg">{f.name}</p>
-              <p className="text-[11px] text-fg-subtle">
+              <p className="text-caption text-fg-subtle">
               {formatBytes(f.size)} · {new Date(f.mtime).toLocaleString('es-MX')}
               </p>
               </div>
@@ -653,7 +653,7 @@ export function ImportSection() {
           {/* Importar un respaldo JSON desde archivo */}
  <div className="space-y-2 rounded-lg border border-line bg-surface/40 p-3">
  <Label className="text-xs text-fg-muted">Importar respaldo desde archivo (.json)</Label>
- <p className="text-[11px] text-fg-subtle">
+ <p className="text-caption text-fg-subtle">
  Restaura la base de datos desde un archivo <code>backup-*.json</code> (otro equipo, USB, nube).
  Reemplaza TODOS los datos actuales, igual que «Restaurar».
  </p>
@@ -767,7 +767,7 @@ export function ImportSection() {
  >
  <Download className="h-4 w-4" /> Movimientos de finanzas (CSV)
  </a>
- <span className="basis-full text-[11px] text-fg-subtle">
+ <span className="basis-full text-caption text-fg-subtle">
  Ventas y pedidos tienen su propio botón CSV en sus ventanas (Ventas, Pedidos).
  </span>
  </CardContent>
@@ -779,8 +779,8 @@ export function ImportSection() {
  <Upload className="h-4.5 w-4.5 text-warn-600" />
  </span>
  <div>
- <h2 className="text-[16px] font-semibold text-fg">Importar desde otros programas</h2>
- <p className="text-[12px] text-fg-muted">Solo archivos .dbf (Aspel) y .csv de otros sistemas. El respaldo del propio POS se importa en el bloque de arriba.</p>
+ <h2 className="text-body font-semibold text-fg">Importar desde otros programas</h2>
+ <p className="text-small text-fg-muted">Solo archivos .dbf (Aspel) y .csv de otros sistemas. El respaldo del propio POS se importa en el bloque de arriba.</p>
  </div>
  </div>
 
@@ -890,7 +890,7 @@ export function ImportSection() {
                       <div className="flex items-center justify-between gap-4">
                         <div className="space-y-0.5">
                           <Label className="text-sm text-fg-muted">Actualizar por</Label>
-                          <p className="text-[11px] text-fg-subtle">
+                          <p className="text-caption text-fg-subtle">
                             Criterio para reemplazar un producto del inventario: mismo código de barras o mismo nombre.
                           </p>
                         </div>
@@ -946,7 +946,7 @@ export function ImportSection() {
                           <th key={col} className="px-2 py-2 text-xs font-medium uppercase text-fg-subtle">
                             {col}
                             {ASPEL_AUTO_MAP[col.toLowerCase()] && (
-                              <Badge variant="outline" className="ml-1 border-brand-strong bg-brand/30 text-[10px] text-brand">
+                              <Badge variant="outline" className="ml-1 border-brand-strong bg-brand/30 text-caption text-brand">
                                 auto
                               </Badge>
                             )}
@@ -1163,11 +1163,11 @@ export function ImportSection() {
               <Input
                 id="deletePassword"
                 type="password"
-                placeholder="Ingresa tu contrasena"
+                placeholder="Ingresa tu contraseña"
                 value={deletePassword}
                 onChange={(e) => setDeletePassword(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleDeleteAll(); }}
-                className="border-line-strong bg-line text-fg"
+                className="border-line-strong bg-surface text-fg"
               />
             </div>
           </div>

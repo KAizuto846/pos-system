@@ -455,12 +455,12 @@ export default function TaxesPage() {
                     <div className="space-y-2">
                       <Label htmlFor={`name-${key}`}>Nombre</Label>
                       <Input id={`name-${key}`} value={rule.name} onChange={(e) => updateRule(index, { name: e.target.value })} placeholder={`Impuesto ${index + 1}`} />
-                      <p className="text-[11px] text-fg-subtle">Se muestra en el POS y en el ticket.</p>
+                      <p className="text-caption text-fg-subtle">Se muestra en el POS y en el ticket.</p>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor={`pct-${key}`}>Aumento (%)</Label>
                       <Input id={`pct-${key}`} type="number" min="0" max="1000" step="0.5" value={rule.percentage} onChange={(e) => updateRule(index, { percentage: e.target.value })} />
-                      <p className="text-[11px] text-fg-subtle">{formatCurrency(100)} → <span className="font-medium text-fg">{formatCurrency(rule.roundAmount ? Math.ceil(100 * (1 + pct / 100)) : Math.round(100 * (1 + pct / 100) * 100) / 100)}</span> de ejemplo</p>
+                      <p className="text-caption text-fg-subtle">{formatCurrency(100)} → <span className="font-medium text-fg">{formatCurrency(rule.roundAmount ? Math.ceil(100 * (1 + pct / 100)) : Math.round(100 * (1 + pct / 100) * 100) / 100)}</span> de ejemplo</p>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor={`time-${key}`}>Desde</Label>
@@ -475,7 +475,7 @@ export default function TaxesPage() {
                         <Clock className="h-4 w-4 text-fg-subtle" />
                         <Input id={`end-${key}`} type="time" value={rule.endTime} onChange={(e) => updateRule(index, { endTime: e.target.value })} />
                       </div>
-                      <p className="text-[11px] text-fg-subtle">Vacío = desde esa hora en adelante.</p>
+                      <p className="text-caption text-fg-subtle">Vacío = desde esa hora en adelante.</p>
                     </div>
                   </div>
 
@@ -483,7 +483,7 @@ export default function TaxesPage() {
                     <div className="space-y-2">
                       <Label>Duración al activar manualmente (horas, opcional)</Label>
                       <Input type="number" min="0.5" step="0.5" value={rule.durationHours} onChange={(e) => updateRule(index, { durationHours: e.target.value })} placeholder="Ej. 4" />
-                      <p className="text-[11px] text-fg-subtle">Solo aplica con “Aplicar ahora”: el impuesto expira solo tras esas horas.</p>
+                      <p className="text-caption text-fg-subtle">Solo aplica con “Aplicar ahora”: el impuesto expira solo tras esas horas.</p>
                     </div>
                     <div className="flex items-end justify-between gap-3 rounded-lg border border-line bg-canvas px-4 py-3">
                     <div>
@@ -546,7 +546,7 @@ export default function TaxesPage() {
                         <Input type="number" min="0" value={rule.scopeValue} onChange={(e) => updateRule(index, { scopeValue: e.target.value })} placeholder="Precio mínimo" />
                       </div>
                     )}
-                    <p className="text-[11px] text-fg-subtle">
+                    <p className="text-caption text-fg-subtle">
                       {rule.affectedCount ? `${rule.affectedCount} productos en este alcance.` : 'El alcance se calcula al guardar.'}
                     </p>
                   </div>
@@ -555,7 +555,7 @@ export default function TaxesPage() {
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <Label>Condiciones de la venta</Label>
-                        <p className="mt-0.5 text-[12px] text-fg-subtle">Se cobra solo si se cumplen todas. Sin condiciones = aplica a toda venta del alcance.</p>
+                        <p className="mt-0.5 text-small text-fg-subtle">Se cobra solo si se cumplen todas. Sin condiciones = aplica a toda venta del alcance.</p>
                       </div>
                       <Button type="button" variant="outline" size="sm" disabled={rule.conditions.length >= 10}
                         onClick={() => updateRule(index, { conditions: [...rule.conditions, { type: 'MIN_TOTAL', value: '' }] })}>
@@ -564,7 +564,7 @@ export default function TaxesPage() {
                     </div>
 
                     {rule.conditions.length === 0 ? (
-                      <p className="rounded-md border border-dashed border-line px-4 py-3 text-[13px] text-fg-subtle">
+                      <p className="rounded-md border border-dashed border-line px-4 py-3 text-small text-fg-subtle">
                         Sin condiciones extra: aplica a todas las ventas de su alcance en su horario.
                       </p>
                     ) : (

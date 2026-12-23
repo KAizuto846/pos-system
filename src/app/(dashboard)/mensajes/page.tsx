@@ -1,4 +1,5 @@
 'use client';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 // Ventana de mensajes y anuncios (DISENO-MEJORAS-13 §8.6) — ADMIN.
 // Tabs: Campañas (borradores), Mensajes (bitácora) y Propuestas (motor §8.4).
@@ -57,6 +58,7 @@ const GOAL_BY_KIND: Record<string, string> = {
 const money = (n: number) => '$' + (n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function MensajesPage() {
+ const confirm = useConfirm();
   const [tab, setTab] = useState<'campanas' | 'mensajes' | 'propuestas'>('propuestas');
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -99,7 +101,7 @@ export default function MensajesPage() {
   useEffect(() => { void load(); }, [load]);
 
   const campaignAction = async (c: Campaign, action: string) => {
-    if (action === 'launch' && !window.confirm(`¿Lanzar «${c.name}»? Se enviarán mensajes a los clientes del segmento con consentimiento (se puede pausar).`)) return;
+    if (action === 'launch' && !(await confirm({ title: `¿Lanzar «${c.name}»?`, body: 'Se enviarán mensajes a los clientes del segmento con consentimiento (se puede pausar).', confirmLabel: 'Lanzar campaña' }))) return;
     setBusyCampaign(c.id);
     try {
       const res = await fetch(`/api/campaigns/${c.id}`, {
@@ -323,8 +325,8 @@ export default function MensajesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[28px] font-semibold text-fg">Mensajes y anuncios</h1>
-        <p className="text-[15px] text-fg-muted">Propuestas con números, campañas en borrador y bitácora de lo enviado.</p>
+        <h1 className="text-h1 font-semibold text-fg">Mensajes y anuncios</h1>
+        <p className="text-body text-fg-muted">Propuestas con números, campañas en borrador y bitácora de lo enviado.</p>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -345,10 +347,10 @@ export default function MensajesPage() {
       </div>
 
       {loading ? (
-        <p className="text-[14px] text-fg-muted">Cargando…</p>
+        <p className="text-body text-fg-muted">Cargando…</p>
       ) : tab === 'propuestas' ? (
         suggestions.length === 0 ? (
-          <Card><CardContent className="py-8 text-center text-[14px] text-fg-muted">Hoy no hay promociones que el motor considere útiles: nada por vencer, sin exceso de inventario ni clientes inactivos suficientes.</CardContent></Card>
+          <Card><CardContent className="py-8 text-center text-body text-fg-muted">Hoy no hay promociones que el motor considere útiles: nada por vencer, sin exceso de inventario ni clientes inactivos suficientes.</CardContent></Card>
         ) : (
           <div className="space-y-3">
             {suggestions.slice(0, sugLimit).map((s, i) => (
@@ -357,18 +359,18 @@ export default function MensajesPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge className={URGENCY_CLASS[s.urgency]}>{s.urgency}</Badge>
                     <Badge>{KIND_LABEL[s.kind] ?? s.kind}</Badge>
-                    <p className="text-[15px] font-medium text-fg">{s.title}</p>
+                    <p className="text-body font-medium text-fg">{s.title}</p>
                   </div>
-                  <p className="text-[13px] text-fg-muted">{s.reason}</p>
-                  <p className="text-[13px] text-fg">
+                  <p className="text-small text-fg-muted">{s.reason}</p>
+                  <p className="text-small text-fg">
                     Descuento propuesto: <strong>−{s.discountPct}%</strong>
                     {s.marginNowPct > 0 && <> · margen {s.marginNowPct}% → <strong>{s.marginAfterPct}%</strong></>}
                     {Object.entries(s.numbers).map(([k, v]) => (
-                      <span key={k} className="ml-2 text-[12px] text-fg-subtle">{k}: {typeof v === 'number' ? v.toLocaleString('es-MX') : v}</span>
+                      <span key={k} className="ml-2 text-small text-fg-subtle">{k}: {typeof v === 'number' ? v.toLocaleString('es-MX') : v}</span>
                     ))}
                   </p>
                   {s.simulation && (
-                    <p className="text-[12px] text-fg-subtle">
+                    <p className="text-small text-fg-subtle">
                       Simulación: {s.simulation.unitsNew} piezas → margen {money(s.simulation.marginNew)} vs {money(s.simulation.marginNow)} hoy. {s.simulation.note}
                     </p>
                   )}
@@ -388,7 +390,7 @@ export default function MensajesPage() {
  </div>
  </div>
  ) : (
- <p className="text-[12px] text-fg-subtle">Audiencia sugerida: {s.audienceHint}{s.edited ? ' · editada' : ''}</p>
+ <p className="text-small text-fg-subtle">Audiencia sugerida: {s.audienceHint}{s.edited ? ' · editada' : ''}</p>
  )}
  <div className="flex flex-wrap gap-2">
  {editing !== suggestionKey(s) && (
@@ -412,7 +414,7 @@ export default function MensajesPage() {
         )
       ) : tab === 'campanas' ? (
         campaigns.length === 0 ? (
-          <Card><CardContent className="py-8 text-center text-[14px] text-fg-muted">Aún no hay campañas. Convierte una propuesta en borrador desde la pestaña «Propuestas».</CardContent></Card>
+          <Card><CardContent className="py-8 text-center text-body text-fg-muted">Aún no hay campañas. Convierte una propuesta en borrador desde la pestaña «Propuestas».</CardContent></Card>
         ) : (
           <div className="space-y-3">
             {campaigns.map((c) => {
@@ -427,23 +429,23 @@ export default function MensajesPage() {
                 <Card key={c.id}>
                   <CardContent className="space-y-2 py-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-[15px] font-medium text-fg">{c.name}</p>
+                      <p className="text-body font-medium text-fg">{c.name}</p>
                       <Badge>{c.status === 'draft' ? 'Borrador' : c.status === 'running' ? 'Enviando' : c.status === 'paused' ? 'Pausada' : c.status === 'done' ? 'Terminada' : c.status === 'cancelled' ? 'Cancelada' : c.status}</Badge>
                       <Badge>{c.channel}</Badge>
                     </div>
-                    <p className="text-[13px] text-fg-muted">{c.body}</p>
+                    <p className="text-small text-fg-muted">{c.body}</p>
                     {total > 0 && (
                       <div className="space-y-1">
                         <div className="h-2 w-full overflow-hidden rounded bg-surface-2">
                           <div className="h-full bg-ok-600" style={{ width: `${Math.round((sent / total) * 100)}%` }} />
                         </div>
-                        <p className="text-[12px] text-fg-subtle">Enviados {sent} · fallidos {failed} · pendientes {pending} · sin consentimiento {optedOut} (tope diario {c.dailyCap})</p>
+                        <p className="text-small text-fg-subtle">Enviados {sent} · fallidos {failed} · pendientes {pending} · sin consentimiento {optedOut} (tope diario {c.dailyCap})</p>
                       </div>
                     )}
                     {aud && (
-                      <p className="text-[12px] text-fg-muted">Alcance: {aud.reachable} clientes · con teléfono {aud.withPhone} · con consentimiento {aud.withOptIn} (excluidos {aud.excludedByOptIn})</p>
+                      <p className="text-small text-fg-muted">Alcance: {aud.reachable} clientes · con teléfono {aud.withPhone} · con consentimiento {aud.withOptIn} (excluidos {aud.excludedByOptIn})</p>
                     )}
-                    <p className="text-[12px] text-fg-subtle">Objetivo: {c.goal} · {new Date(c.createdAt).toLocaleDateString('es-MX')}</p>
+                    <p className="text-small text-fg-subtle">Objetivo: {c.goal} · {new Date(c.createdAt).toLocaleDateString('es-MX')}</p>
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" variant="secondary" onClick={() => void loadAudience(c)}>Ver alcance</Button>
                       <Button size="sm" variant="secondary" onClick={() => (c.mediaPath ? window.open(`/api/campaigns/${c.id}/image`, '_blank') : void openProposal(c))} disabled={busyCampaign === c.id}>{c.mediaPath ? 'Ver imagen' : 'Crear publicidad'}</Button>
@@ -474,10 +476,10 @@ export default function MensajesPage() {
       ))}
       </div>
       {messages.length === 0 ? (
-      <Card><CardContent className="py-6 text-center text-[13px] text-fg-muted">No hay mensajes con este filtro.</CardContent></Card>
+      <Card><CardContent className="py-6 text-center text-small text-fg-muted">No hay mensajes con este filtro.</CardContent></Card>
       ) : messages.map((m) => (
       <Card key={m.id}>
-      <CardContent className="space-y-1 py-2 text-[13px]">
+      <CardContent className="space-y-1 py-2 text-small">
       <button type="button" className="flex w-full flex-wrap items-center gap-2 text-left" onClick={() => setExpandedMsg(expandedMsg === m.id ? null : m.id)}>
       <Badge>{m.channel}</Badge>
       <span className="text-fg-subtle">{new Date(m.createdAt).toLocaleString('es-MX')}</span>
@@ -498,7 +500,7 @@ export default function MensajesPage() {
  {showCreate && (
  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => setShowCreate(false)}>
  <div className="w-full max-w-md space-y-3 rounded-xl border border-line bg-surface p-4" onClick={(e) => e.stopPropagation()}>
- <h3 className="text-[16px] font-semibold text-fg">Crear publicidad</h3>
+ <h3 className="text-body font-semibold text-fg">Crear publicidad</h3>
  <div className="space-y-1"><Label className="text-xs">Nombre</Label><Input value={newCamp.name} onChange={(e) => setNewCamp({ ...newCamp, name: e.target.value })} placeholder="Ej. Promo fin de semana" /></div>
  <div className="space-y-1"><Label className="text-xs">Texto del anuncio</Label><Input value={newCamp.body} onChange={(e) => setNewCamp({ ...newCamp, body: e.target.value })} placeholder="Hola {{nombre}}: …" /></div>
  <div className="grid grid-cols-2 gap-2">
@@ -524,18 +526,18 @@ export default function MensajesPage() {
  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={() => { setPropCampaign(null); setProposal(null); }}>
  <div className="w-full max-w-lg space-y-3 rounded-xl border border-line bg-surface p-4" onClick={(e) => e.stopPropagation()}>
  <div>
- <h3 className="text-[16px] font-semibold text-fg">Propuesta de publicidad</h3>
- <p className="text-[12px] text-fg-muted">Campaña: {propCampaign.name}. Revisa y ajusta antes de generar la imagen.</p>
+ <h3 className="text-body font-semibold text-fg">Propuesta de publicidad</h3>
+ <p className="text-small text-fg-muted">Campaña: {propCampaign.name}. Revisa y ajusta antes de generar la imagen.</p>
  </div>
  {propLoading || !proposal ? (
- <p className="text-[13px] text-fg-muted">El agente está preparando la propuesta…</p>
+ <p className="text-small text-fg-muted">El agente está preparando la propuesta…</p>
  ) : (
  <div className="space-y-2">
  <Badge>{proposal.source === 'agente' ? 'Propuesta del agente' : 'Plantilla (agente no configurado)'}</Badge>
  <div className="space-y-1"><Label className="text-xs">Título / nombre de la publicidad</Label><Input value={proposal.title} onChange={(e) => setProposal({ ...proposal, title: e.target.value })} /></div>
  <div className="space-y-1"><Label className="text-xs">Texto del anuncio</Label><Input value={proposal.body} onChange={(e) => setProposal({ ...proposal, body: e.target.value })} /></div>
  <div className="space-y-1"><Label className="text-xs">Descripción para la imagen (prompt)</Label>
- <textarea className="min-h-[80px] w-full rounded-md border border-line bg-surface p-2 text-[13px] text-fg" value={proposal.prompt} onChange={(e) => setProposal({ ...proposal, prompt: e.target.value })} />
+ <textarea className="min-h-[80px] w-full rounded-md border border-line bg-surface p-2 text-small text-fg" value={proposal.prompt} onChange={(e) => setProposal({ ...proposal, prompt: e.target.value })} />
  </div>
  <div className="flex justify-end gap-2 pt-1">
  <Button variant="secondary" size="sm" onClick={() => { setPropCampaign(null); setProposal(null); }}>Cancelar</Button>

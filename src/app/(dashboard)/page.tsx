@@ -250,10 +250,10 @@ export default function DashboardPage() {
  {/* ── Hero: saludo + venta de hoy ── */}
  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
  <div>
- <h1 className="text-2xl font-bold text-fg">
+ <h1 className="text-h1 font-semibold tracking-tight text-fg">
  {greeting()}{session?.user?.name ? `, ${session.user.name}` : ''}
  </h1>
- <p className="mt-1 text-[15px] text-fg-muted capitalize">{today}</p>
+ <p className="mt-1 text-body text-fg-muted capitalize">{today}</p>
  </div>
  <div className="flex items-center gap-3">
  <UserThemeToggle />
@@ -308,7 +308,7 @@ export default function DashboardPage() {
  <div className="mt-3 text-3xl font-bold tracking-tight text-fg">
  {stats?.totalProducts ?? 0}
  </div>
- <p className="mt-1 text-[13px] text-fg-subtle">en catálogo</p>
+ <p className="mt-1 text-small text-fg-subtle">en catálogo</p>
  </CardContent>
  </Card>
 
@@ -323,7 +323,7 @@ export default function DashboardPage() {
  <div className="mt-3 text-3xl font-bold tracking-tight text-fg">
  {stats?.totalUsers ?? 0}
  </div>
- <p className="mt-1 text-[13px] text-fg-subtle">registrados</p>
+ <p className="mt-1 text-small text-fg-subtle">registrados</p>
  </CardContent>
  </Card>
  </>
@@ -333,7 +333,7 @@ export default function DashboardPage() {
  {/* ── Filtros de inventario ── */}
  <Card className="border-line bg-surface">
  <CardHeader className="flex flex-row items-center justify-between pb-3">
- <CardTitle className="flex items-center gap-2 text-[15px] font-medium text-fg">
+ <CardTitle className="flex items-center gap-2 text-body font-medium text-fg">
  <Filter className="h-4 w-4 text-brand-strong" />
  Filtros de inventario
  </CardTitle>
@@ -345,7 +345,7 @@ export default function DashboardPage() {
  </CardHeader>
  <CardContent className="flex flex-wrap items-end gap-4">
  <div className="min-w-44 flex-1 space-y-1.5 sm:flex-none">
- <Label className="text-[13px] text-fg-muted">Proveedor</Label>
+ <Label className="text-small text-fg-muted">Proveedor</Label>
  <Select value={filterSupplier} onValueChange={changeSupplierFilter}>
  <SelectTrigger className="w-full border-line bg-canvas text-fg sm:w-56">
  <SelectValue placeholder="Todos los proveedores" />
@@ -359,7 +359,7 @@ export default function DashboardPage() {
  </Select>
  </div>
  <div className="min-w-44 flex-1 space-y-1.5 sm:flex-none">
- <Label className="text-[13px] text-fg-muted">Departamento</Label>
+ <Label className="text-small text-fg-muted">Departamento</Label>
  <Select value={filterDepartment} onValueChange={changeDepartmentFilter}>
  <SelectTrigger className="w-full border-line bg-canvas text-fg sm:w-56">
  <SelectValue placeholder="Todos los departamentos" />
@@ -428,7 +428,7 @@ export default function DashboardPage() {
  filteredLowStock.length === 0 ? (
  <div className="py-10 text-center">
  <Package className="mx-auto h-10 w-10 text-ok-600" />
- <p className="mt-3 text-[15px] font-medium text-fg">Inventario saludable</p>
+ <p className="mt-3 text-body font-medium text-fg">Inventario saludable</p>
  <p className="mt-1 text-sm text-fg-muted">No hay productos bajos de stock con los filtros actuales.</p>
  </div>
  ) : (
@@ -438,7 +438,7 @@ export default function DashboardPage() {
  key={product.id}
  className="flex items-center justify-between gap-3 rounded-lg bg-canvas px-4 py-2.5 ring-1 ring-line/70"
  >
- <span className="min-w-0 truncate text-[15px] text-fg" title={product.name}>{product.name}</span>
+ <span className="min-w-0 truncate text-body text-fg" title={product.name}>{product.name}</span>
  <span className={`shrink-0 text-sm font-semibold ${
  product.stock === 0 ? 'text-danger-600' : 'text-warn-600'
  }`}>
@@ -447,7 +447,7 @@ export default function DashboardPage() {
  </div>
  ))}
  {filteredLowStock.length > 12 && (
- <p className="pt-1 text-center text-[13px] text-fg-subtle">
+ <p className="pt-1 text-center text-small text-fg-subtle">
  y {filteredLowStock.length - 12} más…
  </p>
  )}
@@ -456,7 +456,7 @@ export default function DashboardPage() {
  ) : filteredExpiring.length === 0 ? (
  <div className="py-10 text-center">
  <CalendarClock className="mx-auto h-10 w-10 text-ok-600" />
- <p className="mt-3 text-[15px] font-medium text-fg">Sin caducidades próximas</p>
+ <p className="mt-3 text-body font-medium text-fg">Sin caducidades próximas</p>
  <p className="mt-1 text-sm text-fg-muted">Nada por caducar en los próximos 60 días.</p>
  </div>
  ) : (
@@ -474,12 +474,12 @@ export default function DashboardPage() {
  }`}
  >
  <div className="flex min-w-0 items-center gap-3">
- <span className="min-w-0 truncate text-[15px] text-fg" title={b.name}>{b.name}</span>
+ <span className="min-w-0 truncate text-body text-fg" title={b.name}>{b.name}</span>
  <span className="shrink-0 text-xs text-fg-muted">
  {b.quantity} pzs · vence {new Date(b.expiresAt).toLocaleDateString('es-MX', { month: '2-digit', year: 'numeric' })}
  </span>
  </div>
- <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${
+ <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-small font-semibold ${
  critical ? 'bg-danger-100 text-danger-700' : 'bg-warn-200/70 text-warn-700'
  }`}>
  {daysLeft <= 0 ? 'VENCIDO' : `${daysLeft} días`}
@@ -488,7 +488,7 @@ export default function DashboardPage() {
  );
  })}
  {filteredExpiring.length > 12 && (
- <p className="pt-1 text-center text-[13px] text-fg-subtle">
+ <p className="pt-1 text-center text-small text-fg-subtle">
  y {filteredExpiring.length - 12} más…
  </p>
  )}

@@ -16,7 +16,7 @@ function inline(text: string, keyPrefix: string): React.ReactNode[] {
     const token = m[0];
     if (token.startsWith('`')) {
       nodes.push(
-        <code key={`${keyPrefix}-c${i}`} className="rounded bg-surface-3 px-1 py-0.5 font-mono text-[12px] text-fg">
+        <code key={`${keyPrefix}-c${i}`} className="rounded bg-surface-3 px-1 py-0.5 font-mono text-small text-fg">
           {token.slice(1, -1)}
         </code>
       );
@@ -62,7 +62,7 @@ export function renderMarkdown(src: string): React.ReactNode {
       }
       i++; // saltar cierre
       out.push(
-        <pre key={`pre-${blockKey++}`} className="my-1.5 overflow-x-auto rounded-md bg-surface-3 p-2 font-mono text-[12px] text-fg">
+        <pre key={`pre-${blockKey++}`} className="my-1.5 overflow-x-auto rounded-md bg-surface-3 p-2 font-mono text-small text-fg">
           {code.join('\n')}
         </pre>
       );
@@ -82,7 +82,7 @@ export function renderMarkdown(src: string): React.ReactNode {
       }
       out.push(
         <div key={`tbl-${blockKey++}`} className="my-1.5 overflow-x-auto">
-          <table className="w-full border-collapse text-[12px]">
+          <table className="w-full border-collapse text-small">
             <thead>
               <tr>
                 {header.map((h, hi) => (
@@ -109,7 +109,7 @@ export function renderMarkdown(src: string): React.ReactNode {
     const h = /^(#{1,4})\s+(.*)$/.exec(line);
     if (h) {
       const level = h[1].length;
-      const cls = level <= 2 ? 'text-[15px] font-semibold text-fg mt-2 mb-1' : 'text-[14px] font-semibold text-fg mt-1.5 mb-0.5';
+      const cls = level <= 2 ? 'text-body font-semibold text-fg mt-2 mb-1' : 'text-body font-semibold text-fg mt-1.5 mb-0.5';
       out.push(<p key={`h-${blockKey++}`} className={cls}>{inline(h[2], `h${blockKey}`)}</p>);
       i++;
       continue;
@@ -125,7 +125,7 @@ export function renderMarkdown(src: string): React.ReactNode {
       out.push(
         <ul key={`ul-${blockKey++}`} className="my-1 list-disc space-y-0.5 pl-5">
           {items.map((it, ii) => (
-            <li key={ii} className="text-[13px] leading-snug text-fg">{inline(it, `li${ii}`)}</li>
+            <li key={ii} className="text-small leading-snug text-fg">{inline(it, `li${ii}`)}</li>
           ))}
         </ul>
       );
@@ -152,7 +152,7 @@ export function renderMarkdown(src: string): React.ReactNode {
       i++;
     }
     out.push(
-      <p key={`p-${blockKey++}`} className="my-1 whitespace-pre-wrap text-[13px] leading-relaxed text-fg">
+      <p key={`p-${blockKey++}`} className="my-1 whitespace-pre-wrap text-small leading-relaxed text-fg">
         {inline(para.join('\n'), `p${blockKey}`)}
       </p>
     );

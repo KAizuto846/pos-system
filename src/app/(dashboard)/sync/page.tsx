@@ -1,4 +1,5 @@
 'use client';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
@@ -66,6 +67,7 @@ interface RelaySyncResult {
 }
 
 export function SyncSection() {
+ const confirm = useConfirm();
   const [stats, setStats] = useState<SyncStats | null>(null);
   const [peers, setPeers] = useState<DiscoveredServer[]>([]);
   const [lastResult, setLastResult] = useState<SyncResult | null>(null);
@@ -170,7 +172,7 @@ export function SyncSection() {
 
   const runTsDisconnect = async () => {
     if (tsBusy) return;
-    if (!window.confirm('¿Desconectar este equipo de Tailscale y apagar la URL publica?')) return;
+    if (!(await confirm({ title: '¿Desconectar este equipo de Tailscale?', body: 'Se apagará la URL pública de este equipo.', confirmLabel: 'Desconectar', destructive: true }))) return;
     setTsBusy('disconnect');
     setTsProgress([]);
     setTsDone(null);
@@ -321,11 +323,12 @@ export function SyncSection() {
 
   const handleCopyFullDb = async (peer: DiscoveredServer) => {
     const peerUrl = `${peer.ip}:${peer.port}`;
-    const confirmed = window.confirm(
-      `¿Copiar TODA la base de datos de "${peer.name || peerUrl}" a este equipo?\n\n` +
-      'Se REEMPLAZARÁ toda la información local (productos, ventas, finanzas, usuarios) ' +
-      'con la base de datos del otro equipo.\n\nEsta acción no se puede deshacer. ¿Continuar?'
-    );
+    const confirmed = await confirm({
+     title: `¿Copiar la base de datos de "${peer.name || peerUrl}" a este equipo?`,
+     body: 'Se reemplazará toda la información local (productos, ventas, finanzas, usuarios) con la del otro equipo. Esta acción no se puede deshacer.',
+     confirmLabel: 'Copiar base de datos',
+     destructive: true,
+    });
     if (!confirmed) return;
     setCopyingPeer(peerUrl);
     try {
@@ -493,7 +496,7 @@ export function SyncSection() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-fg">Sincronizacion</h1>
+          <h1 className="text-h1 font-semibold tracking-tight text-fg">Sincronizacion</h1>
           <p className="text-fg-muted mt-1">
             Conecta tus equipos para que compartan inventario, ventas y productos en tiempo real.
           </p>
@@ -591,18 +594,18 @@ export function SyncSection() {
                     </button>
                   </div>
                   {tsState.funnelEnabled && tsState.funnelReachable === false && (
-                    <p className="text-[11px] text-danger-400 mt-1.5">
+                    <p className="text-caption text-danger-400 mt-1.5">
                       La URL publica NO responde todavía (el certificado HTTPS puede tardar unos minutos en generarse). Reintenta en un momento o pulsa &quot;Reparar automaticamente&quot;.
                     </p>
                   )}
                   {tsState.funnelEnabled && tsState.funnelReachable !== false && (
-                    <p className="text-[11px] text-fg-subtle mt-1.5">
+                    <p className="text-caption text-fg-subtle mt-1.5">
                       Abrela desde el celular con datos moviles. La URL esta protegida por el login del POS; usa una contrasena fuerte.
                     </p>
                   )}
                   {!tsState.funnelEnabled && (
                     <>
-                      <p className="text-[11px] text-warn-400 mt-1.5">
+                      <p className="text-caption text-warn-400 mt-1.5">
                         La URL solo funciona entre equipos con Tailscale. Para abrirla desde cualquier WiFi hay que habilitar Funnel en la consola de Tailscale.
                       </p>
                       {tsState.capUrl && (
@@ -678,7 +681,7 @@ export function SyncSection() {
                   Verificar requisitos
                 </Button>
                 {!isWindows && (
-                  <span className="text-[11px] text-fg-subtle self-center">(los botones se activan en la app de Windows)</span>
+                  <span className="text-caption text-fg-subtle self-center">(los botones se activan en la app de Windows)</span>
                 )}
               </div>
             </div>
@@ -697,7 +700,7 @@ export function SyncSection() {
                       ? `Se encontraron ${peers.length} equipo${peers.length === 1 ? '' : 's'} en la red${peersUpdatedAt ? ` — detectados hace ${Math.max(1, Math.round((now - peersUpdatedAt.getTime()) / 1000))}s` : ''}.`
                       : 'Todavia no se detectan otros equipos. Pulsa "Buscar ahora".'}
                   </p>
-                  <p className="text-[11px] text-fg-subtle mt-0.5">
+                  <p className="text-caption text-fg-subtle mt-0.5">
                     Con el botón <span className="text-fg-muted">Copiar BD</span> reemplazas TODA la información local por la del equipo seleccionado (como una copia de seguridad en vivo). Despues sigue sincronizando solo en tiempo real.
                   </p>
                 </div>
@@ -969,7 +972,7 @@ SYNC_SECRET="tu-secreto" PORT=8099 node server.js`}
                 className="w-full font-mono text-sm"
                 disabled={tsBusy !== null}
               />
-              <p className="text-[11px] text-fg-subtle">
+              <p className="text-caption text-fg-subtle">
                 Se genera en la consola de Tailscale (Settings &rarr; Keys). Marca la casilla &ldquo;Reusable&rdquo; si la vas a reutilizar. Desde la primera conexion la app la guarda cifrada: solo se pide de nuevo si reparas sin heredar la anterior.
               </p>
             </div>

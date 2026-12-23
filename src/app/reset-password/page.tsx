@@ -62,19 +62,19 @@ function ResetPasswordForm() {
           <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-strong text-lg font-semibold text-white shadow-[0_6px_16px_-8px_rgba(5,150,105,0.4)]">
             P
           </div>
-          <h1 className="text-[22px] font-medium tracking-tight text-fg">Nueva contraseña</h1>
-          <p className="mt-1.5 text-[13px] text-fg-muted">Pega tu token y elige una contraseña nueva</p>
+          <h1 className="text-title font-medium tracking-tight text-fg">Nueva contraseña</h1>
+          <p className="mt-1.5 text-small text-fg-muted">Pega tu token y elige una contraseña nueva</p>
         </div>
 
         <div className="rounded-2xl border border-line/70 bg-surface-2/40 p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-3 py-2.5 text-[12px] text-danger-300">
+              <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-3 py-2.5 text-small text-danger-300">
                 {error}
               </div>
             )}
             {success && (
-              <div className="rounded-lg border border-brand/25 bg-brand/10 px-3 py-2.5 text-[12px] text-ok-300">
+              <div className="rounded-lg border border-brand/25 bg-brand/10 px-3 py-2.5 text-small text-ok-300">
                 <p>{success}</p>
                 <Link href="/login" className="mt-2 inline-block font-medium text-brand hover:underline">
                   Ir a iniciar sesión →
@@ -93,7 +93,7 @@ function ResetPasswordForm() {
                 required
                 disabled={loading}
               />
-              <p className="text-[11px] text-fg-subtle">
+              <p className="text-caption text-fg-subtle">
                 Si llegaste desde el enlace, ya está rellenado. Expira en 60 minutos y es de un solo uso.
               </p>
             </div>
@@ -128,7 +128,7 @@ function ResetPasswordForm() {
               {loading ? 'Actualizando…' : 'Actualizar contraseña'}
             </Button>
 
-            <div className="flex justify-between text-[12px]">
+            <div className="flex justify-between text-small">
               <Link href="/forgot-password" className="text-fg-muted hover:text-fg hover:underline">
                 ← Solicitar nuevo enlace
               </Link>

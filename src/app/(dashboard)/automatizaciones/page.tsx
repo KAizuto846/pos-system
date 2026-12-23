@@ -1,4 +1,5 @@
 'use client';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 // Automatizaciones de pedidos (DISENO-MEJORAS-13 §4.5) — ADMIN.
 // Lista de tarjetas con probar/ejecutar/historial y alta con filtros,
@@ -78,6 +79,7 @@ function scheduleLabel(a: Auto): string {
 }
 
 export default function AutomatizacionesPage() {
+ const confirm = useConfirm();
   const [list, setList] = useState<Auto[]>([]);
   const [suppliers, setSuppliers] = useState<SupplierOpt[]>([]);
   const [loading, setLoading] = useState(true);
@@ -152,7 +154,7 @@ export default function AutomatizacionesPage() {
   };
 
   const remove = async (a: Auto) => {
-    if (!window.confirm(`¿Borrar la automatización «${a.name}»?`)) return;
+    if (!(await confirm({ title: `¿Borrar la automatización «${a.name}»?`, body: 'Se perderá su configuración y su historial de ejecuciones.', confirmLabel: 'Borrar automatización', destructive: true }))) return;
     await fetch(`/api/automations/${a.id}`, { method: 'DELETE' });
     void load();
   };
@@ -177,7 +179,7 @@ export default function AutomatizacionesPage() {
   };
 
   const runNow = async (a: Auto) => {
-    if (!window.confirm(`¿Ejecutar «${a.name}» ahora? Si ya corrió hoy no se duplica.`)) return;
+    if (!(await confirm({ title: `¿Ejecutar «${a.name}» ahora?`, body: 'Si ya corrió hoy no se duplica.', confirmLabel: 'Ejecutar ahora' }))) return;
     setBusy(a.id);
     try {
       const res = await fetch(`/api/automations/${a.id}/run`, {
@@ -211,8 +213,8 @@ export default function AutomatizacionesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[28px] font-semibold text-fg">Automatizaciones de pedidos</h1>
-          <p className="text-[15px] text-fg-muted">
+          <h1 className="text-h1 font-semibold text-fg">Automatizaciones de pedidos</h1>
+          <p className="text-body text-fg-muted">
             Propone cuánto pedir: venta media diaria × cobertura − stock − en camino. La ventana de ventas
             se extiende sola si pasaron días desde el último pedido: no se pierde ninguna venta. Probar no crea nada.
           </p>
@@ -225,7 +227,7 @@ export default function AutomatizacionesPage() {
       {showForm && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-[17px]">Nueva automatización</CardTitle>
+            <CardTitle className="text-body">Nueva automatización</CardTitle>
             <CardDescription>
               El motor revisa cada 10 minutos. Si el equipo estaba apagado a la hora, la ejecuta al arrancar
               (catch-up) y el pedido incluye las ventas de todos los días transcurridos. La cantidad se redondea
@@ -236,7 +238,7 @@ export default function AutomatizacionesPage() {
             <div className="space-y-1 sm:col-span-2"><Label>Nombre</Label><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ej. Pedido semanal limpieza" /></div>
             <div className="space-y-1">
               <Label>Disparador</Label>
-              <select className="h-10 w-full rounded-md border border-line bg-surface px-3 text-[14px] text-fg" value={form.trigger} onChange={(e) => setForm({ ...form, trigger: e.target.value })}>
+              <select className="h-10 w-full rounded-md border border-line bg-surface px-3 text-body text-fg" value={form.trigger} onChange={(e) => setForm({ ...form, trigger: e.target.value })}>
                 {Object.entries(TRIGGER_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </div>
@@ -244,7 +246,7 @@ export default function AutomatizacionesPage() {
             {form.trigger === 'schedule' && (
               <div className="space-y-1">
                 <Label>Día</Label>
-                <select className="h-10 w-full rounded-md border border-line bg-surface px-3 text-[14px] text-fg" value={form.dayOfWeek} onChange={(e) => setForm({ ...form, dayOfWeek: e.target.value })}>
+                <select className="h-10 w-full rounded-md border border-line bg-surface px-3 text-body text-fg" value={form.dayOfWeek} onChange={(e) => setForm({ ...form, dayOfWeek: e.target.value })}>
                   <option value="">Diario</option>
                   {DOW.map((d, i) => <option key={d} value={String(i)}>{d}</option>)}
                 </select>
@@ -257,7 +259,7 @@ export default function AutomatizacionesPage() {
               </div>
             )}
             {form.trigger === 'visit' && (
-              <div className="space-y-1 sm:col-span-3 rounded-md border border-line bg-surface px-3 py-2 text-[13px] text-fg-muted">
+              <div className="space-y-1 sm:col-span-3 rounded-md border border-line bg-surface px-3 py-2 text-small text-fg-muted">
                 Se ejecuta el día de la visita del proveedor según su frecuencia (y sus adelantos/atrasos del calendario).
               </div>
             )}
@@ -269,7 +271,7 @@ export default function AutomatizacionesPage() {
                   const disabled = form.trigger === 'visit' && s.frequencyType === 'none';
                   const checked = form.supplierIds.includes(s.id);
                   return (
-                    <label key={s.id} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] ${disabled ? 'border-line text-fg-subtle opacity-50' : checked ? 'border-primary text-fg' : 'border-line text-fg-muted'}`}>
+                    <label key={s.id} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-small ${disabled ? 'border-line text-fg-subtle opacity-50' : checked ? 'border-primary text-fg' : 'border-line text-fg-muted'}`}>
                       <input type="checkbox" className="h-3.5 w-3.5" disabled={disabled} checked={checked} onChange={(e) => setForm({ ...form, supplierIds: e.target.checked ? [...form.supplierIds, s.id] : form.supplierIds.filter((x) => x !== s.id) })} />
                       {s.name}
                     </label>
@@ -283,15 +285,15 @@ export default function AutomatizacionesPage() {
             <div className="space-y-1"><Label>Margen mínimo % (opcional)</Label><Input type="number" min={0} value={form.minMarginPct} onChange={(e) => setForm({ ...form, minMarginPct: e.target.value })} /></div>
             <div className="space-y-1 sm:col-span-2">
               <Label>Qué hace</Label>
-              <select className="h-10 w-full rounded-md border border-line bg-surface px-3 text-[14px] text-fg" value={form.action} onChange={(e) => setForm({ ...form, action: e.target.value })}>
+              <select className="h-10 w-full rounded-md border border-line bg-surface px-3 text-body text-fg" value={form.action} onChange={(e) => setForm({ ...form, action: e.target.value })}>
                 {Object.entries(ACTION_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </div>
             <div className="flex items-end">
-              <label className="flex items-center gap-2 text-[13px] text-fg-muted"><input type="checkbox" className="h-4 w-4" checked={form.excludeNoSales} onChange={(e) => setForm({ ...form, excludeNoSales: e.target.checked })} />Excluir productos sin ventas</label>
+              <label className="flex items-center gap-2 text-small text-fg-muted"><input type="checkbox" className="h-4 w-4" checked={form.excludeNoSales} onChange={(e) => setForm({ ...form, excludeNoSales: e.target.checked })} />Excluir productos sin ventas</label>
             </div>
             <div className="flex items-end">
-              <label className="flex items-center gap-2 text-[13px] text-fg-muted"><input type="checkbox" className="h-4 w-4" checked={form.catchUpOnBoot} onChange={(e) => setForm({ ...form, catchUpOnBoot: e.target.checked })} />Ejecutar al arrancar si se pasó la hora (catch-up)</label>
+              <label className="flex items-center gap-2 text-small text-fg-muted"><input type="checkbox" className="h-4 w-4" checked={form.catchUpOnBoot} onChange={(e) => setForm({ ...form, catchUpOnBoot: e.target.checked })} />Ejecutar al arrancar si se pasó la hora (catch-up)</label>
             </div>
             <div className="sm:col-span-3"><Button onClick={() => void create()} disabled={saving}>{saving ? 'Guardando…' : 'Crear automatización'}</Button></div>
           </CardContent>
@@ -299,9 +301,9 @@ export default function AutomatizacionesPage() {
       )}
 
       {loading ? (
-        <p className="text-[14px] text-fg-muted">Cargando…</p>
+        <p className="text-body text-fg-muted">Cargando…</p>
       ) : list.length === 0 ? (
-        <Card><CardContent className="py-8 text-center text-[14px] text-fg-muted">Aún no hay automatizaciones. Crea la primera con «Nueva automatización».</CardContent></Card>
+        <Card><CardContent className="py-8 text-center text-body text-fg-muted">Aún no hay automatizaciones. Crea la primera con «Nueva automatización».</CardContent></Card>
       ) : (
         <div className="space-y-3">
           {list.map((a) => {
@@ -311,18 +313,18 @@ export default function AutomatizacionesPage() {
               <Card key={a.id}>
                 <CardContent className="space-y-2 py-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[15px] font-medium text-fg">{a.name}</p>
+                    <p className="text-body font-medium text-fg">{a.name}</p>
                     {!a.active && <Badge>Pausada</Badge>}
                     <Badge>{TRIGGER_LABEL[a.trigger] ?? a.trigger}</Badge>
-                    <span className="inline-flex items-center gap-1 text-[12px] text-fg-subtle"><Clock className="h-3.5 w-3.5" />{scheduleLabel(a)}</span>
-                    <span className="text-[12px] text-fg-subtle">· {ACTION_LABEL[cfg.action ?? 'draft']}</span>
+                    <span className="inline-flex items-center gap-1 text-small text-fg-subtle"><Clock className="h-3.5 w-3.5" />{scheduleLabel(a)}</span>
+                    <span className="text-small text-fg-subtle">· {ACTION_LABEL[cfg.action ?? 'draft']}</span>
                   </div>
-                  <p className="text-[13px] text-fg-muted">
+                  <p className="text-small text-fg-muted">
                     Proveedores: {a.suppliers.map((s) => s.name).join(', ') || '—'} · cobertura {Number(cfg.leadDays ?? 7) + Number(cfg.safetyDays ?? 7)} días · ventana {Number(cfg.windowDays ?? 30)} días
                     {cfg.minMarginPct != null ? ` · margen ≥ ${cfg.minMarginPct} %` : ''}{cfg.excludeNoSales ? ' · sin ventas excluidos' : ''}
                     {cfg.catchUpOnBoot === false ? ' · sin catch-up' : ''}
                   </p>
-                  <p className="text-[12px] text-fg-subtle">
+                  <p className="text-small text-fg-subtle">
                     {last ? `Última: ${new Date(last.triggeredAt).toLocaleString('es-MX')} · ${last.status}${last.orderId ? ` · pedido #${last.orderId}` : ''}${last.error ? ` · ${last.error}` : ''}` : 'Sin ejecuciones todavía'}
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -333,22 +335,22 @@ export default function AutomatizacionesPage() {
                   </div>
                   {plan && plan.autoId === a.id && (
                     <div className="mt-2 rounded-md border border-line p-3">
-                      <p className="mb-1 text-[13px] font-medium text-fg">Propuesta (no se ha creado nada)</p>
-                      {plan.warnings.map((w) => <p key={w} className="text-[12px] text-warn-500">{w}</p>)}
+                      <p className="mb-1 text-small font-medium text-fg">Propuesta (no se ha creado nada)</p>
+                      {plan.warnings.map((w) => <p key={w} className="text-small text-warn-500">{w}</p>)}
                       {plan.plans.length === 0 ? (
-                        <p className="text-[13px] text-fg-muted">Nada que pedir con los datos de hoy.</p>
+                        <p className="text-small text-fg-muted">Nada que pedir con los datos de hoy.</p>
                       ) : plan.plans.map((p) => (
                         <div key={p.supplierName} className="mt-2">
-                          <p className="text-[13px] font-medium text-fg">{p.supplierName}</p>
+                          <p className="text-small font-medium text-fg">{p.supplierName}</p>
                           {p.continuity && (
-                            <p className="text-[12px] text-fg-subtle">
+                            <p className="text-small text-fg-subtle">
                               <RefreshCw className="mr-1 inline h-3 w-3" />
                               Ventana del {p.continuity.dateFrom} ({p.continuity.windowDays} días){p.continuity.extended ? ' · extendida para no perder días' : ''} · {p.continuity.note}
                             </p>
                           )}
                           <ul className="mt-1 space-y-1">
                             {p.lines.map((l) => (
-                              <li key={l.productId} className="text-[12px] text-fg-muted">
+                              <li key={l.productId} className="text-small text-fg-muted">
                                 <span className="text-fg">{l.name}</span> — {l.isBox
                                   ? `${l.orderQuantity ?? Math.ceil(l.quantity / (l.unitsPerBox || 1))} caja(s) de ${l.unitsPerBox} (${l.quantity} pzas)`
                                   : `${l.orderQuantity ?? l.quantity}`} · {l.explanation}

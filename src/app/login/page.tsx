@@ -17,6 +17,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [hasAdmin, setHasAdmin] = useState<boolean | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [connectionError, setConnectionError] = useState(false);
 
   useEffect(() => {
     fetch('/api/auth/register')
@@ -33,8 +34,9 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setLoading(true);
+     setError('');
+     setConnectionError(false);
+     setLoading(true);
 
     try {
       const result = await signIn('credentials', {
@@ -60,7 +62,8 @@ export default function LoginPage() {
       }
     } catch (err) {
       console.error('[Login] Error:', err);
-      setError('Error de conexión. Intenta de nuevo.');
+      setConnectionError(true);
+      setError('No hay conexión con el servidor del POS. ¿Sigue abierto en esta computadora?');
       setLoading(false);
     }
   };
@@ -89,23 +92,35 @@ export default function LoginPage() {
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-strong text-lg font-semibold text-white shadow-[0_6px_18px_-8px_rgba(5,150,105,0.45)] ring-1 ring-brand/20">
             P
           </div>
-          <h1 className="text-[22px] font-medium tracking-tight text-fg">Iniciar Sesión</h1>
-          <p className="mt-1.5 text-[13px] text-fg-muted">Ingresa tus credenciales para continuar</p>
+          <h1 className="text-title font-medium tracking-tight text-fg">Iniciar Sesión</h1>
+          <p className="mt-1.5 text-small text-fg-muted">Ingresa tus credenciales para continuar</p>
         </div>
 
         <div className="rounded-2xl border border-line bg-surface p-6 shadow-[0_24px_60px_-28px_rgba(22,24,26,0.25)] transition-colors hover:border-line-strong">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form id="login-form" onSubmit={handleSubmit} className="space-y-4">
             {error && (
               <div
-                role="alert"
-                className="rounded-lg border border-danger-500/20 bg-danger-500/[0.08] px-3.5 py-2.5 text-[13px] text-danger-300"
-              >
-                {error}
-              </div>
+               role="alert"
+               className="rounded-lg border border-danger-200 bg-danger-50 px-3.5 py-2.5 text-small text-danger-700 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-300"
+               >
+               <p>{error}</p>
+               {connectionError && (
+               <button
+               type="button"
+               onClick={() => {
+               const form = document.getElementById('login-form') as HTMLFormElement | null;
+               form?.requestSubmit();
+               }}
+               className="mt-1.5 font-medium underline underline-offset-2 hover:no-underline"
+               >
+               Reintentar
+               </button>
+               )}
+               </div>
             )}
 
             <div className="space-y-1.5">
-              <Label htmlFor="username" className="text-[12px] font-medium text-fg-muted">
+              <Label htmlFor="username" className="text-small font-medium text-fg-muted">
                 Usuario
               </Label>
               <div className="relative">
@@ -119,19 +134,19 @@ export default function LoginPage() {
                   autoComplete="username"
                   required
                   disabled={loading}
-                  className="h-10 bg-canvas pl-9"
+                  className="bg-canvas pl-9"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password" className="text-[12px] font-medium text-fg-muted">
+                <Label htmlFor="password" className="text-small font-medium text-fg-muted">
                   Contraseña
                 </Label>
                 <a
                   href="/forgot-password"
-                  className="text-[11px] text-fg-subtle transition-colors hover:text-ok-400 hover:underline"
+                  className="text-caption text-fg-subtle transition-colors hover:text-ok-400 hover:underline"
                 >
                   ¿Olvidaste tu contraseña?
                 </a>
@@ -147,7 +162,7 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   required
                   disabled={loading}
-                  className="h-10 bg-canvas pl-9 pr-10"
+                  className="bg-canvas pl-9 pr-10"
                 />
                 <button
                   type="button"
@@ -165,7 +180,7 @@ export default function LoginPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="group mt-1 h-10 w-full bg-gradient-to-b from-brand to-brand-strong shadow-[0_8px_24px_-12px_rgba(16,185,129,0.8)] hover:brightness-110"
+              className="group mt-1 h-11 w-full bg-brand-strong text-white hover:bg-brand"
             >
               {loading ? (
                 <>
@@ -181,7 +196,7 @@ export default function LoginPage() {
             </Button>
 
             {hasAdmin === false && (
-              <p className="pt-1 text-center text-[13px] text-fg-muted">
+              <p className="pt-1 text-center text-small text-fg-muted">
                 No se encontró una cuenta de administrador.{' '}
                 <Link href="/setup" className="text-ok-400 hover:underline">
                   Configurar el sistema
@@ -191,7 +206,7 @@ export default function LoginPage() {
           </form>
         </div>
 
-        <p className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-fg-subtle">
+        <p className="mt-6 flex items-center justify-center gap-1.5 text-caption text-fg-subtle">
           <ShieldCheck className="h-3.5 w-3.5" />
           Acceso restringido al personal autorizado
         </p>

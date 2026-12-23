@@ -127,8 +127,8 @@ export default function AccountPage() {
  <ArrowLeft className="h-4 w-4" />
  </Button>
  <div>
- <h1 className="text-2xl font-bold text-fg">Mi cuenta</h1>
- <p className="mt-1 text-[15px] text-fg-muted">Tu información y foto de perfil</p>
+ <h1 className="text-h1 font-semibold tracking-tight text-fg">Mi cuenta</h1>
+ <p className="mt-1 text-body text-fg-muted">Tu información y foto de perfil</p>
  </div>
  </div>
 

@@ -308,7 +308,7 @@ export default function CustomersPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-fg">Clientes</h1>
+          <h1 className="text-h1 font-semibold tracking-tight text-fg">Clientes</h1>
           <p className="mt-1 text-sm text-fg-muted">
             Programa de fidelidad - Gestiona clientes, huellas y descuentos
           </p>
@@ -322,7 +322,7 @@ export default function CustomersPage() {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
         <Input
-          placeholder="Buscar por nombre, telefono o email..."
+          placeholder="Buscar por nombre, teléfono o correo…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="pl-10 border-line-strong bg-surface-2 text-fg"
@@ -386,9 +386,9 @@ export default function CustomersPage() {
             <DialogDescription className="text-fg-muted">Registra un nuevo cliente para el programa de fidelidad</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-4">
-            <div className="space-y-2"><Label>Nombre</Label><Input value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="border-line-strong bg-line text-fg" placeholder="Nombre completo" /></div>
-            <div className="space-y-2"><Label>Telefono</Label><Input value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} className="border-line-strong bg-line text-fg" placeholder="+52 555 123 4567" /></div>
-            <div className="space-y-2"><Label>Email</Label><Input value={form.email} onChange={e => setForm({...form, email: e.target.value})} className="border-line-strong bg-line text-fg" placeholder="cliente@email.com" /></div>
+            <div className="space-y-2"><Label>Nombre</Label><Input value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="border-line-strong bg-surface text-fg" placeholder="Nombre completo" /></div>
+            <div className="space-y-2"><Label>Teléfono</Label><Input value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} className="border-line-strong bg-surface text-fg" placeholder="+52 555 123 4567" /></div>
+            <div className="space-y-2"><Label>Correo</Label><Input value={form.email} onChange={e => setForm({...form, email: e.target.value})} className="border-line-strong bg-surface text-fg" placeholder="cliente@email.com" /></div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddModal(false)} className="border-line-strong text-fg-muted">Cancelar</Button>
@@ -406,9 +406,9 @@ export default function CustomersPage() {
             <DialogTitle>Editar Cliente</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-4">
-            <div className="space-y-2"><Label>Nombre</Label><Input value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="border-line-strong bg-line text-fg" /></div>
-            <div className="space-y-2"><Label>Telefono</Label><Input value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} className="border-line-strong bg-line text-fg" /></div>
-            <div className="space-y-2"><Label>Email</Label><Input value={form.email} onChange={e => setForm({...form, email: e.target.value})} className="border-line-strong bg-line text-fg" /></div>
+            <div className="space-y-2"><Label>Nombre</Label><Input value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="border-line-strong bg-surface text-fg" /></div>
+            <div className="space-y-2"><Label>Teléfono</Label><Input value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} className="border-line-strong bg-surface text-fg" /></div>
+            <div className="space-y-2"><Label>Correo</Label><Input value={form.email} onChange={e => setForm({...form, email: e.target.value})} className="border-line-strong bg-surface text-fg" /></div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowEditModal(false)} className="border-line-strong text-fg-muted">Cancelar</Button>
@@ -432,11 +432,11 @@ export default function CustomersPage() {
             <div className="space-y-4 py-2">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="rounded-lg bg-surface-2/50 p-3 text-center">
-                  <p className="text-2xl font-bold text-brand">{selectedCustomer.purchaseCount}</p>
+                  <p className="text-h1 font-semibold tracking-tight text-brand">{selectedCustomer.purchaseCount}</p>
                   <p className="text-xs text-fg-muted">Visitas</p>
                 </div>
                 <div className="rounded-lg bg-surface-2/50 p-3 text-center">
-                  <p className="text-2xl font-bold text-info-b-400">{formatCurrency(selectedCustomer.totalSpent)}</p>
+                  <p className="text-h1 font-semibold tracking-tight text-info-b-400">{formatCurrency(selectedCustomer.totalSpent)}</p>
                   <p className="text-xs text-fg-muted">Total gastado</p>
                 </div>
                 <div className="rounded-lg bg-surface-2/50 p-3 text-center">
@@ -453,8 +453,8 @@ export default function CustomersPage() {
               </div>
 
               <div className="space-y-1 text-sm">
-                {selectedCustomer.phone && <p className="text-fg-muted">Telefono: <span className="text-fg">{selectedCustomer.phone}</span></p>}
-                {selectedCustomer.email && <p className="text-fg-muted">Email: <span className="text-fg">{selectedCustomer.email}</span></p>}
+                {selectedCustomer.phone && <p className="text-fg-muted">Teléfono: <span className="text-fg">{selectedCustomer.phone}</span></p>}
+                {selectedCustomer.email && <p className="text-fg-muted">Correo: <span className="text-fg">{selectedCustomer.email}</span></p>}
                 <p className="text-fg-muted">
                   Huella: {selectedCustomer.fingerprintHash ? (
                     <span className="text-brand">Registrada</span>
@@ -470,7 +470,7 @@ export default function CustomersPage() {
               <Button
                 onClick={handleEnrollFingerprint}
                 disabled={enrolling}
-                className="w-full bg-line hover:bg-line-strong text-fg"
+                className="w-full bg-surface hover:bg-line text-fg"
               >
                 <Fingerprint className="mr-2 h-4 w-4" />
                 {enrolling ? 'Registrando...' : selectedCustomer.fingerprintHash ? 'Re-registrar huella' : 'Registrar huella'}
@@ -512,7 +512,7 @@ export default function CustomersPage() {
                   placeholder="Buscar por nombre o código..."
                   value={wishSearch}
                   onChange={(e) => setWishSearch(e.target.value)}
-                  className="pl-9 border-line-strong bg-line text-fg"
+                  className="pl-9 border-line-strong bg-surface text-fg"
                 />
               </div>
               {wishSearch.trim().length >= 2 && (
@@ -547,13 +547,13 @@ export default function CustomersPage() {
               <Label className="text-xs text-fg-muted">Agregar manualmente</Label>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
               <div className="sm:col-span-6">
-              <Input placeholder="Nombre del medicamento/producto" value={wishName} onChange={(e) => setWishName(e.target.value)} className="border-line-strong bg-line text-fg" />
+              <Input placeholder="Nombre del medicamento/producto" value={wishName} onChange={(e) => setWishName(e.target.value)} className="border-line-strong bg-surface text-fg" />
               </div>
               <div className="sm:col-span-2">
-              <Input type="number" min="1" placeholder="Cant." value={wishQuantity} onChange={(e) => setWishQuantity(e.target.value)} className="border-line-strong bg-line text-fg" />
+              <Input type="number" min="1" placeholder="Cant." value={wishQuantity} onChange={(e) => setWishQuantity(e.target.value)} className="border-line-strong bg-surface text-fg" />
               </div>
               <div className="sm:col-span-4">
-              <Input placeholder="Notas (opcional)" value={wishNotes} onChange={(e) => setWishNotes(e.target.value)} className="border-line-strong bg-line text-fg" />
+              <Input placeholder="Notas (opcional)" value={wishNotes} onChange={(e) => setWishNotes(e.target.value)} className="border-line-strong bg-surface text-fg" />
               </div>
               </div>
               <Button
@@ -590,11 +590,11 @@ export default function CustomersPage() {
                           {item.product ? item.product.name : item.name}
                           {item.quantity && <span className="ml-1.5 text-xs text-fg-muted">×{item.quantity}</span>}
                           {!item.productId && (
-                            <span className="ml-2 rounded bg-warn-950/60 px-1.5 py-0.5 text-[10px] text-warn-400 border border-warn-700/50">sin inventario</span>
+                            <span className="ml-2 rounded bg-warn-950/60 px-1.5 py-0.5 text-caption text-warn-400 border border-warn-700/50">sin inventario</span>
                           )}
                         </div>
                         {(item.notes || item.product?.barcode) && (
-                          <div className="text-[11px] text-fg-subtle truncate">
+                          <div className="text-caption text-fg-subtle truncate">
                             {item.product?.barcode ? `${item.product.barcode} · ` : ''}{item.notes}
                           </div>
                         )}

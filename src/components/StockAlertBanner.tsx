@@ -33,7 +33,7 @@ export default function StockAlertBanner() {
       const data: StockAlertResponse = await res.json();
       setAlerts(data.alerts || []);
     } catch {
-      // Sin conexión o servidor arrancando: silencioso
+      console.warn('No se pudieron cargar las alertas de stock (se reintenta en el siguiente ciclo)');
     }
   }, []);
 
@@ -87,7 +87,7 @@ export default function StockAlertBanner() {
               </div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <Badge variant="outline" className="border-danger-700/60 text-danger-300 text-[10px]">
+              <Badge variant="outline" className="border-danger-700/60 text-danger-300 text-caption">
                 pendiente
               </Badge>
               <Button

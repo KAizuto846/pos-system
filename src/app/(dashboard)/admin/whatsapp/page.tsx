@@ -1,4 +1,5 @@
 'use client';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 // Administración → WhatsApp (DISENO-MEJORAS-13 §5.3): muestra el estado del
 // puente (Baileys), el QR para vincular y la configuración de canal.
@@ -18,6 +19,7 @@ interface RuleRow { id: number; event: string; channel: string; target: string; 
 interface Status { connected: boolean; user?: string | null; name?: string | null; lastError?: string | null; hasQr?: boolean; pending?: number; error?: string }
 
 export default function WhatsAppPage() {
+ const confirm = useConfirm();
   const [cfg, setCfg] = useState<Cfg | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
   const [qrPng, setQrPng] = useState<string | null>(null);
@@ -133,7 +135,7 @@ export default function WhatsAppPage() {
   };
 
   const unlink = async () => {
-    if (!window.confirm('¿Desvincular este WhatsApp? Habrá que escanear el QR otra vez.')) return;
+    if (!(await confirm({ title: '¿Desvincular este WhatsApp?', body: 'Habrá que escanear el QR otra vez para volver a vincularlo.', confirmLabel: 'Desvincular WhatsApp', destructive: true }))) return;
     setBusy(true);
     try {
       const res = await fetch('/api/whatsapp', {
@@ -159,15 +161,15 @@ export default function WhatsAppPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[28px] font-semibold text-fg">WhatsApp</h1>
-        <p className="text-[15px] text-fg-muted">
+        <h1 className="text-h1 font-semibold text-fg">WhatsApp</h1>
+        <p className="text-body text-fg-muted">
           Número para el agente y para avisos (corte de turno, pedidos). Se vincula como WhatsApp Web.
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-[17px]"><MessageCircle className="h-4 w-4" /> Estado</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-body"><MessageCircle className="h-4 w-4" /> Estado</CardTitle>
           <CardDescription>El puente corre como proceso aparte en este mismo equipo; si falla, el POS sigue funcionando.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -179,9 +181,9 @@ export default function WhatsAppPage() {
             ) : (
               <Badge>Desconectado</Badge>
             )}
-            {connected && status?.user && <span className="text-[13px] text-fg-muted">Número vinculado: {String(status.user).split(':')[0].replace(/@.*/, '')}</span>}
-            {status && "error" in status && status.error && <span className="text-[13px] text-danger-400">{status.error}</span>}
-            {!connected && status?.lastError && <span className="text-[12px] text-fg-subtle">Último error: {status.lastError}</span>}
+            {connected && status?.user && <span className="text-small text-fg-muted">Número vinculado: {String(status.user).split(':')[0].replace(/@.*/, '')}</span>}
+            {status && "error" in status && status.error && <span className="text-small text-danger-400">{status.error}</span>}
+            {!connected && status?.lastError && <span className="text-small text-fg-subtle">Último error: {status.lastError}</span>}
           </div>
 
           {!connected && (
@@ -191,12 +193,12 @@ export default function WhatsAppPage() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={qrPng} alt="Código QR de WhatsApp" width={240} height={240} />
                 ) : (
-                  <div className="flex h-[240px] w-[240px] items-center justify-center text-[12px] text-fg-subtle">
+                  <div className="flex h-[240px] w-[240px] items-center justify-center text-small text-fg-subtle">
                     Generando QR… (se actualiza solo)
                   </div>
                 )}
               </div>
-              <div className="max-w-md space-y-2 text-[13px] text-fg-muted">
+              <div className="max-w-md space-y-2 text-small text-fg-muted">
                 <p><strong>1.</strong> En el teléfono: WhatsApp → Dispositivos vinculados → Vincular un dispositivo.</p>
                 <p><strong>2.</strong> Escanea el QR. Al conectar, la sesión se guarda en este equipo (no se sube al repositorio).</p>
                 <p><strong>3.</strong> Recomendado: un chip dedicado; no uses tu número personal (WhatsApp puede restringir números usados por automatizaciones).</p>
@@ -216,25 +218,25 @@ export default function WhatsAppPage() {
       {cfg && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-[17px]">Configuración del canal</CardTitle>
+            <CardTitle className="text-body">Configuración del canal</CardTitle>
             <CardDescription>Los números permitidos son los que pueden escribirle al agente (E.164 separados por coma).</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
-            <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+            <label className="flex items-center gap-2 text-small text-fg-muted">
               <input type="checkbox" className="h-4 w-4" checked={cfg.enabled} onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })} />
               Canal WhatsApp activado
             </label>
-            <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+            <label className="flex items-center gap-2 text-small text-fg-muted">
               <input type="checkbox" className="h-4 w-4" checked={cfg.autoReply} onChange={(e) => setCfg({ ...cfg, autoReply: e.target.checked })} />
               Responder mensajes con el agente de IA
             </label>
-            <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+            <label className="flex items-center gap-2 text-small text-fg-muted">
               <input type="checkbox" className="h-4 w-4" checked={cfg.stockDetail} onChange={(e) => setCfg({ ...cfg, stockDetail: e.target.checked })} />
               Mostrar a clientes el conteo exacto de existencias
             </label>
             <div className="space-y-1">
               <Label>Modo</Label>
-              <select className="h-10 w-full rounded-md border border-line bg-surface px-3 text-[14px] text-fg" value={cfg.mode} onChange={(e) => setCfg({ ...cfg, mode: e.target.value as 'bot' | 'self-chat' })}>
+              <select className="h-10 w-full rounded-md border border-line bg-surface px-3 text-body text-fg" value={cfg.mode} onChange={(e) => setCfg({ ...cfg, mode: e.target.value as 'bot' | 'self-chat' })}>
                 <option value="bot">Número dedicado (bot)</option>
                 <option value="self-chat">Yo escribo a mi propio número</option>
               </select>
@@ -252,7 +254,7 @@ export default function WhatsAppPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-[17px]">Avisos por WhatsApp</CardTitle>
+          <CardTitle className="text-body">Avisos por WhatsApp</CardTitle>
           <CardDescription>Si el número destino queda vacío se usan los teléfonos permitidos. El aviso nunca bloquea el pedido ni el corte.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -260,7 +262,7 @@ export default function WhatsAppPage() {
             const cur = rules[ev] ?? { active: false, target: '' };
             return (
               <div key={ev} className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+                <label className="flex items-center gap-2 text-small text-fg-muted">
                   <input
                     type="checkbox"
                     className="h-4 w-4"
@@ -284,13 +286,13 @@ export default function WhatsAppPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-[17px]">Vincular números a usuarios</CardTitle>
+          <CardTitle className="text-body">Vincular números a usuarios</CardTitle>
           <CardDescription>El número vinculado define con qué rol responde el agente (un cajero solo ve sus ventas; un administrador, todo).</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           {users.map((u) => (
             <div key={u.id} className="flex flex-wrap items-center gap-3">
-              <span className="min-w-[180px] text-[13px] text-fg">{u.name || u.username} <span className="text-fg-subtle">({u.role})</span></span>
+              <span className="min-w-[180px] text-small text-fg">{u.name || u.username} <span className="text-fg-subtle">({u.role})</span></span>
               <Input
                 className="max-w-[220px]"
                 defaultValue={u.whatsappPhone || ''}
@@ -307,7 +309,7 @@ export default function WhatsAppPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-[17px]">Enviar prueba</CardTitle>
+          <CardTitle className="text-body">Enviar prueba</CardTitle>
           <CardDescription>Requiere WhatsApp conectado y el número en la lista de permitidos (o el propio número vinculado).</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">

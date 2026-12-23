@@ -55,11 +55,11 @@ export function CashierWindowsSection() {
     }
   };
 
-  if (loading) return <p className="text-[14px] text-fg-muted">Cargando…</p>;
+  if (loading) return <p className="text-body text-fg-muted">Cargando…</p>;
 
   return (
     <div className="space-y-4">
-      <p className="text-[13px] text-fg-muted">
+      <p className="text-small text-fg-muted">
         Marca las ventanas que puede ver el cajero. El administrador siempre ve todo; el ayudante
         conserva sus restricciones (sin inventario, pedidos ni proveedores). Cuenta y Configuración
         siempre están disponibles.
@@ -70,7 +70,7 @@ export function CashierWindowsSection() {
           return (
             <label
               key={w.href}
-              className={`flex items-center gap-2 rounded-md border border-line px-3 py-2 text-[14px] ${disabled ? 'opacity-50' : 'cursor-pointer hover:bg-surface-2'}`}
+              className={`flex items-center gap-2 rounded-md border border-line px-3 py-2 text-body ${disabled ? 'opacity-50' : 'cursor-pointer hover:bg-surface-2'}`}
             >
               <input
                 type="checkbox"
@@ -80,8 +80,8 @@ export function CashierWindowsSection() {
                 onChange={() => toggle(w.href)}
               />
               <span className="flex-1 text-fg">{w.label}</span>
-              <code className="text-[11px] text-fg-subtle">{w.href}</code>
-              {disabled && <span className="text-[10px] uppercase text-fg-subtle">solo admin</span>}
+              <code className="text-caption text-fg-subtle">{w.href}</code>
+              {disabled && <span className="text-caption uppercase text-fg-subtle">solo admin</span>}
             </label>
           );
         })}

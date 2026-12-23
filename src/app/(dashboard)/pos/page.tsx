@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, ShoppingCart, Plus, Minus, X, Trash2, Loader2, User, Percent, Fingerprint, ScanLine, Printer, FileDown } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +25,10 @@ import {
   DialogDescription,
   DialogClose,
 } from '@/components/ui/dialog';
-import { usePosStore } from '@/store/pos-store';
+import { usePosStore, CART_TTL_MS, setCartUser, type CartItem } from '@/store/pos-store';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { ProductThumb } from '@/components/ProductImageEditor';
+import { EmptyState } from '@/components/ui/empty-state';
 import { formatCurrency, cn } from '@/lib/utils';
 import { maxDiscountFor, defaultTier, type LoyaltyTierConfig } from '@/lib/loyalty-rules';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
@@ -41,7 +45,8 @@ interface Product {
   departmentId: number | null;
   supplierId: number | null;
   loyaltyDiscount?: boolean;
-}
+  imageUpdatedAt?: string | null;
+  }
 
 interface Customer {
   id: number;
@@ -114,7 +119,39 @@ export default function PosPage() {
   const gridRef = useRef<HTMLDivElement>(null);
   const productsAbortRef = useRef<AbortController | null>(null);
   const customersAbortRef = useRef<AbortController | null>(null);
+  const { data: session } = useSession();
+  const confirm = useConfirm();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [staleCart, setStaleCart] = useState<CartItem[] | null>(null);
+  const [recent, setRecent] = useState<Array<{ productId: number; name: string; barcode: string; price: number; stock: number }>>([]);
+  const [editingQty, setEditingQty] = useState<number | null>(null);
+  const [qtyDraft, setQtyDraft] = useState('');
+  const [creatingCustomer, setCreatingCustomer] = useState(false);
+  const [newCustomerName, setNewCustomerName] = useState('');
+  const [newCustomerPhone, setNewCustomerPhone] = useState('');
+  const [savingCustomer, setSavingCustomer] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+
+  const confirmAction = useCallback(async (opts: { title: string; body?: string; confirmLabel?: string; destructive?: boolean }) => {
+   setConfirmOpen(true);
+   try {
+   return await confirm(opts);
+   } finally {
+   setConfirmOpen(false);
+   }
+  }, [confirm]);
+
+  // G3.5 Cantidad editable en línea (doble clic sobre el número).
+  const commitQuantity = (item: { productId: number; quantity: number; stock: number }) => {
+   const parsed = Math.floor(Number(qtyDraft));
+   if (Number.isFinite(parsed) && parsed >= 1) {
+   const max = item.stock > 0 ? item.stock : parsed;
+   const next = Math.max(1, Math.min(parsed, max));
+   if (next !== item.quantity) updateQuantity(item.productId, next);
+   if (parsed > max) toast(`Solo hay ${max} en existencia`, { icon: '⚠️' });
+   }
+   setEditingQty(null);
+  };
   const [products, setProducts] = useState<Product[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [selectedDepartmentId, setSelectedDepartmentId] = useState<number | null>(null);
@@ -157,7 +194,43 @@ export default function PosPage() {
   const LIMIT = 50;
 
   // Fetch products with pagination
-  const fetchProducts = useCallback(async (query: string, pageNum: number, append: boolean) => {
+  // G3.1 Carrito persistente por usuario: se hidrata cuando ya hay sesión.
+  const userId = (session?.user as { id?: string } | undefined)?.id ?? null;
+  useEffect(() => {
+   if (!userId) return;
+   let alive = true;
+   setCartUser(userId);
+   void Promise.resolve(usePosStore.persist.rehydrate()).then(() => {
+   if (!alive) return;
+   const state = usePosStore.getState();
+   if (state.cart.length > 0 && state.savedAt && Date.now() - state.savedAt > CART_TTL_MS) {
+   setStaleCart(state.cart);
+   state.clearCart();
+   }
+   });
+   return () => { alive = false; };
+  }, [userId]);
+
+  // G3.3 Recientes de la sesión (últimos 5 productos añadidos) por usuario.
+  const recentKey = userId ? `pos-recent-${userId}` : null;
+  useEffect(() => {
+   if (!recentKey) return;
+   try {
+   const raw = window.localStorage.getItem(recentKey);
+   if (raw) setRecent(JSON.parse(raw));
+   } catch { /* almacenamiento corrupto o no disponible */ }
+  }, [recentKey]);
+
+  const rememberRecent = useCallback((product: { id: number; name: string; barcode: string; price: number; stock: number }) => {
+   if (!recentKey) return;
+   setRecent((prev) => {
+   const next = [{ productId: product.id, name: product.name, barcode: product.barcode, price: product.price, stock: product.stock }, ...prev.filter((r) => r.productId !== product.id)].slice(0, 5);
+   try { window.localStorage.setItem(recentKey, JSON.stringify(next)); } catch { /* sin almacenamiento */ }
+   return next;
+   });
+  }, [recentKey]);
+
+ const fetchProducts = useCallback(async (query: string, pageNum: number, append: boolean) => {
     productsAbortRef.current?.abort();
     const controller = new AbortController();
     productsAbortRef.current = controller;
@@ -198,15 +271,17 @@ export default function PosPage() {
           const exact = data.products.find((p) => p.barcode === term);
           if (exact) {
             addItem({
-              productId: exact.id,
-              name: exact.name,
-              barcode: exact.barcode,
-              price: exact.price,
-              stock: exact.stock,
+             productId: exact.id,
+             name: exact.name,
+             barcode: exact.barcode,
+             price: exact.price,
+             stock: exact.stock,
             });
+            rememberRecent(exact);
+            toast.success(`${exact.name} añadido`, { duration: 1200 });
             setSearchTerm('');
             searchRef.current?.focus();
-          }
+            }
         }
       }
     } catch (error) {
@@ -219,12 +294,15 @@ export default function PosPage() {
         setLoadingMore(false);
       }
     }
-  }, [addItem, setSearchTerm, selectedDepartmentId]);
+  }, [addItem, setSearchTerm, selectedDepartmentId, rememberRecent]);
 
   useEffect(() => () => {
-    productsAbortRef.current?.abort();
-    customersAbortRef.current?.abort();
+   productsAbortRef.current?.abort();
+   customersAbortRef.current?.abort();
   }, []);
+
+ 
+
 
   // Initial load / search change resets to page 1
   useEffect(() => {
@@ -315,15 +393,17 @@ export default function PosPage() {
   // para poder escanear el siguiente inmediatamente.
   const handleBarcodeScan = useCallback((product: Product) => {
     addItem({
-      productId: product.id,
-      name: product.name,
-      barcode: product.barcode,
-      price: product.price,
-      stock: product.stock,
+     productId: product.id,
+     name: product.name,
+     barcode: product.barcode,
+     price: product.price,
+     stock: product.stock,
     });
+    rememberRecent(product);
+    toast.success(`${product.name} añadido`, { duration: 1200 });
     setSearchTerm('');
     searchRef.current?.focus();
-  }, [addItem, setSearchTerm]);
+    }, [addItem, setSearchTerm, rememberRecent]);
 
   // Impuesto/recargo por horario: el servidor decide si esta activo
   const [taxRules, setTaxRules] = useState<Array<{ id: number; name: string; percentage: number; active: boolean; status: string; scope: string; scopeValue: number | null; taxConditions?: string }>>([]);
@@ -413,64 +493,72 @@ export default function PosPage() {
   const count = itemCount();
  const [selectedPid, setSelectedPid] = useState<number | null>(null);
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F2') {
-        e.preventDefault();
-        searchRef.current?.focus();
-      }
-      if (e.key === 'F3') {
-        e.preventDefault();
-        if (count > 0 && !checkoutOpen && !receiptOpen) {
-          setCashReceived(finalTotal);
-          setCheckoutOpen(true);
-        }
-      }
-      if (e.key === 'Enter' && document.activeElement === searchRef.current) {
-        const term = searchTerm.trim();
-        if (term && products.length === 1) {
-          e.preventDefault();
-          handleBarcodeScan(products[0]);
-        }
-      }
-      const tag = (e.target as HTMLElement | null)?.tagName;
- if (!tag || (tag !== 'INPUT' && tag !== 'TEXTAREA') ) {
-  if (e.key === 'Delete' && selectedPid != null && !checkoutOpen && !receiptOpen) {
-   e.preventDefault();
-   removeItem(selectedPid);
-   setSelectedPid(null);
-   return;
-  }
-  if ((e.key === '+' || e.key === '-' ) && selectedPid != null && !checkoutOpen && !receiptOpen) {
-   const sel = cart.find((i) => i.productId === selectedPid);
-   if (sel) {
-    e.preventDefault();
-    if (e.key === '+') {
+    const handleKeyDown = async (e: KeyboardEvent) => {
+     // R3: cualquier diálogo abierto bloquea los atajos de una tecla.
+     const dialogOpen = checkoutOpen || receiptOpen || scannerOpen || confirmOpen;
+     if (e.key === 'F2') {
+     e.preventDefault();
+     searchRef.current?.focus();
+     }
+     if (e.key === 'F3') {
+     e.preventDefault();
+     if (count > 0 && !dialogOpen) {
+     setCashReceived(finalTotal);
+     setCheckoutOpen(true);
+     }
+     }
+     if (e.key === 'Enter' && document.activeElement === searchRef.current) {
+     const term = searchTerm.trim();
+     if (term && products.length === 1) {
+     e.preventDefault();
+     handleBarcodeScan(products[0]);
+     }
+     }
+     const tag = (e.target as HTMLElement | null)?.tagName;
+     if (!tag || (tag !== 'INPUT' && tag !== 'TEXTAREA') ) {
+     if (e.key === 'Delete' && selectedPid != null && !dialogOpen) {
+     e.preventDefault();
+     removeItem(selectedPid);
+     setSelectedPid(null);
+     return;
+     }
+     if ((e.key === '+' || e.key === '-' ) && selectedPid != null && !dialogOpen) {
+     const sel = cart.find((i) => i.productId === selectedPid);
+     if (sel) {
+     e.preventDefault();
+     if (e.key === '+') {
      if (!(sel.quantity >= sel.stock && sel.stock > 0)) updateQuantity(sel.productId, sel.quantity + 1);
-    } else if (sel.quantity <= 1) {
+     } else if (sel.quantity <= 1) {
      removeItem(sel.productId);
      setSelectedPid(null);
-    } else {
+     } else {
      updateQuantity(sel.productId, sel.quantity - 1);
-    }
-   }
-  }
-  if ((e.key === 'n' || e.key === 'N') && !checkoutOpen && !receiptOpen) {
-   e.preventDefault();
-   if (count > 0) {
-    if (window.confirm('¿Empezar una venta nueva? Se vaciará el carrito.')) clearCart();
-   } else {
-    searchRef.current?.focus();
-   }
-  }
- }
- if (e.key === 'Escape') {
-        setSearchTerm('');
-        searchRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [products, searchTerm, handleBarcodeScan, count, checkoutOpen, receiptOpen, finalTotal, clearCart, selectedPid, cart, removeItem, updateQuantity]);
+     }
+     }
+     }
+     if ((e.key === 'n' || e.key === 'N') && !dialogOpen) {
+     e.preventDefault();
+     if (count > 0) {
+     const ok = await confirmAction({
+     title: '¿Empezar una venta nueva?',
+     body: 'Se vaciará el carrito actual y empezarás una venta en blanco.',
+     confirmLabel: 'Empezar venta nueva',
+     destructive: true,
+     });
+     if (ok) clearCart();
+     } else {
+     searchRef.current?.focus();
+     }
+     }
+     }
+     if (e.key === 'Escape' && !dialogOpen) {
+     setSearchTerm('');
+     searchRef.current?.focus();
+     }
+     };
+     window.addEventListener('keydown', handleKeyDown);
+     return () => window.removeEventListener('keydown', handleKeyDown);
+     }, [products, searchTerm, handleBarcodeScan, count, checkoutOpen, receiptOpen, scannerOpen, confirmOpen, finalTotal, clearCart, selectedPid, cart, removeItem, updateQuantity, confirmAction]);
 
   const handleAddItem = (product: Product) => {
     if (product.stock <= 0) {
@@ -484,14 +572,15 @@ export default function PosPage() {
       });
     }
     addItem({
-      productId: product.id,
-      name: product.name,
-      barcode: product.barcode,
-      price: product.price,
-      stock: product.stock,
+     productId: product.id,
+     name: product.name,
+     barcode: product.barcode,
+     price: product.price,
+     stock: product.stock,
     });
+    rememberRecent(product);
     searchRef.current?.focus();
-  };
+    };
 
   // Loyalty: search customers
   useEffect(() => {
@@ -529,8 +618,8 @@ export default function PosPage() {
   }, [debouncedCustomerSearch, selectedCustomer]);
 
   // Loyalty: simulate fingerprint scan
-  const handleFingerprintScan = async () => {
-    setScanningFingerprint(true);
+  const handleFingerprintScan = useCallback(async () => {
+   setScanningFingerprint(true);
     try {
       const hash = 'simulado-' + Date.now();
       const res = await fetch('/api/customers/fingerprint', {
@@ -546,8 +635,20 @@ export default function PosPage() {
         toast.error('Huella no reconocida');
       }
     } catch { toast.error('Error al escanear huella'); }
-    finally { setScanningFingerprint(false); }
-  };
+     finally { setScanningFingerprint(false); }
+     }, []);
+
+     // F5: escanear huella (la pista del botón ya lo anunciaba).
+     useEffect(() => {
+     const onKey = (e: KeyboardEvent) => {
+     if (e.key === 'F5' && !checkoutOpen && !receiptOpen && !confirmOpen) {
+     e.preventDefault();
+     void handleFingerprintScan();
+     }
+     };
+     window.addEventListener('keydown', onKey);
+     return () => window.removeEventListener('keydown', onKey);
+     }, [handleFingerprintScan, checkoutOpen, receiptOpen, confirmOpen]);
 
   // Efectivo recibido / cambio (solo aplica a metodos que afectan caja)
   const selectedPaymentMethod = paymentMethods.find(
@@ -725,14 +826,15 @@ export default function PosPage() {
     <div className="relative -m-4 flex min-h-[calc(100vh-4rem)] flex-col gap-0 overflow-hidden lg:-m-6 lg:h-[calc(100vh-4rem)]">
  {/* Barra de pistas de teclado (idea 13) */}
  <div className="pointer-events-none absolute inset-x-0 bottom-1 z-20 flex justify-center px-3">
- <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-line bg-surface-2/90 px-3 py-1 text-[11px] text-fg-subtle shadow">
- <span><span className="font-mono text-fg">F2</span> buscar</span>
- <span><span className="font-mono text-fg">F3</span> cobrar</span>
- <span><span className="font-mono text-fg">N</span> nueva venta</span>
- <span><span className="font-mono text-fg">Supr</span> quitar</span>
- <span><span className="font-mono text-fg">+/−</span> cantidad</span>
- <span><span className="font-mono text-fg">Esc</span> limpiar búsqueda</span>
- </div>
+ <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 rounded-full border border-line bg-surface-2/90 px-3 py-1 text-caption text-fg-subtle shadow">
+  <span><span className="font-mono text-fg">F2</span> buscar</span>
+  <span className={cn(count === 0 && 'opacity-40')}><span className="font-mono text-fg">F3</span> cobrar</span>
+  <span className={cn(count === 0 && 'opacity-40')}><span className="font-mono text-fg">N</span> nueva venta</span>
+  <span className={cn(selectedPid == null && 'opacity-40')}><span className="font-mono text-fg">Supr</span> quitar</span>
+  <span className={cn(selectedPid == null && 'opacity-40')}><span className="font-mono text-fg">+/−</span> cantidad</span>
+  <span><span className="font-mono text-fg">F5</span> huella</span>
+  <span><span className="font-mono text-fg">Esc</span> limpiar búsqueda</span>
+  </div>
  </div>
       {/* Floating Search Island */}
       <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center px-4 lg:top-5">
@@ -765,6 +867,7 @@ export default function PosPage() {
               size="icon"
               className="h-9 w-9 shrink-0 border-line-strong"
               title="Leer código de barras con la cámara"
+ aria-label="Leer código de barras con la cámara"
               onClick={() => setScannerOpen(true)}
             >
               <ScanLine className="h-4 w-4" />
@@ -811,9 +914,9 @@ export default function PosPage() {
               )}
 
               {/* Results count */}
-              <div className="px-3 pt-2 text-xs text-fg-subtle">
-                {total > 0 ? `${products.length} de ${total} resultados` : 'Buscando...'}
-              </div>
+              <div role="status" aria-live="polite" className="px-3 pt-2 text-small text-fg-subtle">
+               {total > 0 ? `Mostrando ${products.length} de ${total} resultados` : 'Buscando…'}
+               </div>
 
               {/* Product list */}
               <div ref={gridRef} className="max-h-[55vh] overflow-y-auto p-2">
@@ -829,10 +932,11 @@ export default function PosPage() {
                     ))}
                   </div>
                 ) : products.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-10 text-fg-subtle">
-                    <Search className="mb-2 h-10 w-10" />
-                    <p className="text-sm">No se encontraron productos</p>
-                  </div>
+                  <EmptyState
+                   icon={Search}
+                   title="No se encontraron productos"
+                   hint={`Nada coincide con «${searchTerm}». Prueba con otra palabra o escanea el código de barras.`}
+                   />
                 ) : (
                   <>
                     <div className="space-y-1.5">
@@ -848,12 +952,13 @@ export default function PosPage() {
                                 : 'border-line bg-surface-2 hover:border-brand-strong/50 hover:bg-line'
                             )}
                           >
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm font-semibold leading-snug text-fg">
-                                {product.name}
-                              </p>
+                            <ProductThumb productId={product.id} version={product.imageUpdatedAt} size={32} alt={product.name} />
+                             <div className="min-w-0 flex-1">
+                             <p className="text-sm font-semibold leading-snug text-fg">
+                             {product.name}
+                             </p>
                               {product.barcode && (
-                                <p className="mt-0.5 truncate font-mono text-[11px] text-fg-subtle">
+                                <p className="mt-0.5 truncate font-mono text-caption text-fg-subtle">
                                   {product.barcode}
                                 </p>
                               )}
@@ -919,11 +1024,15 @@ export default function PosPage() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => {
-                if (window.confirm('¿Vaciar carrito?')) {
-                  clearCart();
-                }
-              }}
+              onClick={async () => {
+               const ok = await confirmAction({
+               title: '¿Vaciar el carrito?',
+               body: 'Se quitarán todos los productos de la venta actual.',
+               confirmLabel: 'Vaciar carrito',
+               destructive: true,
+               });
+               if (ok) clearCart();
+               }}
               className="h-8 text-xs text-fg-muted hover:text-danger-400"
             >
               <Trash2 className="mr-1 h-3.5 w-3.5" />
@@ -932,23 +1041,67 @@ export default function PosPage() {
           )}
         </div>
 
-        {/* Cart Items */}
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        {/* G3.1 Aviso de venta sin cobrar de más de 12 h: nunca se restaura en silencio */}
+         {staleCart && staleCart.length > 0 && (
+         <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-b border-warn-300 bg-warn-50 px-6 py-2 text-small text-warn-900 dark:border-warn-800 dark:bg-warn-950 dark:text-warn-100">
+         <span>
+         Hay una venta sin cobrar de hace más de 12 horas ({staleCart.length} {staleCart.length === 1 ? 'producto' : 'productos'}).
+         </span>
+         <span className="flex gap-2">
+         <Button
+         size="sm"
+         variant="outline"
+         onClick={() => {
+         usePosStore.getState().setCart(staleCart);
+         setStaleCart(null);
+         }}
+         >
+         Recuperar venta
+         </Button>
+         <Button size="sm" variant="ghost" onClick={() => setStaleCart(null)}>
+         Descartar
+         </Button>
+         </span>
+         </div>
+         )}
+
+         {/* G3.3 Recientes de la sesión (chips en flujo: nunca tapan el carrito) */}
+ {!searchTerm && recent.length > 0 && (
+ <div className="flex flex-wrap items-center gap-1.5 border-b border-line bg-surface-2/40 px-6 py-2">
+ <span className="text-caption font-medium uppercase tracking-wider text-fg-subtle">Recientes</span>
+ {recent.map((r) => (
+ <button
+ key={r.productId}
+ type="button"
+ onClick={() => {
+ addItem({ productId: r.productId, name: r.name, barcode: r.barcode, price: r.price, stock: r.stock });
+ searchRef.current?.focus();
+ }}
+ className="max-w-[220px] truncate rounded-full border border-line-strong bg-surface px-2.5 py-1 text-small text-fg-muted transition-colors hover:border-brand-strong hover:text-fg"
+ title={`Agregar ${r.name}`}
+ >
+ + {r.name}
+ </button>
+ ))}
+ </div>
+ )}
+
+ {/* Cart Items */}
+         <div className="min-h-0 flex-1 overflow-y-auto">
           {count === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center text-fg-subtle">
-              <ShoppingCart className="mb-2 h-20 w-20 text-line" />
-              <p className="text-base">Agrega productos al carrito</p>
-              <p className="mt-1 text-sm text-line-strong">
-                Escanea un código de barras o usa el buscador de arriba
-              </p>
-            </div>
+            <EmptyState
+             icon={ShoppingCart}
+             title="Agrega productos al carrito"
+             hint="Escanea un código de barras o usa el buscador de arriba."
+             className="h-full"
+             />
           ) : (
             <div className="mx-auto w-full max-w-3xl space-y-1.5 px-6 py-4">
               {cart.map((item) => (
                 <div
                   key={item.productId}
  onClick={() => setSelectedPid(item.productId)}
-                  className={`flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface/50 px-3 py-2 ${selectedPid === item.productId ? "ring-2 ring-brand" : ""}`}
+                  className={`flex animate-fade-in cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface/50 px-3 py-2 ${selectedPid === item.productId ? "ring-2 ring-brand" : ""}`}
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-fg">
@@ -963,6 +1116,7 @@ export default function PosPage() {
                     <Button
                       variant="ghost"
                       size="icon"
+ aria-label={`Quitar una unidad de ${item.name}`}
                       onClick={() => {
                         if (item.quantity <= 1) {
                           removeItem(item.productId);
@@ -974,12 +1128,46 @@ export default function PosPage() {
                     >
                       <Minus className="h-3 w-3" />
                     </Button>
-                    <span className="flex h-7 w-8 items-center justify-center text-sm font-semibold text-fg">
-                      {item.quantity}
-                    </span>
+                    {editingQty === item.productId ? (
+                     <Input
+                     type="number"
+                     min={1}
+                     max={item.stock > 0 ? item.stock : undefined}
+                     autoFocus
+                     value={qtyDraft}
+                     onChange={(e) => setQtyDraft(e.target.value)}
+                     onClick={(e) => e.stopPropagation()}
+                     onBlur={() => commitQuantity(item)}
+                     onKeyDown={(e) => {
+                     if (e.key === 'Enter') {
+                     e.preventDefault();
+                     commitQuantity(item);
+                     } else if (e.key === 'Escape') {
+                     setEditingQty(null);
+                     }
+                     }}
+                     aria-label={`Cantidad de ${item.name}`}
+                     className="h-7 w-16 px-1 py-0 text-center text-small"
+                     />
+                     ) : (
+                     <button
+                     type="button"
+                     title="Doble clic para escribir la cantidad"
+                     aria-label={`Cantidad de ${item.name}: ${item.quantity}. Doble clic para editarla`}
+                     onDoubleClick={(e) => {
+                     e.stopPropagation();
+                     setEditingQty(item.productId);
+                     setQtyDraft(String(item.quantity));
+                     }}
+                     className="flex h-7 w-8 items-center justify-center rounded text-sm font-semibold text-fg hover:bg-line"
+                     >
+                     {item.quantity}
+                     </button>
+                     )}
                     <Button
                       variant="ghost"
                       size="icon"
+ aria-label={`Agregar una unidad de ${item.name}`}
                       onClick={() => updateQuantity(item.productId, item.quantity + 1)}
                       disabled={item.quantity >= item.stock && item.stock > 0}
                       className="h-7 w-7 rounded-full bg-brand-strong text-white hover:bg-brand-strong disabled:opacity-40"
@@ -995,6 +1183,7 @@ export default function PosPage() {
                   <Button
                     variant="ghost"
                     size="icon"
+ aria-label={`Quitar ${item.name} del carrito`}
                     onClick={() => removeItem(item.productId)}
                     className="h-7 w-7 shrink-0 text-danger-400 hover:bg-danger-900/50 hover:text-danger-300"
                   >
@@ -1026,18 +1215,20 @@ export default function PosPage() {
                   <div className="space-y-1">
                     <div className="flex gap-1">
                       <Input
-                        placeholder="Buscar cliente..."
-                        value={customerSearch}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          setCustomerSearch(value);
-                          if (value.trim().length < 2) {
-                            setCustomerResults([]);
-                            setSearchingCustomer(false);
-                          }
-                        }}
-                        className="h-8 text-xs border-line-strong bg-surface text-fg"
-                      />
+                        placeholder="Buscar cliente por nombre o teléfono…"
+                         value={customerSearch}
+                         onChange={(e) => {
+                         const value = e.target.value;
+                         setCustomerSearch(value);
+                         setCreatingCustomer(false);
+                         if (value.trim().length < 2) {
+                         setCustomerResults([]);
+                         setSearchingCustomer(false);
+                         }
+                         }}
+                         aria-label="Buscar cliente por nombre o teléfono"
+                         className="h-8 text-small border-line-strong bg-surface text-fg"
+                         />
                       <Button variant="outline" size="sm" onClick={handleFingerprintScan} disabled={scanningFingerprint} className="h-8 border-line-strong text-fg-muted" title="Escanear huella (F5)">
                         <Fingerprint className={`h-4 w-4 ${scanningFingerprint ? 'animate-pulse text-brand' : ''}`} />
                       </Button>
@@ -1046,14 +1237,89 @@ export default function PosPage() {
                       <div className="px-3 py-1.5 text-xs text-fg-subtle">Buscando...</div>
                     )}
                     {customerResults.length > 0 && customerSearch.length >= 2 && (
-                      <div className="max-h-28 overflow-y-auto rounded-lg border border-line bg-surface">
-                        {customerResults.map((c) => (
-                          <div key={c.id} onClick={() => { setSelectedCustomer(c); setCustomerSearch(''); setCustomerResults([]); }} className="cursor-pointer px-3 py-1.5 text-xs text-fg-muted hover:bg-line">
-                            {c.name} <Badge className="ml-1 text-[10px]">{c.tier || 'bronce'}</Badge>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                     <div className="max-h-28 overflow-y-auto rounded-lg border border-line bg-surface">
+                     {customerResults.map((c) => (
+                     <div key={c.id} onClick={() => { setSelectedCustomer(c); setCustomerSearch(''); setCustomerResults([]); }} className="cursor-pointer px-3 py-1.5 text-xs text-fg-muted hover:bg-line">
+                     {c.name} <Badge className="ml-1 text-caption">{c.tier || 'bronce'}</Badge>
+                     </div>
+                     ))}
+                     </div>
+                     )}
+                     {customerSearch.trim().length >= 2 && !searchingCustomer && customerResults.length === 0 && !creatingCustomer && (
+                     <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-3 py-1.5 text-small text-fg-muted">
+                     <span>Cliente no encontrado — ¿crear?</span>
+                     <Button
+                     variant="link"
+                     size="sm"
+                     className="h-auto p-0 text-small"
+                     onClick={() => {
+                     const q = customerSearch.trim();
+                     const isPhone = /^[+]?[\d\s-]{7,}$/.test(q);
+                     setCreatingCustomer(true);
+                     setNewCustomerName(isPhone ? '' : q);
+                     setNewCustomerPhone(isPhone ? q : '');
+                     }}
+                     >
+                     Crear cliente
+                     </Button>
+                     </div>
+                     )}
+                     {creatingCustomer && (
+                     <div className="space-y-1.5 rounded-lg border border-line bg-surface p-2">
+                     <Input
+                     placeholder="Nombre"
+                     value={newCustomerName}
+                     onChange={(e) => setNewCustomerName(e.target.value)}
+                     className="h-8 bg-surface text-small"
+                     aria-label="Nombre del cliente nuevo"
+                     />
+                     <Input
+                     placeholder="Teléfono"
+                     value={newCustomerPhone}
+                     onChange={(e) => setNewCustomerPhone(e.target.value)}
+                     className="h-8 bg-surface text-small"
+                     aria-label="Teléfono del cliente nuevo"
+                     />
+                     <div className="flex justify-end gap-1">
+                     <Button
+                     variant="ghost"
+                     size="sm"
+                     className="h-7 text-small"
+                     onClick={() => setCreatingCustomer(false)}
+                     >
+                     Cancelar
+                     </Button>
+                     <Button
+                     size="sm"
+                     className="h-7 text-small"
+                     disabled={savingCustomer || !newCustomerName.trim()}
+                     onClick={async () => {
+                     setSavingCustomer(true);
+                     try {
+                     const res = await fetch('/api/customers', {
+                     method: 'POST',
+                     headers: { 'Content-Type': 'application/json' },
+                     body: JSON.stringify({ name: newCustomerName.trim(), phone: newCustomerPhone.trim() }),
+                     });
+                     const data = await res.json();
+                     if (!res.ok) throw new Error(data.error || 'No se pudo crear el cliente');
+                     setSelectedCustomer({ id: data.customer.id, name: data.customer.name, tier: data.customer.tier || 'bronce', purchaseCount: data.customer.purchaseCount || 0 });
+                     toast.success('Cliente creado');
+                     setCreatingCustomer(false);
+                     setCustomerSearch('');
+                     setCustomerResults([]);
+                     } catch (err) {
+                     toast.error(err instanceof Error ? err.message : 'No se pudo crear el cliente');
+                     } finally {
+                     setSavingCustomer(false);
+                     }
+                     }}
+                     >
+                     {savingCustomer ? 'Guardando…' : 'Guardar cliente'}
+                     </Button>
+                     </div>
+                     </div>
+                     )}
                   </div>
                 )}
               </div>
@@ -1087,7 +1353,7 @@ export default function PosPage() {
                   placeholder="CÓDIGO"
                   className="border-line-strong bg-surface text-fg"
                   />
-                  <p className="text-[11px] text-fg-subtle">Los descuentos por regla los aplica el servidor al cobrar.</p>
+                  <p className="text-caption text-fg-subtle">Los descuentos por regla los aplica el servidor al cobrar.</p>
                   </div>
                   </div>
 
@@ -1144,16 +1410,23 @@ export default function PosPage() {
 
               <div>
                 <Button
-                  size="lg"
-                  disabled={count === 0}
-                  onClick={() => { setCashReceived(finalTotal); setCheckoutOpen(true); }}
-                  className="w-full bg-brand-strong py-6 text-lg font-bold text-white hover:bg-brand"
-                >
-                  Cobrar — {formatCurrency(finalTotal)}
-                </Button>
-                <p className="mt-1.5 text-center text-[11px] text-fg-subtle">
-                  <span className="rounded bg-line px-1.5 py-0.5">F2</span> escanear · <span className="rounded bg-line px-1.5 py-0.5">F3</span> cobrar
-                </p>
+                 size="lg"
+                 disabled={count === 0}
+                 title={count === 0 ? 'Agrega productos para cobrar' : 'Cobrar (F3)'}
+                 onClick={() => { setCashReceived(finalTotal); setCheckoutOpen(true); }}
+                 className="w-full bg-brand-strong py-6 text-lg font-bold text-white hover:bg-brand"
+                 >
+                 Cobrar — {formatCurrency(finalTotal)}
+                 </Button>
+                 {count === 0 ? (
+                 <p className="mt-1.5 text-center text-caption text-fg-subtle">
+                 Agrega productos para cobrar
+                 </p>
+                 ) : (
+                 <p className="mt-1.5 text-center text-caption text-fg-subtle">
+                 <span className="rounded bg-line px-1.5 py-0.5">F2</span> escanear · <span className="rounded bg-line px-1.5 py-0.5">F3</span> cobrar
+                 </p>
+                 )}
               </div>
             </div>
           </div>
@@ -1178,7 +1451,7 @@ export default function PosPage() {
                 <div className="flex items-center gap-2 text-sm text-brand">
                   <User className="h-4 w-4" />
                   <span className="font-medium">{selectedCustomer.name}</span>
-                  <Badge className="text-[10px]">{selectedCustomer.tier}</Badge>
+                  <Badge className="text-caption">{selectedCustomer.tier}</Badge>
                 </div>
                 {loyaltyDiscount > 0 && (
                   <p className="mt-1 text-xs text-brand">
@@ -1405,7 +1678,7 @@ function TicketReceipt({ sale }: { sale: SaleTicket }) {
         ))}
       </div>
       {sale.taxAmount && sale.taxAmount > 0 && (
-        <p className="mt-1 text-[10px] text-fg-subtle">
+        <p className="mt-1 text-caption text-fg-subtle">
           Precios con impuesto incluido
         </p>
       )}

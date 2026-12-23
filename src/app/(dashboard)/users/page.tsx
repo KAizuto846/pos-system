@@ -212,7 +212,7 @@ export default function UsersPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-fg">Users</h2>
+          <h2 className="text-h1 font-semibold tracking-tight text-fg">Usuarios</h2>
           <p className="text-sm text-fg-muted mt-1">Manage system users</p>
         </div>
         <Dialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) resetForm(); }}>
@@ -249,7 +249,7 @@ export default function UsersPage() {
                 <div className="space-y-2">
                   <Label htmlFor="create-recoveryEmail">Correo de recuperación (opcional)</Label>
                   <Input id="create-recoveryEmail" type="email" placeholder="tu@correo.com" value={formRecoveryEmail} onChange={(e) => setFormRecoveryEmail(e.target.value)} />
-                  <p className="text-[11px] text-fg-subtle">Para recuperar en /forgot-password</p>
+                  <p className="text-caption text-fg-subtle">Para recuperar en /forgot-password</p>
                 </div>
                 <div className="space-y-2">
                   <Label>Role</Label>

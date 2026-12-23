@@ -71,7 +71,7 @@ const Toast = React.forwardRef<HTMLDivElement, ToastProps>(
       <div
         ref={ref}
         className={cn(
-          "pointer-events-auto flex items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-[13px] text-fg shadow-[0_12px_32px_-12px_rgba(22,24,26,0.3)]",
+          "pointer-events-auto flex items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-small text-fg shadow-[0_12px_32px_-12px_rgba(22,24,26,0.3)]",
           type === "success" && "border-brand/30",
           type === "error" && "border-danger-500/30",
           className

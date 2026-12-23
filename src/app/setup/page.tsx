@@ -152,16 +152,26 @@ export default function SetupPage() {
     <div className="min-h-screen flex items-center justify-center bg-canvas p-4">
       <div className="w-full max-w-md">
         {/* Progress indicator */}
-        <div className="flex items-center justify-center gap-2 mb-6">
-          {steps.map((s, i) => (
-            <div key={s.key} className="flex items-center">
-              <div
-                className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
-                  i <= currentStepIndex
-                    ? 'bg-ok-600 text-white'
-                    : 'bg-ink-700 text-ink-400'
-                }`}
-              >
+        <p className="mb-2 text-center text-small font-medium text-fg-muted" role="status" aria-live="polite">
+         Paso {currentStepIndex + 1} de {steps.length} · {steps[currentStepIndex]?.label}
+         </p>
+         <div className="mb-2 h-1.5 w-full overflow-hidden rounded-full bg-ink-700">
+         <div
+         className="h-full rounded-full bg-ok-600 transition-all"
+         style={{ width: `${((currentStepIndex + 1) / steps.length) * 100}%` }}
+         />
+         </div>
+         <div className="flex items-center justify-center gap-2 mb-6">
+         {steps.map((s, i) => (
+         <div key={s.key} className="flex items-center" aria-current={i === currentStepIndex ? 'step' : undefined}>
+         <div
+         aria-label={`Paso ${i + 1}: ${s.label}${i < currentStepIndex ? ' (completado)' : ''}`}
+         className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
+         i <= currentStepIndex
+         ? 'bg-ok-600 text-white'
+         : 'bg-ink-700 text-ink-400'
+         }`}
+         >
                 {i < currentStepIndex ? (
                   <CheckCircle className="h-4 w-4" />
                 ) : (

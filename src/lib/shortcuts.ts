@@ -21,7 +21,59 @@ export const SHORTCUTS: ShortcutDef[] = [
   { keys: 'G luego F', label: 'Ir a Finanzas', group: 'navegacion' },
   { keys: 'G luego T', label: 'Ir a Rentabilidad', group: 'navegacion' },
   { keys: 'F2', label: 'Enfocar la búsqueda de productos (POS)', group: 'pos' },
+ { keys: 'F3', label: 'Cobrar la venta (POS)', group: 'pos' },
+ { keys: 'F5', label: 'Escanear la huella del cliente (POS)', group: 'pos' },
+ { keys: 'N', label: 'Empezar una venta nueva (POS)', group: 'pos' },
+ { keys: 'Supr', label: 'Quitar la línea seleccionada (POS)', group: 'pos' },
+ { keys: '+ / −', label: 'Subir o bajar la cantidad de la línea seleccionada (POS)', group: 'pos' },
+ { keys: 'Esc', label: 'Limpiar la búsqueda del POS', group: 'pos' },
 ];
+
+/** Títulos legibles de cada ventana para el encabezado y la pestaña. */
+export const WINDOW_TITLES: Record<string, string> = {
+ '/': 'Dashboard',
+ '/pos': 'POS (Punto de Venta)',
+ '/products': 'Inventario',
+ '/customers': 'Clientes',
+ '/calendar': 'Calendario',
+ '/suppliers': 'Proveedores',
+ '/departments': 'Departamentos',
+ '/payment-methods': 'Métodos de pago',
+ '/sales': 'Historial de ventas',
+ '/orders': 'Pedidos a proveedores',
+ '/reports': 'Reportes',
+ '/finance': 'Finanzas',
+ '/rentabilidad': 'Rentabilidad',
+ '/users': 'Usuarios',
+ '/taxes': 'Impuestos',
+ '/audit': 'Registro de auditoría',
+ '/admin': 'Administración',
+ '/admin/whatsapp': 'WhatsApp',
+ '/admin/ia': 'Administración',
+ '/niveles': 'Administración',
+ '/descuentos': 'Administración',
+ '/importar': 'Datos: respaldos, importar y exportar',
+ '/sync': 'Sincronización',
+ '/automatizaciones': 'Automatizaciones',
+ '/mensajes': 'Mensajes y anuncios',
+ '/vencimientos': 'Vencimientos',
+ '/account': 'Mi cuenta',
+ '/settings': 'Configuración',
+};
+
+/** Nombre de la ventana según la ruta (coincidencia exacta o prefijo más largo). */
+export function titleForPath(pathname: string | null | undefined): string | null {
+ if (!pathname) return null;
+ const clean = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname || '/';
+ if (WINDOW_TITLES[clean]) return WINDOW_TITLES[clean];
+ let best: string | null = null;
+ for (const key of Object.keys(WINDOW_TITLES)) {
+ if (key !== '/' && clean.startsWith(key + '/')) {
+ if (!best || key.length > best.length) best = key;
+ }
+ }
+ return best ? WINDOW_TITLES[best] : null;
+}
 
 export interface NavPage {
   href: string;

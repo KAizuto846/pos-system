@@ -1,4 +1,5 @@
 'use client';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 
 import { useState, useEffect, useCallback } from 'react';
 import {
@@ -168,6 +169,7 @@ function DailyTrendChart({ data }: { data: { day: string; total: number; count: 
 }
 
 export default function FinancePage() {
+ const confirm = useConfirm();
   const { data: session } = useSession();
   const isAdmin = session?.user?.role === 'ADMIN';
 
@@ -619,9 +621,12 @@ export default function FinancePage() {
       toast.error('Ingresa la contraseña de administrador');
       return;
     }
-    if (!window.confirm(
-      '¿Reiniciar las finanzas? Se eliminarán TODAS las ventas, reembolsos y registros de caja (ingresos, egresos y transferencias). Los productos, lotes y stock no se tocan. Esta acción no se puede deshacer.'
-    )) return;
+    if (!(await confirm({
+     title: '¿Reiniciar las finanzas?',
+     body: 'Se eliminarán TODAS las ventas, reembolsos y registros de caja (ingresos, egresos y transferencias). Los productos, lotes y stock no se tocan. Esta acción no se puede deshacer.',
+     confirmLabel: 'Reiniciar finanzas',
+     destructive: true,
+    }))) return;
     setResetLoading(true);
     try {
       const res = await fetch('/api/finance/reset', {
@@ -689,7 +694,7 @@ export default function FinancePage() {
   <div className="rounded-xl bg-white/10 px-4 py-3">
   <p className="text-xs font-medium text-white/75">Venta de hoy</p>
   <p className="text-xl font-bold">{formatCurrency(compare.revenue.today)}</p>
-  <p className="mt-0.5 text-[12px] text-white/70">
+  <p className="mt-0.5 text-small text-white/70">
   {compare.revenue.yesterday > 0 ? (
   <>
   ayer {formatCurrency(compare.revenue.yesterday)}{' '}
@@ -704,7 +709,7 @@ export default function FinancePage() {
   <div className="rounded-xl bg-white/10 px-4 py-3">
   <p className="text-xs font-medium text-white/75">Ganancia de hoy</p>
   <p className="text-xl font-bold">{formatCurrency(compare.profit.today)}</p>
-  <p className="mt-0.5 text-[12px] text-white/70">
+  <p className="mt-0.5 text-small text-white/70">
   {compare.profit.yesterday > 0 ? (
   <>
   ayer {formatCurrency(compare.profit.yesterday)}{' '}
@@ -724,7 +729,7 @@ export default function FinancePage() {
   {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-fg">💰 Finanzas</h2>
+          <h2 className="text-h1 font-semibold tracking-tight text-fg">💰 Finanzas</h2>
           <p className="text-sm text-fg-muted mt-1">Control de caja, ventas, ganancias y desglose de productos</p>
         </div>
         <div className="flex-col flex gap-2">
@@ -803,7 +808,7 @@ export default function FinancePage() {
             <TrendingUp className="h-4 w-4 text-brand" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-fg">
+            <div className="text-h1 font-semibold tracking-tight text-fg">
             {summary ? formatCurrency(summary.sales.revenue) : '—'}
             </div>
             <p className="text-xs text-fg-subtle mt-1">
@@ -828,7 +833,7 @@ export default function FinancePage() {
             <DollarSign className="h-4 w-4 text-brand" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-brand">
+            <div className="text-h1 font-semibold tracking-tight text-brand">
               {summary ? formatCurrency(summary.sales.profit) : '—'}
             </div>
             <p className="text-xs text-fg-subtle mt-1">
@@ -853,7 +858,7 @@ export default function FinancePage() {
             <TrendingDown className="h-4 w-4 text-danger-600" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-danger-600">
+            <div className="text-h1 font-semibold tracking-tight text-danger-600">
               {summary ? formatCurrency(summary.sales.totalCost - (summary.sales.purchases?.fromCost || 0)) : '—'}
             </div>
             <p className="text-xs text-fg-subtle mt-1">
@@ -878,7 +883,7 @@ export default function FinancePage() {
         <Wallet className="h-4 w-4 text-warn-700" />
         </CardHeader>
         <CardContent>
-        <div className={`text-2xl font-bold ${(summary?.cash.balance ?? 0) >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
+        <div className={`text-h1 font-semibold tracking-tight ${(summary?.cash.balance ?? 0) >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
         {summary ? formatCurrency(summary.cash.balance) : '—'}
         </div>
         <div className="flex gap-3 text-xs text-fg-subtle mt-1">
@@ -894,7 +899,7 @@ export default function FinancePage() {
         <Landmark className="h-4 w-4 text-brand" />
         </CardHeader>
         <CardContent>
-        <div className={`text-2xl font-bold ${(summary?.freeCash ?? 0) >= 0 ? 'text-brand' : 'text-danger-600'}`}>
+        <div className={`text-h1 font-semibold tracking-tight ${(summary?.freeCash ?? 0) >= 0 ? 'text-brand' : 'text-danger-600'}`}>
         {summary ? formatCurrency(summary.freeCash) : '—'}
         </div>
         <p className="text-xs text-fg-subtle mt-1">
@@ -912,7 +917,7 @@ export default function FinancePage() {
         <TrendingUp className="h-4 w-4 text-info-600" />
         </CardHeader>
         <CardContent>
-        <div className="text-2xl font-bold text-fg">
+        <div className="text-h1 font-semibold tracking-tight text-fg">
         {summary && summary.breakEven?.dailySalesNeeded > 0 ? formatCurrency(summary.breakEven.dailySalesNeeded) : '—'}
         </div>
         <p className="text-xs text-fg-subtle mt-1">
@@ -929,7 +934,7 @@ export default function FinancePage() {
         <Package className="h-4 w-4 text-warn-700" />
         </CardHeader>
         <CardContent>
-        <div className="text-2xl font-bold text-fg">
+        <div className="text-h1 font-semibold tracking-tight text-fg">
         {summary ? formatCurrency(summary.inventory?.atCost || 0) : '—'}
         </div>
         <p className="text-xs text-fg-subtle mt-1">
@@ -958,9 +963,9 @@ export default function FinancePage() {
                   <CardTitle className="flex items-center justify-between text-sm font-semibold text-fg">
                     <span>{pm.name}</span>
                     {pm.affectsCash ? (
-                      <Badge variant="outline" className="text-[10px] border-warn-300 text-warn-700">Afecta caja</Badge>
+                      <Badge variant="outline" className="text-caption border-warn-300 text-warn-700">Afecta caja</Badge>
                     ) : (
-                      <Badge variant="outline" className="text-[10px] border-line-strong text-fg-muted">No afecta caja</Badge>
+                      <Badge variant="outline" className="text-caption border-line-strong text-fg-muted">No afecta caja</Badge>
                     )}
                   </CardTitle>
                 </CardHeader>
@@ -984,7 +989,7 @@ export default function FinancePage() {
                       {formatCurrency(pm.available)}
                     </span>
                   </div>
-                  <p className="text-[10px] text-fg-subtle">
+                  <p className="text-caption text-fg-subtle">
                     {pm.sales.count} ventas · disponible = ingresos − egresos de este método
                   </p>
                 </CardContent>
@@ -1000,7 +1005,7 @@ export default function FinancePage() {
  <CardHeader className="flex flex-row items-center justify-between pb-2">
  <CardTitle className="text-sm font-semibold text-fg flex items-center gap-2">
  🧾 Gastos fijos del mes
- <Badge variant="outline" className="text-[10px] border-line-strong text-fg-muted">
+ <Badge variant="outline" className="text-caption border-line-strong text-fg-muted">
  {formatCurrency(summary.fixed?.monthlyTotal || 0)}
  </Badge>
  </CardTitle>
@@ -1213,7 +1218,7 @@ export default function FinancePage() {
                             {entry.paymentMethod && <span>· {entry.paymentMethod.name}</span>}
                             {entry.user && <span>· {entry.user.name}</span>}
                             {entry.sale && <span>· Venta #{entry.sale.id}</span>}
-                            <Badge variant="outline" className="text-[10px] border-line-strong text-fg-muted">
+                            <Badge variant="outline" className="text-caption border-line-strong text-fg-muted">
                               {CATEGORY_LABELS[entry.category] || entry.category}
                             </Badge>
                           </div>
@@ -1355,7 +1360,7 @@ export default function FinancePage() {
                         <tr key={p.id} className="hover:bg-line/30">
                           <td className="px-4 py-2.5">
                             <p className="text-fg font-medium truncate max-w-[250px]">{p.name}</p>
-                            {p.barcode && <p className="text-[10px] text-fg-subtle font-mono">{p.barcode}</p>}
+                            {p.barcode && <p className="text-caption text-fg-subtle font-mono">{p.barcode}</p>}
                           </td>
                           <td className="px-3 py-2.5 text-fg font-mono">{formatCurrency(p.publicPrice)}</td>
                           <td className="px-3 py-2.5 text-danger-600 font-mono">{formatCurrency(p.costPrice)}</td>
@@ -1450,7 +1455,7 @@ export default function FinancePage() {
  <div key={fx.id} className="flex items-center justify-between gap-2 rounded-md border border-line px-3 py-1.5">
  <div className="min-w-0 flex-1">
  <p className={`text-sm truncate ${fx.active ? 'text-fg font-medium' : 'text-fg-subtle line-through'}`}>{fx.name}</p>
- <p className="text-[10px] text-fg-subtle">
+ <p className="text-caption text-fg-subtle">
  {formatCurrency(fx.amount)} · {fx.frequency === 'MONTHLY' ? `día ${fx.paymentDay}` : 'semanal'}
  </p>
  </div>

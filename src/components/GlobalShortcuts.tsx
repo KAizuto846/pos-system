@@ -17,11 +17,16 @@ import {
   pageForLetter,
   filterCommands,
 } from '@/lib/shortcuts';
+import { useWindowAccess } from '@/hooks/useWindowAccess';
+import { isWindowAllowed } from '@/lib/window-access';
 
 const RECENT_KEY = 'pos.commandPalette.recent';
 
-export default function GlobalShortcuts({ isAdmin }: { isAdmin: boolean }) {
-  const router = useRouter();
+export default function GlobalShortcuts({ isAdmin, role }: { isAdmin: boolean; role?: string }) {
+ const router = useRouter();
+ const { allowed: cashierWindows } = useWindowAccess();
+ const effectiveRole = role ?? (isAdmin ? 'ADMIN' : 'CASHIER');
+ const canOpen = useCallback((href: string) => isWindowAllowed(effectiveRole, href, cashierWindows), [effectiveRole, cashierWindows]);
   const [open, setOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -31,14 +36,14 @@ export default function GlobalShortcuts({ isAdmin }: { isAdmin: boolean }) {
   const gAt = useRef(0);
 
   const commands = useMemo(
-    () =>
-      NAV_PAGES.filter((p) => !p.adminOnly || isAdmin).map((p) => ({
-        id: p.href,
-        label: p.label,
-        hint: p.href,
-        href: p.href,
-      })),
-    [isAdmin]
+   () =>
+   NAV_PAGES.filter((p) => (!p.adminOnly || isAdmin) && isWindowAllowed(effectiveRole, p.href, cashierWindows)).map((p) => ({
+   id: p.href,
+   label: p.label,
+   hint: p.href,
+   href: p.href,
+   })),
+   [isAdmin, effectiveRole, cashierWindows]
   );
 
   const results = useMemo(() => {
@@ -129,8 +134,8 @@ export default function GlobalShortcuts({ isAdmin }: { isAdmin: boolean }) {
 
       if (gAt.current && Date.now() - gAt.current < 1500) {
         const page = pageForLetter(e.key, isAdmin);
-        gAt.current = 0;
-        if (page) {
+         gAt.current = 0;
+         if (page && canOpen(page.href)) {
           e.preventDefault();
           closeAll();
           router.push(page.href);
@@ -139,7 +144,7 @@ export default function GlobalShortcuts({ isAdmin }: { isAdmin: boolean }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, helpOpen, isAdmin, router, closeAll]);
+  }, [open, helpOpen, isAdmin, router, closeAll, canOpen]);
 
   if (!open && !helpOpen) return null;
 
@@ -182,13 +187,13 @@ export default function GlobalShortcuts({ isAdmin }: { isAdmin: boolean }) {
                 }}
                 placeholder="Ir a una ventana…"
                 aria-label="Buscar ventana"
-                className="w-full bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-subtle"
+                className="w-full bg-transparent text-body text-fg outline-none placeholder:text-fg-subtle"
               />
-              <kbd className="hidden rounded border border-line px-1.5 py-0.5 text-[11px] text-fg-subtle sm:block">Esc</kbd>
+              <kbd className="hidden rounded border border-line px-1.5 py-0.5 text-caption text-fg-subtle sm:block">Esc</kbd>
             </div>
             <ul className="max-h-[50vh] overflow-y-auto py-1" role="listbox" aria-label="Resultados">
               {results.length === 0 ? (
-                <li className="px-4 py-6 text-center text-[14px] text-fg-muted">Sin resultados</li>
+                <li className="px-4 py-6 text-center text-body text-fg-muted">Sin resultados</li>
               ) : (
                 results.map((item, index) => (
                   <li key={item.id} role="option" aria-selected={index === active}>
@@ -196,18 +201,18 @@ export default function GlobalShortcuts({ isAdmin }: { isAdmin: boolean }) {
                       type="button"
                       onMouseEnter={() => setActive(index)}
                       onClick={() => item.href && go(item.href, item.id)}
-                      className={`flex w-full items-center justify-between gap-3 px-4 py-2 text-left text-[15px] ${
+                      className={`flex w-full items-center justify-between gap-3 px-4 py-2 text-left text-body ${
                         index === active ? 'bg-brand-strong/15 text-fg' : 'text-fg-muted hover:bg-surface-2'
                       }`}
                     >
                       <span className="truncate">{item.label}</span>
-                      <span className="shrink-0 font-mono text-[12px] text-fg-subtle">{item.hint}</span>
+                      <span className="shrink-0 font-mono text-small text-fg-subtle">{item.hint}</span>
                     </button>
                   </li>
                 ))
               )}
             </ul>
-            <div className="border-t border-line px-4 py-2 text-[12px] text-fg-subtle">
+            <div className="border-t border-line px-4 py-2 text-small text-fg-subtle">
               ↑↓ moverse · Enter abrir · Ctrl+K o Esc cerrar · «?» para ver todos los atajos
             </div>
           </div>
@@ -228,22 +233,22 @@ export default function GlobalShortcuts({ isAdmin }: { isAdmin: boolean }) {
             className="w-full max-w-md overflow-hidden rounded-xl border border-line bg-surface shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
-              <p className="text-[15px] font-semibold text-fg">Atajos de teclado</p>
-              <button type="button" onClick={closeAll} className="text-[13px] text-fg-muted hover:text-fg">
+              <p className="text-body font-semibold text-fg">Atajos de teclado</p>
+              <button type="button" onClick={closeAll} className="text-small text-fg-muted hover:text-fg">
                 Cerrar
               </button>
             </div>
             <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto">
               {SHORTCUTS.map((s) => (
-                <li key={s.keys} className="flex items-center justify-between gap-3 px-4 py-2 text-[14px]">
+                <li key={s.keys} className="flex items-center justify-between gap-3 px-4 py-2 text-body">
                   <span className="text-fg-muted">{s.label}</span>
-                  <kbd className="shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[12px] text-fg">
+                  <kbd className="shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-small text-fg">
                     {s.keys}
                   </kbd>
                 </li>
               ))}
             </ul>
-            <div className="border-t border-line px-4 py-2 text-[12px] text-fg-subtle">
+            <div className="border-t border-line px-4 py-2 text-small text-fg-subtle">
               Los atajos de una tecla no se activan mientras escribes en un campo.
             </div>
           </div>

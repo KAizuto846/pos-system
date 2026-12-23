@@ -76,7 +76,7 @@ export function SyncStatusBadge() {
   const overall = getOverallStatus();
 
   const badge = (dotClass: string, label: string, Icon: React.ComponentType<{ className?: string }>) => (
-    <span className="flex items-center gap-1.5 text-[11px] text-fg-muted">
+    <span className="flex items-center gap-1.5 text-caption text-fg-muted">
       <span className={cn("h-1.5 w-1.5 rounded-full", dotClass)} />
       <Icon className="h-3 w-3" />
       <span className="hidden sm:inline">{label}</span>

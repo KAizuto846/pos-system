@@ -231,6 +231,19 @@
  --color-ink-n-950: #0a0a0a;
 
   --radius: 0.5rem;
+
+ /* Escala tipográfica única (G1): 5 pasos con nombre semántico.
+    text-caption / text-small / text-body / text-title / text-h1 */
+ --text-caption: 11px;
+ --text-caption--line-height: 16px;
+ --text-small: 12.5px;
+ --text-small--line-height: 18px;
+ --text-body: 15px;
+ --text-body--line-height: 22px;
+ --text-title: 18px;
+ --text-title--line-height: 24px;
+ --text-h1: 26px;
+ --text-h1--line-height: 32px;
 }
 
 
@@ -468,10 +481,21 @@ html.dark {
   color: var(--color-fg);
   font-size: 17px;
   font-family: var(--font-sans, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: 'cv01' 1, 'ss03' 1, 'rlig' 1, 'calt' 1;
-    letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'cv01' 1, 'ss03' 1, 'rlig' 1, 'calt' 1;
+  letter-spacing: -0.011em;
+  /* G1.2: las cifras no "bailan" al cambiar entre filas */
+  font-variant-numeric: tabular-nums;
+  }
+
+  /* G1.5: foco visible global y margen al enfocar campos (header fijo) */
+  :focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-brand) 70%, transparent);
+  outline-offset: 2px;
+  }
+  input, select, textarea {
+  scroll-margin-top: 6rem;
   }
 
   /* Titulares: tracking negativo progresivo (Linear) */
@@ -538,5 +562,22 @@ html.dark {
 }
 
 @keyframes shimmer {
-  100% { transform: translateX(100%); }
+ 100% { transform: translateX(100%); }
+}
+
+/* G1.3: respeto por prefers-reduced-motion (antes no existía ninguna regla) */
+@media (prefers-reduced-motion: reduce) {
+ *, *::before, *::after {
+ animation-duration: 0.01ms !important;
+ animation-iteration-count: 1 !important;
+ transition-duration: 0.01ms !important;
+ scroll-behavior: auto !important;
+ }
+}
+
+/* G1.5: objetivos táctiles cómodos sólo en pantallas táctiles */
+@media (pointer: coarse) {
+ button, [role="button"], input, select, textarea {
+ min-height: 40px;
+ }
 }

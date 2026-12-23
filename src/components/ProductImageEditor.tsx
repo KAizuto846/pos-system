@@ -13,19 +13,22 @@ function imageUrl(productId: number, version: string | number | null | undefined
 }
 
 export function ProductThumb({
-  productId,
-  version,
-  size = 32,
+ productId,
+ version,
+ size = 32,
+ alt = "",
 }: {
-  productId: number;
-  version?: string | number | null;
-  size?: number;
+ productId: number;
+ version?: string | number | null;
+ size?: number;
+ /** Texto alternativo: en tablas se pasa el nombre; decorativa en resultados densos. */
+ alt?: string;
 }) {
   const [failed, setFailed] = useState(false);
   if (failed || !version) {
     return (
       <div
-        className="flex shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-[11px] text-fg-subtle"
+        className="flex shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-caption text-fg-subtle"
         style={{ width: size, height: size }}
         title="Sin imagen"
       >
@@ -37,7 +40,7 @@ export function ProductThumb({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={imageUrl(productId, version)}
-      alt=""
+      alt={alt}
       width={size}
       height={size}
       className="shrink-0 rounded-md border border-line object-cover"
@@ -140,8 +143,8 @@ export function ProductImageEditor({
     <div className="flex items-center gap-3 rounded-md border border-line p-3">
       <ProductThumb productId={productId} version={localVersion} size={64} />
       <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-medium text-fg">Imagen del producto</p>
-        <p className="truncate text-[12px] text-fg-muted">{name} · se recorta a 300×300 WebP</p>
+        <p className="text-body font-medium text-fg">Imagen del producto</p>
+        <p className="truncate text-small text-fg-muted">{name} · se recorta a 300×300 WebP</p>
       </div>
       <input
         ref={inputRef}

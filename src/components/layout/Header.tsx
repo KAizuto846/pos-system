@@ -1,11 +1,14 @@
 'use client';
 
+import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { useBusiness } from '@/hooks/useBusiness';
+import { titleForPath } from '@/lib/shortcuts';
 
 interface HeaderProps {
   title: string;
@@ -15,49 +18,62 @@ interface HeaderProps {
 export default function Header({ title, onMenuClick }: HeaderProps) {
   const { data: session } = useSession();
   const business = useBusiness();
+  const pathname = usePathname();
   const user = session?.user;
-  const pageTitle = business.businessName || title;
+  // G5: el <h1> dice en qué ventana estás; el negocio pasa a texto secundario.
+  const windowTitle = titleForPath(pathname) || title;
+  const businessName = business.businessName || '';
+
+  useEffect(() => {
+    document.title = businessName ? `${windowTitle} · ${businessName}` : windowTitle;
+  }, [windowTitle, businessName]);
 
   return (
     <header className="flex h-16 items-center justify-between border-b border-line bg-surface px-4 lg:px-6">
-    <div className="flex items-center gap-3">
-    <Button
-    variant="ghost"
-    size="icon"
-    className="text-fg-muted hover:text-fg lg:hidden"
-    onClick={onMenuClick}
-    >
-    <Menu className="h-5 w-5" />
-    </Button>
-    <h1 className="text-lg font-semibold text-fg">{pageTitle}</h1>
-    <div className="hidden sm:block">
-    <SyncStatusBadge />
-    </div>
-    </div>
+      <div className="flex min-w-0 items-center gap-3">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-fg-muted hover:text-fg lg:hidden"
+          onClick={onMenuClick}
+          aria-label="Abrir el menú"
+        >
+          <Menu className="h-5 w-5" />
+        </Button>
+        <div className="min-w-0">
+          <h1 className="truncate text-title font-semibold tracking-tight text-fg">{windowTitle}</h1>
+          {businessName && (
+            <p className="hidden truncate text-small text-fg-subtle sm:block">{businessName}</p>
+          )}
+        </div>
+        <div className="hidden sm:block">
+          <SyncStatusBadge />
+        </div>
+      </div>
 
-    {user && (
-    <div className="flex items-center gap-3">
-    {user.avatar ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-    src={user.avatar}
-    alt="Foto de perfil"
-    className="h-8 w-8 rounded-full object-cover ring-1 ring-line"
-    />
-    ) : (
-    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
-    {(user.name || 'U').trim().charAt(0).toUpperCase()}
-    </span>
-    )}
-    <span className="text-sm text-fg-muted">{user.name}</span>
-    <Badge
-    variant={user.role === 'ADMIN' ? 'default' : 'secondary'}
-    className="uppercase"
-    >
-    {user.role === 'ADMIN' ? 'Admin' : user.role === 'HELPER' ? 'Ayudante' : 'Cajero'}
-    </Badge>
-    </div>
-    )}
+      {user && (
+        <div className="flex items-center gap-3">
+          {user.avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={user.avatar}
+              alt="Foto de perfil"
+              className="h-8 w-8 rounded-full object-cover ring-1 ring-line"
+            />
+          ) : (
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-sm font-bold text-primary">
+              {(user.name || 'U').trim().charAt(0).toUpperCase()}
+            </span>
+          )}
+          <span className="hidden text-sm text-fg-muted sm:inline">{user.name}</span>
+          <Badge
+            variant={user.role === 'ADMIN' ? 'default' : 'secondary'}
+            className="uppercase"
+          >
+            {user.role === 'ADMIN' ? 'Admin' : user.role === 'HELPER' ? 'Ayudante' : 'Cajero'}
+          </Badge>
+        </div>
+      )}
     </header>
   );
 }

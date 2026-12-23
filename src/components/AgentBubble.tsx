@@ -73,7 +73,7 @@ export default function AgentBubble() {
           <div className="flex items-center justify-between border-b border-line px-3 py-2">
             <div className="flex items-center gap-2">
               <Bot className="h-4 w-4 text-brand" />
-              <span className="text-[14px] font-semibold text-fg">Asistente del POS</span>
+              <span className="text-body font-semibold text-fg">Asistente del POS</span>
             </div>
             <div className="flex items-center gap-1">
               <button
@@ -97,7 +97,7 @@ export default function AgentBubble() {
 
           <div className="flex-1 space-y-2 overflow-y-auto p-3">
             {messages.length === 0 ? (
-              <p className="text-[13px] text-fg-muted">
+              <p className="text-small text-fg-muted">
                 Pregunta por ventas, stock, pedidos o clientes. Ejemplo: «¿cuánto vendí hoy?» o «¿qué productos están bajo mínimo?».
               </p>
             ) : (
@@ -106,22 +106,22 @@ export default function AgentBubble() {
                   <div
                     className={cn(
                       'max-w-[92%] rounded-lg px-3 py-2',
-                      m.role === 'user' ? 'bg-brand-strong/20 text-[13px] text-fg' : 'border border-line bg-surface-2 text-fg'
+                      m.role === 'user' ? 'bg-brand-strong/20 text-small text-fg' : 'border border-line bg-surface-2 text-fg'
                     )}
                   >
                     {m.role === 'user' ? (
-                      <p className="whitespace-pre-wrap text-[13px]">{m.content}</p>
+                      <p className="whitespace-pre-wrap text-small">{m.content}</p>
                     ) : (
                       <div className="agent-markdown">{renderMarkdown(m.content)}</div>
                     )}
                     {m.tools && m.tools.length > 0 && (
-                      <p className="mt-1 text-[10px] text-fg-subtle">Herramientas: {m.tools.join(', ')}</p>
+                      <p className="mt-1 text-caption text-fg-subtle">Herramientas: {m.tools.join(', ')}</p>
                     )}
                   </div>
                 </div>
               ))
             )}
-            {asking && <p className="text-[12px] text-fg-subtle">Pensando…</p>}
+            {asking && <p className="text-small text-fg-subtle">Pensando…</p>}
             <div ref={endRef} />
           </div>
 
@@ -139,7 +139,7 @@ export default function AgentBubble() {
               rows={1}
               placeholder="Escribe tu pregunta…"
               disabled={asking}
-              className="max-h-24 min-h-9 flex-1 resize-none rounded-md border border-line bg-surface px-2.5 py-1.5 text-[13px] text-fg outline-none focus:border-brand-strong"
+              className="max-h-24 min-h-9 flex-1 resize-none rounded-md border border-line bg-surface px-2.5 py-1.5 text-small text-fg outline-none focus:border-brand-strong"
             />
             <Button size="icon" onClick={() => void ask()} disabled={asking || !question.trim()} title="Enviar">
               <Send className="h-4 w-4" />

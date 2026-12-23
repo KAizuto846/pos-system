@@ -27,7 +27,7 @@ export default function ReminderStack() {
       const data = await res.json();
       setItems(Array.isArray(data.reminders) ? data.reminders : []);
     } catch {
-      // sin red no es crítico: se reintenta en el siguiente ciclo
+      console.warn('No se pudieron cargar los recordatorios (se reintenta en el siguiente ciclo)');
     }
   }, []);
 
@@ -65,11 +65,11 @@ export default function ReminderStack() {
           <div className="flex items-start gap-2">
             <Bell className="mt-0.5 h-4 w-4 shrink-0 text-warn-500" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[15px] font-semibold text-fg">{r.event.title}</p>
+              <p className="truncate text-body font-semibold text-fg">{r.event.title}</p>
               {r.event.description ? (
-                <p className="line-clamp-2 text-[13px] text-fg-muted">{r.event.description}</p>
+                <p className="line-clamp-2 text-small text-fg-muted">{r.event.description}</p>
               ) : null}
-              <p className="mt-0.5 text-[12px] text-fg-subtle">
+              <p className="mt-0.5 text-small text-fg-subtle">
                 {new Date(r.scheduledAt).toLocaleString('es-MX', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}
               </p>
             </div>
@@ -79,7 +79,7 @@ export default function ReminderStack() {
               type="button"
               disabled={busy === r.id}
               onClick={() => void act(r.id, 'done')}
-              className="inline-flex items-center gap-1 rounded-md bg-ok-600 px-2.5 py-1.5 text-[13px] font-medium text-white hover:bg-ok-500 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md bg-ok-600 px-2.5 py-1.5 text-small font-medium text-white hover:bg-ok-500 disabled:opacity-50"
             >
               <Check className="h-3.5 w-3.5" /> Hecho
             </button>
@@ -87,7 +87,7 @@ export default function ReminderStack() {
               type="button"
               disabled={busy === r.id}
               onClick={() => void act(r.id, 'move', 10)}
-              className="rounded-md border border-line px-2.5 py-1.5 text-[13px] text-fg-muted hover:bg-surface-2 disabled:opacity-50"
+              className="rounded-md border border-line px-2.5 py-1.5 text-small text-fg-muted hover:bg-surface-2 disabled:opacity-50"
             >
               Posponer 10 min
             </button>
@@ -95,7 +95,7 @@ export default function ReminderStack() {
               type="button"
               disabled={busy === r.id}
               onClick={() => void act(r.id, 'move', 60)}
-              className="rounded-md border border-line px-2.5 py-1.5 text-[13px] text-fg-muted hover:bg-surface-2 disabled:opacity-50"
+              className="rounded-md border border-line px-2.5 py-1.5 text-small text-fg-muted hover:bg-surface-2 disabled:opacity-50"
             >
               1 h
             </button>

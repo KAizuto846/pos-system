@@ -433,7 +433,7 @@ export default function SettingsPage() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>
-          <h1 className="text-2xl font-bold text-ink-100">Configuración</h1>
+          <h1 className="text-h1 font-semibold tracking-tight text-ink-100">Configuración</h1>
           <p className="text-ink-400 mt-1">Estado del sistema, negocio y conexión de red</p>
         </div>
       </div>
@@ -781,7 +781,7 @@ export default function SettingsPage() {
               </Button>
             </div>
             {diagnostic && (
-              <pre className="max-h-64 overflow-auto rounded-md border border-ink-700 bg-ink-100 px-3 py-2 font-mono text-[12px] text-ink-300 whitespace-pre-wrap break-all">
+              <pre className="max-h-64 overflow-auto rounded-md border border-ink-700 bg-ink-100 px-3 py-2 font-mono text-small text-ink-300 whitespace-pre-wrap break-all">
                 {diagnostic}
               </pre>
             )}

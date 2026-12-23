@@ -310,8 +310,8 @@ export default function CalendarPage() {
  <div className="mx-auto max-w-6xl space-y-4">
  <div className="flex flex-wrap items-center justify-between gap-3">
  <div>
- <h1 className="text-2xl font-bold text-fg">Calendario</h1>
- <p className="mt-1 text-[15px] text-fg-muted">Tareas y recordatorios de todos · días de proveedor</p>
+ <h1 className="text-h1 font-semibold tracking-tight text-fg">Calendario</h1>
+ <p className="mt-1 text-body text-fg-muted">Tareas y recordatorios de todos · días de proveedor</p>
  </div>
  <div className="flex items-center gap-2">
  <Button variant="outline" size="icon" onClick={() => setCursor(new Date(year, month - 1, 1))} title="Mes anterior">
@@ -370,7 +370,7 @@ export default function CalendarPage() {
  <Label htmlFor="ev-recur">Repetición</Label>
  <select
  id="ev-recur"
- className="h-10 w-full rounded-md border border-line bg-surface px-3 text-[14px] text-fg"
+ className="h-10 w-full rounded-md border border-line bg-surface px-3 text-body text-fg"
  value={form.recurrenceKind}
  onChange={(e) => setForm({ ...form, recurrenceKind: e.target.value })}
  >
@@ -403,7 +403,7 @@ export default function CalendarPage() {
  <CardTitle className="text-lg text-fg">{MONTHS[month]} {year}</CardTitle>
  </CardHeader>
  <CardContent>
- <div className="mb-1 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">
+ <div className="mb-1 grid grid-cols-7 gap-1 text-center text-caption font-semibold uppercase tracking-wider text-fg-subtle">
  {WEEKDAYS.map((d) => <div key={d}>{d}</div>)}
  </div>
  <div className="grid grid-cols-7 gap-1">
@@ -434,7 +434,7 @@ export default function CalendarPage() {
  <div
  key={ev.key || ev.id}
  className={cn(
- 'truncate rounded px-1 py-0.5 text-[10px] font-medium',
+ 'truncate rounded px-1 py-0.5 text-caption font-medium',
  ev.visitKind === 'cancelled'
  ? 'bg-danger-50 text-danger-700 line-through'
  : ev.visitKind === 'moved' || ev.visitKind === 'extra'
@@ -453,7 +453,7 @@ export default function CalendarPage() {
  </div>
  ))}
  {dayEvents.length > 2 && (
- <div className="px-1 text-[10px] text-fg-subtle">+{dayEvents.length - 2} más</div>
+ <div className="px-1 text-caption text-fg-subtle">+{dayEvents.length - 2} más</div>
  )}
  </div>
  </button>
@@ -493,7 +493,7 @@ export default function CalendarPage() {
  <div className="min-w-0">
  <p className={cn('font-medium text-fg', (ev.done || ev.visitKind === 'cancelled') && 'line-through')}>{ev.title}</p>
  {ev.description && <p className="mt-0.5 text-xs text-fg-muted">{ev.description}</p>}
- <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-fg-subtle">
+ <div className="mt-1 flex flex-wrap items-center gap-1.5 text-caption text-fg-subtle">
  {ev.isVirtual ? (
  <span className="inline-flex items-center gap-1"><Truck className="h-3 w-3" /> Proveedor</span>
  ) : (
