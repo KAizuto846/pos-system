@@ -2037,12 +2037,12 @@ export default function OrdersPage() {
                     <TableCell className="text-sm text-fg-muted">{formatDate(order.createdAt)}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => { setSelectedOrder(order); setDetailOpen(true); setEditMode(false); }} title="Ver detalle"><Eye className="h-4 w-4 text-fg-muted" /></Button>
+                        <Button variant="ghost" size="icon" onClick={() => { setSelectedOrder(order); setDetailOpen(true); setEditMode(false); }} title="Ver detalle" aria-label={`Ver detalle del pedido #${order.id}`}><Eye className="h-4 w-4 text-fg-muted" /></Button>
                         {order.status === 'on_hold' && (
-                          <Button variant="ghost" size="icon" onClick={() => setOrderReady(order)} title="Marcar como listo"><Clock className="h-4 w-4 text-warn-400" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => setOrderReady(order)} title="Marcar como listo" aria-label={`Marcar como listo el pedido #${order.id}`}><Clock className="h-4 w-4 text-warn-400" /></Button>
                         )}
                         {order.status !== 'received' && order.status !== 'cancelled' && (
-                          <Button variant="ghost" size="icon" onClick={() => openReceiveDialog(order)} title="Recibir productos"><CheckCircle className="h-4 w-4 text-brand" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => openReceiveDialog(order)} title="Recibir productos" aria-label={`Recibir productos del pedido #${order.id}`}><CheckCircle className="h-4 w-4 text-brand" /></Button>
                         )}
                       </div>
                     </TableCell>

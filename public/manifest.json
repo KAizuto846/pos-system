@@ -2,7 +2,7 @@
   "name": "POS System",
   "short_name": "POS",
   "description": "Sistema de Punto de Venta moderno",
-  "start_url": "/dashboard",
+  "start_url": "/pos",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#059669",

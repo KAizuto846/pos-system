@@ -123,7 +123,7 @@ export default function AccountPage() {
  return (
  <div className="mx-auto max-w-xl space-y-6">
  <div className="flex items-center gap-3">
- <Button variant="outline" size="icon" onClick={() => router.back()} title="Regresar" className="h-9 w-9 flex-shrink-0">
+ <Button variant="outline" size="icon" onClick={() => router.back()} title="Regresar" aria-label="Regresar" className="h-9 w-9 flex-shrink-0">
  <ArrowLeft className="h-4 w-4" />
  </Button>
  <div>

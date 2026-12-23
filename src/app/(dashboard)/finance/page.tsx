@@ -765,7 +765,7 @@ export default function FinancePage() {
               <ArrowDownToLine className="mr-2 h-4 w-4" />
               Egreso
             </Button>
-            <Button variant="outline" size="icon" onClick={refreshAll} disabled={loading}>
+            <Button variant="outline" size="icon" aria-label="Actualizar finanzas" title="Actualizar finanzas" onClick={refreshAll} disabled={loading}>
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </Button>
           </div>

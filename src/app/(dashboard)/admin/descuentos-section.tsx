@@ -205,7 +205,7 @@ export function DescuentosSection() {
                   <p className="text-small text-fg-subtle">Este mes: {r.monthUses} veces · {money(r.monthAmount)}</p>
                 </div>
                 <Button variant="secondary" size="sm" onClick={() => void toggle(r)}>{r.active ? 'Pausar' : 'Activar'}</Button>
-                <Button variant="ghost" size="icon" onClick={() => void remove(r)} title="Borrar"><Trash2 className="h-4 w-4 text-danger-400" /></Button>
+                <Button variant="ghost" size="icon" onClick={() => void remove(r)} title="Borrar" aria-label="Borrar descuento"><Trash2 className="h-4 w-4 text-danger-400" /></Button>
               </CardContent>
             </Card>
           ))}

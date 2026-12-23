@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
  // Sin basePath: el POS se sirve en la raíz del funnel de Tailscale puerto 10000
  // (https://riz0308.tail0820b4.ts.net:10000). El 443 quedó para Ares y demás
  // servicios con mounts por prefijo — no servir el POS por el 443.
- allowedDevOrigins: ["192.168.10.214", "localhost", "127.0.0.1", "riz0308.tail0820b4.ts.net"],
+ allowedDevOrigins: ["192.168.10.214", "192.168.1.229", "localhost", "127.0.0.1", "riz0308.tail0820b4.ts.net", "riz.tail0820b4.ts.net"],
  experimental: {
  serverActions: {
  bodySizeLimit: "2mb",

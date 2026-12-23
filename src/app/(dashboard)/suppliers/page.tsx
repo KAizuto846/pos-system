@@ -449,10 +449,10 @@ export default function SuppliersPage() {
  </TableCell>
  <TableCell className="text-right">
  <div className="flex justify-end gap-1">
- <Button variant="ghost" size="icon" onClick={() => openEdit(supplier)}>
+ <Button variant="ghost" size="icon" aria-label={`Editar proveedor ${supplier.name}`} onClick={() => openEdit(supplier)}>
  <Pencil className="h-4 w-4 text-fg-muted" />
  </Button>
- <Button variant="ghost" size="icon" onClick={() => openDelete(supplier)}>
+ <Button variant="ghost" size="icon" aria-label={`Eliminar proveedor ${supplier.name}`} onClick={() => openDelete(supplier)}>
  <Trash2 className="h-4 w-4 text-danger-400" />
  </Button>
  </div>

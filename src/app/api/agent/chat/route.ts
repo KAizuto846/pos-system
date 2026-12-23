@@ -85,6 +85,7 @@ export async function POST(request: Request) {
       reply: result.reply,
       tools: result.trace.map((t) => t.name),
       degraded: result.degraded ?? null,
+      markdown: true,
     });
   } catch (e) {
     console.error("agent chat:", e);

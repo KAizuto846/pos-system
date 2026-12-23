@@ -262,10 +262,10 @@ export default function PaymentMethodsPage() {
                                </TableCell>
                                <TableCell className="text-right">
                                  <div className="flex justify-end gap-1">
-                                   <Button variant="ghost" size="icon" onClick={() => openEdit(method)}>
+                                   <Button variant="ghost" size="icon" aria-label={`Editar método de pago ${method.name}`} onClick={() => openEdit(method)}>
                                      <Pencil className="h-4 w-4 text-fg-muted" />
                                    </Button>
-                                   <Button variant="ghost" size="icon" onClick={() => openDelete(method)}>
+                                   <Button variant="ghost" size="icon" aria-label={`Eliminar método de pago ${method.name}`} onClick={() => openDelete(method)}>
                                      <Trash2 className="h-4 w-4 text-danger-400" />
                                    </Button>
                                  </div>

@@ -318,18 +318,18 @@ export default function UsersPage() {
                                </TableCell>
                                <TableCell>
                                  <Badge variant={user.active ? 'default' : 'secondary'}>
-                                   {user.active ? 'Active' : 'Inactive'}
+                                   {user.active ? 'Activo' : 'Inactivo'}
                                  </Badge>
                                </TableCell>
                                <TableCell className="text-right">
                                  <div className="flex justify-end gap-1">
-                                   <Button variant="ghost" size="icon" onClick={() => toggleActive(user)} title="Toggle active">
+                                   <Button variant="ghost" size="icon" onClick={() => toggleActive(user)} title="Activar o desactivar usuario" aria-label={user.active ? `Desactivar usuario ${user.name}` : `Activar usuario ${user.name}`}>
                                      {user.active ? <PowerOff className="h-4 w-4 text-danger-400" /> : <Power className="h-4 w-4 text-brand" />}
                                    </Button>
-                                   <Button variant="ghost" size="icon" onClick={() => openEdit(user)}>
+                                   <Button variant="ghost" size="icon" aria-label={`Editar usuario ${user.name}`} onClick={() => openEdit(user)}>
                                      <Pencil className="h-4 w-4 text-fg-muted" />
                                    </Button>
-                                   <Button variant="ghost" size="icon" onClick={() => openDelete(user)}>
+                                   <Button variant="ghost" size="icon" aria-label={`Eliminar usuario ${user.name}`} onClick={() => openDelete(user)}>
                                      <Trash2 className="h-4 w-4 text-danger-400" />
                                    </Button>
                                  </div>

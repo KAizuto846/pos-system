@@ -141,7 +141,7 @@ export default function AgentBubble() {
               disabled={asking}
               className="max-h-24 min-h-9 flex-1 resize-none rounded-md border border-line bg-surface px-2.5 py-1.5 text-small text-fg outline-none focus:border-brand-strong"
             />
-            <Button size="icon" onClick={() => void ask()} disabled={asking || !question.trim()} title="Enviar">
+            <Button size="icon" onClick={() => void ask()} disabled={asking || !question.trim()} title="Enviar" aria-label="Enviar mensaje">
               <Send className="h-4 w-4" />
             </Button>
           </div>

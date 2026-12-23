@@ -427,7 +427,7 @@ export default function SettingsPage() {
           variant="outline"
           size="icon"
           onClick={() => router.back()}
-          title="Regresar"
+          title="Regresar" aria-label="Regresar"
           className="h-9 w-9 flex-shrink-0"
         >
           <ArrowLeft className="h-4 w-4" />

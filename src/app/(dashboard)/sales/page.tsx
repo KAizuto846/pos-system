@@ -540,7 +540,8 @@ export default function SalesPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => { setSelectedSale(sale); setDetailOpen(true); }}
+                            aria-label="Ver detalle de la venta"
+ onClick={() => { setSelectedSale(sale); setDetailOpen(true); }}
                           >
                             <Eye className="h-4 w-4 text-fg-muted" />
                           </Button>
@@ -549,7 +550,7 @@ export default function SalesPage() {
                             size="icon"
                             onClick={() => handlePrintTicket(sale)}
                             disabled={printing}
-                            title="Imprimir ticket de esta venta"
+                            title="Imprimir ticket de esta venta" aria-label="Imprimir ticket de esta venta"
                           >
                             <Printer className="h-4 w-4 text-fg-muted" />
                           </Button>
@@ -557,7 +558,7 @@ export default function SalesPage() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleSaveTicket(sale)}
-                            title="Guardar ticket como archivo"
+                            title="Guardar ticket como archivo" aria-label="Guardar ticket como archivo"
                           >
                             <FileDown className="h-4 w-4 text-fg-muted" />
                           </Button>

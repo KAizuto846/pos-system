@@ -314,13 +314,13 @@ export default function CalendarPage() {
  <p className="mt-1 text-body text-fg-muted">Tareas y recordatorios de todos · días de proveedor</p>
  </div>
  <div className="flex items-center gap-2">
- <Button variant="outline" size="icon" onClick={() => setCursor(new Date(year, month - 1, 1))} title="Mes anterior">
+ <Button variant="outline" size="icon" onClick={() => setCursor(new Date(year, month - 1, 1))} title="Mes anterior" aria-label="Mes anterior">
  <ChevronLeft className="h-4 w-4" />
  </Button>
  <Button variant="outline" onClick={() => setCursor(new Date())} className="text-sm">
  Hoy
  </Button>
- <Button variant="outline" size="icon" onClick={() => setCursor(new Date(year, month + 1, 1))} title="Mes siguiente">
+ <Button variant="outline" size="icon" onClick={() => setCursor(new Date(year, month + 1, 1))} title="Mes siguiente" aria-label="Mes siguiente">
  <ChevronRight className="h-4 w-4" />
  </Button>
  <Button onClick={() => setFormOpen((v) => !v)} className="gap-2">
