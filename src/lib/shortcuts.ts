@@ -18,7 +18,6 @@ export const SHORTCUTS: ShortcutDef[] = [
   { keys: 'G luego O', label: 'Ir a Pedidos', group: 'navegacion' },
   { keys: 'G luego A', label: 'Ir a Calendario', group: 'navegacion' },
   { keys: 'G luego R', label: 'Ir a Reportes', group: 'navegacion' },
-  { keys: 'G luego F', label: 'Ir a Finanzas', group: 'navegacion' },
   { keys: 'G luego T', label: 'Ir a Rentabilidad', group: 'navegacion' },
   { keys: 'F2', label: 'Enfocar la búsqueda de productos (POS)', group: 'pos' },
  { keys: '↑ / ↓', label: 'Mover la selección en los resultados (POS)', group: 'pos' },
@@ -45,7 +44,6 @@ export const WINDOW_TITLES: Record<string, string> = {
  '/sales': 'Historial de ventas',
  '/orders': 'Pedidos a proveedores',
  '/reports': 'Reportes',
- '/finance': 'Finanzas',
  '/rentabilidad': 'Rentabilidad',
  '/users': 'Usuarios',
  '/taxes': 'Impuestos',
@@ -94,7 +92,6 @@ export const NAV_PAGES: NavPage[] = [
   { href: '/orders', label: 'Pedidos', letter: 'O' },
   { href: '/calendar', label: 'Calendario', letter: 'A' },
   { href: '/reports', label: 'Reportes', letter: 'R', adminOnly: true },
-  { href: '/finance', label: 'Finanzas', letter: 'F', adminOnly: true },
   { href: '/rentabilidad', label: 'Rentabilidad', letter: 'T', adminOnly: true },
  ];
 

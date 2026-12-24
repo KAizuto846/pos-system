@@ -725,3 +725,15 @@ Probado: alta con código duplicado → 409; dar de baja el viejo → su código
 ### 2026-12-24 — Fix “Fechas inválidas” en Nuevo Pedido basado en ventas
 - Causa: al cargar el rango del último pedido, `timeFrom`/`timeTo` pueden venir con segundos (`09:46:43`); el API `sales-summary` concatenaba `:00` y producía `09:46:43:00` → `new Date()` inválido → 400 “Fechas inválidas”.
 - Fix: `parseLocal` en `src/app/api/orders/sales-summary/route.ts` acepta `HH:MM` o `HH:MM:SS`, valida rangos y marca fin de rango con `.999` ms; `timeFrom` del diálogo usa `step={1}`. Verificado con los valores reportados (`18/12/2026 09:46:43` → `24/12/2026 07:32:51`).
+
+### 2026-12-24 — Paquete de cambios solicitados (v0.9.66)
+- **Pedidos**: botón para eliminar pedidos (usa `DELETE /api/orders/[id]` existente, con confirmación).
+- **Aviso de actualización**: contraste corregido (`text-fg`, `border-line`, error `danger-600/300`).
+- **Inventario**: la cápsula de stock muestra el número real (incluye negativos, p. ej. `-1`) en mono tabular y ancho mínimo; filtros del lado del buscador rediseñados como píldoras segmentadas sin apariencia de botón.
+- **Logo/Electron**: marca Helios 1:1 en sidebar/login (tile oscuro con sol claro, colores invertidos); iconos PNG/ICO/favicon/apple/OG e `installer-header.bmp` invertidos; logo de empresa (Configuración) se guarda al instante, refresca el sidebar y sustituye a Helios arriba a la izquierda con recorte 1:1.
+- **Finanzas**: ventana retirada de menú, atajos y acceso; código y cálculos conservados en `finance/finance-content.tsx`; `/finance` redirige a `/`.
+- **Usuarios**: teléfono de WhatsApp opcional al crear/editar, guardado en `User.whatsappPhone` (con validación y unicidad), visible en la tabla; pestaña WhatsApp ahora remite a Usuarios para vincular.
+- **WhatsApp**: bridge instala `baileys`/`qrcode` y genera QR verificado localmente (petición real a `/qr` con QR); refresco del QR cada 4 s y errores visibles; número de proveedor detectado por `Supplier.phone` con respuestas de proveedor; números desconocidos siempre se atienden como clientes; avisos de pedido/corte admiten varios teléfonos separados por coma (límite 500).
+- **Widgets**: `dashboard.widgets` en AppSetting; API `/api/dashboard-widgets` (GET autenticado, PUT admin); Admin → Widgets del dashboard (activar/ordenar); tarjetas del dashboard condicionadas.
+- **Paisaje**: imagen 6:1 generada con `flux-3-image-klein` (prompt de campo de trigo + sol), convertida a matriz de puntos 1-bit `144×24` en `WheatField.tsx` (currentColor: negro en claro, blanco en oscuro, responsive).
+- **Verificación**: `tsc` limpio, `vitest` 26/180 en verde, bridge QR probado con Baileys real.

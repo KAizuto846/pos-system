@@ -196,7 +196,8 @@ export default function SettingsPage() {
     }
   }, []);
 
-  const handleSaveBusiness = useCallback(async () => {
+  const handleSaveBusiness = useCallback(async (logoOverride?: string) => {
+    const logoToSave = logoOverride !== undefined ? logoOverride : logo;
     setSaving(true);
     try {
       const res = await fetch('/api/settings', {
@@ -206,7 +207,7 @@ export default function SettingsPage() {
           businessName,
           palette,
           font,
-          logo,
+          logo: logoToSave,
         }),
       });
       const data = await res.json();
@@ -236,8 +237,11 @@ export default function SettingsPage() {
     }
     const reader = new FileReader();
     reader.onload = () => {
-      setLogo(String(reader.result || ''));
-      toast.success('Logo seleccionado. Recuerda guardar los cambios.');
+      const value = String(reader.result || '');
+      setLogo(value);
+      void handleSaveBusiness(value).then(() => {
+        toast.success('Logo actualizado');
+      });
     };
     reader.onerror = () => toast.error('No se pudo leer la imagen');
     reader.readAsDataURL(file);
@@ -506,7 +510,10 @@ export default function SettingsPage() {
                         variant="ghost"
                         size="sm"
                         className="text-danger-400 hover:text-danger-300"
-                        onClick={() => setLogo('')}
+                        onClick={() => {
+  setLogo('');
+  void handleSaveBusiness('').then(() => toast.success('Logo quitado'));
+}}
                       >
                         <Trash2 className="h-3.5 w-3.5 mr-2" />
                         Quitar logo
@@ -571,7 +578,7 @@ export default function SettingsPage() {
             </div>
 
             <div className="flex items-center gap-3">
-              <Button type="button" onClick={handleSaveBusiness} disabled={saving || !isAdmin}>
+              <Button type="button" onClick={() => void handleSaveBusiness()} disabled={saving || !isAdmin}>
                 <Save className="h-4 w-4 mr-2" />
                 {saving ? 'Guardando...' : 'Guardar cambios'}
               </Button>

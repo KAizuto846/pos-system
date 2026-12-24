@@ -64,6 +64,14 @@ export async function PUT(
     if (data.role !== undefined) updateData.role = data.role;
     if (data.active !== undefined) updateData.active = data.active;
     if (data.recoveryEmail !== undefined) updateData.recoveryEmail = data.recoveryEmail || null;
+ if (data.phone !== undefined) {
+ const phoneDigits = (data.phone || "").replace(/[^\d]/g, "");
+ if (phoneDigits) {
+ const taken = await prisma.user.findFirst({ where: { whatsappPhone: phoneDigits, id: { not: userId } }, select: { id: true } });
+ if (taken) return Response.json({ error: "Ese teléfono ya está vinculado a otro usuario" }, { status: 409 });
+ }
+ updateData.whatsappPhone = phoneDigits || null;
+ }
     if (data.password) {
       updateData.password = await hash(data.password, 10);
     }

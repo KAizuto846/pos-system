@@ -2043,7 +2043,31 @@ export default function OrdersPage() {
                         )}
                         {order.status !== 'received' && order.status !== 'cancelled' && (
                           <Button variant="ghost" size="icon" onClick={() => openReceiveDialog(order)} title="Recibir productos" aria-label={`Recibir productos del pedido #${order.id}`}><CheckCircle className="h-4 w-4 text-brand" /></Button>
-                        )}
+ )}
+
+ <Button
+ variant="ghost"
+ size="icon"
+ title="Eliminar pedido"
+ aria-label={`Eliminar el pedido #${order.id}`}
+ onClick={async () => {
+ if (!window.confirm(`¿Eliminar el pedido #${order.id} de ${order.supplier?.name || 'proveedor'}? Esta acción no se puede deshacer.`)) return;
+ try {
+ const res = await fetch(`/api/orders/${order.id}`, { method: 'DELETE' });
+ if (!res.ok) {
+ const d = await res.json().catch(() => ({}));
+ toast.error(d.error || 'No se pudo eliminar el pedido');
+ return;
+ }
+ toast.success('Pedido eliminado');
+ setTimeout(() => window.location.reload(), 300);
+ } catch {
+ toast.error('Error de conexión al eliminar');
+ }
+ }}
+ >
+ <Trash2 className="h-4 w-4 text-danger-400" />
+ </Button>
                       </div>
                     </TableCell>
                   </TableRow>

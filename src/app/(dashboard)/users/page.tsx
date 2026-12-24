@@ -47,6 +47,7 @@ interface User {
   role: string;
   active: boolean;
   recoveryEmail: string | null;
+ whatsappPhone: string | null;
   createdAt: string;
 }
 
@@ -63,6 +64,7 @@ export default function UsersPage() {
   const [formUsername, setFormUsername] = useState('');
   const [formPassword, setFormPassword] = useState('');
   const [formRecoveryEmail, setFormRecoveryEmail] = useState('');
+ const [formPhone, setFormPhone] = useState('');
   const [formRole, setFormRole] = useState('CASHIER');
   const [formError, setFormError] = useState('');
   const [formLoading, setFormLoading] = useState(false);
@@ -87,6 +89,7 @@ export default function UsersPage() {
     setFormUsername('');
     setFormPassword('');
     setFormRecoveryEmail('');
+ setFormPhone('');
     setFormRole('CASHIER');
     setFormError('');
   };
@@ -104,6 +107,7 @@ export default function UsersPage() {
         username: formUsername,
         password: formPassword,
         recoveryEmail: formRecoveryEmail || '',
+ phone: formPhone || '',
         role: formRole,
         active: true,
       }),
@@ -132,6 +136,7 @@ export default function UsersPage() {
       name: formName,
       username: formUsername,
       recoveryEmail: formRecoveryEmail || '',
+ phone: formPhone || '',
       role: formRole,
     };
     if (formPassword) body.password = formPassword;
@@ -199,6 +204,7 @@ export default function UsersPage() {
     setFormUsername(user.username);
     setFormPassword('');
     setFormRecoveryEmail(user.recoveryEmail || '');
+ setFormPhone(user.whatsappPhone || '');
     setFormRole(user.role);
     setEditOpen(true);
   };
@@ -251,6 +257,11 @@ export default function UsersPage() {
                   <Input id="create-recoveryEmail" type="email" placeholder="tu@correo.com" value={formRecoveryEmail} onChange={(e) => setFormRecoveryEmail(e.target.value)} />
                   <p className="text-caption text-fg-subtle">Para recuperar en /forgot-password</p>
                 </div>
+ <div className="space-y-2">
+ <Label htmlFor="create-phone">Teléfono de WhatsApp (opcional)</Label>
+ <Input id="create-phone" type="tel" inputMode="tel" placeholder="5215512345678" value={formPhone} onChange={(e) => setFormPhone(e.target.value)} />
+ <p className="text-caption text-fg-subtle">Se vincula automáticamente en Administración → WhatsApp</p>
+ </div>
                 <div className="space-y-2">
                   <Label>Role</Label>
                   <Select value={formRole} onValueChange={setFormRole}>
@@ -284,6 +295,7 @@ export default function UsersPage() {
                            <TableHead>Name</TableHead>
                            <TableHead>Username</TableHead>
                            <TableHead>Recuperación</TableHead>
+ <TableHead>Teléfono</TableHead>
                            <TableHead>Role</TableHead>
                            <TableHead>Status</TableHead>
                            <TableHead className="text-right">Actions</TableHead>
@@ -293,7 +305,7 @@ export default function UsersPage() {
                          {loading ? (
                            Array.from({ length: 5 }).map((_, i) => (
                              <TableRow key={i}>
-                               {Array.from({ length: 6 }).map((_, j) => (
+                               {Array.from({ length: 7 }).map((_, j) => (
                                  <TableCell key={j}>
                                    <Skeleton className="h-4 w-full bg-line" />
                                  </TableCell>
@@ -302,7 +314,7 @@ export default function UsersPage() {
                            ))
                          ) : users.length === 0 ? (
                            <TableRow>
-                             <TableCell colSpan={5} className="text-center text-fg-muted py-8">
+                             <TableCell colSpan={7} className="text-center text-fg-muted py-8">
                                No users found
                              </TableCell>
                            </TableRow>
@@ -311,6 +323,8 @@ export default function UsersPage() {
                              <TableRow key={user.id}>
                                <TableCell className="font-medium text-fg">{user.name}</TableCell>
                                <TableCell className="text-fg-muted">{user.username}</TableCell>
+ <TableCell className="text-fg-muted">{user.recoveryEmail || '—'}</TableCell>
+ <TableCell className="font-mono text-xs text-fg-muted">{user.whatsappPhone || '—'}</TableCell>
                                <TableCell>
                                  <Badge variant={user.role === 'ADMIN' ? 'default' : 'secondary'}>
                                    {user.role === 'ADMIN' ? 'Admin' : user.role === 'HELPER' ? 'Ayudante' : 'Cajero'}
@@ -373,6 +387,10 @@ export default function UsersPage() {
                 <Label htmlFor="edit-recoveryEmail">Correo de recuperación (opcional)</Label>
                 <Input id="edit-recoveryEmail" type="email" placeholder="tu@correo.com" value={formRecoveryEmail} onChange={(e) => setFormRecoveryEmail(e.target.value)} />
               </div>
+ <div className="space-y-2">
+ <Label htmlFor="edit-phone">Teléfono de WhatsApp (opcional)</Label>
+ <Input id="edit-phone" type="tel" inputMode="tel" placeholder="5215512345678" value={formPhone} onChange={(e) => setFormPhone(e.target.value)} />
+ </div>
               <div className="space-y-2">
                 <Label>Role</Label>
                 <Select value={formRole} onValueChange={setFormRole}>

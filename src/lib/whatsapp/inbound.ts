@@ -195,6 +195,52 @@ async function handleCustomerMessage(
   return { reply: result.reply.slice(0, 3500) };
 }
 
+// ---- Proveedores ---------------------------------------------------------
+
+export async function findSupplierByPhone(phone: string) {
+ const clean = phone.replace(/[^\d]/g, "");
+ const last10 = clean.slice(-10);
+ if (last10.length < 10) return null;
+ const candidate = await prisma.supplier.findFirst({
+ where: { phone: { contains: last10 } },
+ select: { id: true, name: true, contact: true, phone: true },
+ });
+ if (!candidate) return null;
+ const candDigits = candidate.phone.replace(/[^\d]/g, "");
+ return candDigits.slice(-10) === last10 ? candidate : null;
+}
+
+/** Respuesta a un proveedor identificado por su teléfono registrado. */
+async function handleSupplierMessage(
+ supplier: { id: number; name: string; contact: string; phone: string },
+ raw: { from: string; text: string },
+ cfg: Awaited<ReturnType<typeof getWhatsAppConfig>>
+): Promise<IncomingResult> {
+ const greeting = supplier.contact || supplier.name;
+ const text = normalizeText(raw.text);
+ if (/pedido|entrega|estado/.test(text)) {
+ const orders = await prisma.supplierOrder.findMany({
+ where: { supplierId: supplier.id },
+ orderBy: { createdAt: "desc" },
+ take: 3,
+ select: { id: true, status: true, createdAt: true },
+ });
+ if (orders.length === 0) return { reply: `Hola ${greeting}, no tenemos pedidos registrados con ${supplier.name}.` };
+ const labels: Record<string, string> = { pending: "pendiente", on_hold: "en espera", ready: "listo", sent: "enviado", received: "recibido", cancelled: "cancelado" };
+ return { reply: `Hola ${greeting}, tus últimos pedidos:\n` + orders.map((o) => `• #${o.id} · ${labels[o.status] || o.status}`).join("\n") };
+ }
+ if (cfg.autoReply) {
+ const ai = await getAiConfig();
+ if (ai.enabled && ai.baseUrl && ai.apiKey && ai.model) {
+ // Contexto restringido (catálogo) para no exponer datos internos a terceros.
+ const ctx: ToolContext = { userId: 0, userName: greeting, role: "CUSTOMER" };
+ const result = await runAgent({ cfg: ai, ctx, businessName: process.env.BUSINESS_NAME || "el negocio", history: [], message: raw.text });
+ return { reply: result.reply.slice(0, 3500) };
+ }
+ }
+ return { reply: `Hola ${greeting}, recibimos tu mensaje para ${supplier.name}. Un encargado te responderá pronto.` };
+}
+
 // ---- Procesar un mensaje ---------------------------------------------------
 
 export interface IncomingResult {
@@ -223,13 +269,23 @@ export async function handleIncoming(raw: { from: string; text: string; pushName
     }
 
     // ¿Empleado con número vinculado, cliente registrado o número permitido?
-    const user = await prisma.user.findUnique({ where: { whatsappPhone: from }, select: { id: true, name: true, role: true, active: true } });
-    if (!user) {
+ // ¿Usuario vinculado (por su teléfono registrado), proveedor o cliente?
+ let user = await prisma.user.findUnique({ where: { whatsappPhone: from }, select: { id: true, name: true, role: true, active: true, whatsappPhone: true } });
+ if (!user) {
+ const last10 = from.slice(-10);
+ const cand = await prisma.user.findFirst({ where: { whatsappPhone: { contains: last10 } }, select: { id: true, name: true, role: true, active: true, whatsappPhone: true } });
+ if (cand?.whatsappPhone && cand.whatsappPhone.replace(/[^\d]/g, "").slice(-10) === last10) user = cand;
+ }
+ if (!user) {
+ // 1) Proveedor identificado por el teléfono de su ficha.
+ const supplier = await findSupplierByPhone(from);
+ if (supplier) return await handleSupplierMessage(supplier, raw, cfg);
+
+ // 2) Cliente registrado.
  const customer = await findCustomerByPhone(from);
  if (customer) return await handleCustomerMessage(customer, raw, cfg);
- if (!isAllowedPhone(from, cfg.allowedPhones)) {
- const looksCatalog = looksLikeStockQuestion(raw.text) || (queryFromQuestion(raw.text) || "").length >= 3;
- if (!(looksCatalog || (raw.pushName || "").trim())) return { reply: null, reason: "no-permitido" };
+
+ // 3) Cualquier número no identificado se atiende como CLIENTE (nunca como usuario/admin).
  const createdCustomer = await prisma.customer.create({
  data: {
  name: (raw.pushName || "Cliente WhatsApp").trim().slice(0, 120),
@@ -239,7 +295,7 @@ export async function handleIncoming(raw: { from: string; text: string; pushName
  },
  select: { id: true, name: true, whatsappVerifiedAt: true },
  }).catch(() => null);
- if (!createdCustomer) return { reply: null, reason: "no-permitido" };
+ if (!createdCustomer) return { reply: null, reason: "no-cliente" };
  await prisma.auditLog.create({
  data: {
  userId: 0, userName: "WhatsApp", userRole: "SYSTEM",
@@ -250,11 +306,8 @@ export async function handleIncoming(raw: { from: string; text: string; pushName
  }).catch(() => undefined);
  return await handleCustomerMessage(createdCustomer, raw, cfg);
  }
- }
 
-    const ctx: ToolContext = user
-    ? { userId: user.id, userName: user.name || "usuario", role: normalizeRole(user.role) }
-    : { userId: 0, userName: raw.pushName || "contacto", role: "CASHIER" };
+ const ctx: ToolContext = { userId: user.id, userName: user.name || "usuario", role: normalizeRole(user.role) };
 
     const cmd = parseCommand(raw.text);
     if (cmd) {
@@ -263,9 +316,6 @@ export async function handleIncoming(raw: { from: string; text: string; pushName
     }
 
     if (!cfg.autoReply) return { reply: null, reason: "autoReply-desactivado" };
-    if (!user) {
-      return { reply: "Este número no está vinculado a un usuario del POS. Pide al administrador que lo registre en Administración → WhatsApp." };
-    }
 
     const ai = await getAiConfig();
     if (!ai.enabled || !ai.baseUrl || !ai.apiKey || !ai.model) {

@@ -104,7 +104,7 @@ export function UpdateNotification() {
 
   return (
     <aside
-      className="fixed left-1/2 top-2 z-[100] w-[calc(100%-1rem)] max-w-2xl -translate-x-1/2 rounded-lg border border-ink-700 bg-surface px-3 py-2 shadow-xl backdrop-blur sm:px-4"
+      className="fixed left-1/2 top-2 z-[100] w-[calc(100%-1rem)] max-w-2xl -translate-x-1/2 rounded-lg border border-line bg-surface px-3 py-2 shadow-xl backdrop-blur sm:px-4"
       role={status.type === "error" ? "alert" : "status"}
       aria-live="polite"
     >
@@ -119,7 +119,7 @@ export function UpdateNotification() {
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-ink-100">
+          <p className="text-sm font-medium text-fg">
             {status.type === "checking" && "Buscando actualizaciones..."}
             {status.type === "available" &&
               `Version ${status.version || "nueva"} disponible`}
@@ -131,7 +131,7 @@ export function UpdateNotification() {
             {status.type === "error" && "Error al buscar actualizaciones"}
           </p>
           {status.type === "error" && (
-            <p className="truncate text-xs text-danger-300">{status.message}</p>
+            <p className="truncate text-xs text-danger-600 dark:text-danger-300">{status.message}</p>
           )}
           {status.type === "downloading" && (
             <Progress className="mt-1.5 h-1.5" value={status.percent ?? 0} />

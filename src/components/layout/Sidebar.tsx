@@ -110,7 +110,6 @@ const navLinks = [
 ];
 
 const adminLinks = [
- { href: '/finance', label: 'Finanzas', icon: DollarSign },
  { href: '/users', label: 'Usuarios', icon: Users },
  { href: '/taxes', label: 'Impuestos', icon: Percent },
  { href: '/audit', label: 'Registro de Auditoría', icon: ShieldCheck },
@@ -271,11 +270,11 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
               <img
                 src={business.logo}
                 alt="Logo del negocio"
-                className="h-9 w-9 rounded-lg object-cover"
+                className="h-9 w-9 shrink-0 rounded-lg border border-line bg-[#f7f4ee] object-contain" style={{ aspectRatio: '1 / 1' }}
               />
             ) : (
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-[#f7f4ee]">
- <img src="/icons/helios-mark.svg" alt="" className="h-8 w-8 [image-rendering:pixelated]" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-[#1f1b16]" style={{ aspectRatio: '1 / 1' }}>
+ <img src="/icons/helios-mark-light.svg" alt="" className="h-8 w-8 [image-rendering:pixelated]" style={{ aspectRatio: '1 / 1' }} />
  </div>
             )}
             <span className="text-lg font-semibold text-fg">{businessName}</span>

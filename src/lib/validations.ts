@@ -38,6 +38,14 @@ export const userSchema = z.object({
     .optional()
     .or(z.literal(""))
     .refine((v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Correo inválido"),
+  // Teléfono de WhatsApp (opcional). Se usa para vincular el número al usuario.
+  phone: z
+    .string()
+    .trim()
+    .max(30)
+    .optional()
+    .or(z.literal(""))
+    .refine((v) => !v || v.replace(/[^\d]/g, "").length >= 10, "Teléfono inválido (mínimo 10 dígitos)"),
 });
 
 export const productSchema = z.object({

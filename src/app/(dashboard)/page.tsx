@@ -36,6 +36,8 @@ import {
 } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/utils';
 import OnboardingCard from '@/components/OnboardingCard';
+import WheatField from '@/components/WheatField';
+import { DEFAULT_DASHBOARD_WIDGETS } from '@/lib/dashboard-widgets';
 
 interface LowStockProduct {
  id: number;
@@ -103,12 +105,20 @@ export default function DashboardPage() {
  const [filterSupplier, setFilterSupplier] = useState<string>('all');
  const [filterDepartment, setFilterDepartment] = useState<string>('all');
  const [alertTab, setAlertTab] = useState<'stock' | 'expiring'>('stock');
+ const [widgets, setWidgets] = useState<string[]>(DEFAULT_DASHBOARD_WIDGETS);
 
  useEffect(() => {
  queueMicrotask(() => {
  setFilterSupplier(localStorage.getItem(FILTER_KEYS.supplier) || 'all');
  setFilterDepartment(localStorage.getItem(FILTER_KEYS.department) || 'all');
  });
+ }, []);
+
+ useEffect(() => {
+ fetch('/api/dashboard-widgets', { cache: 'no-store' })
+ .then((r) => (r.ok ? r.json() : null))
+ .then((d) => { if (Array.isArray(d?.widgets)) setWidgets(d.widgets); })
+ .catch(() => {});
  }, []);
 
  useEffect(() => {
@@ -255,7 +265,10 @@ export default function DashboardPage() {
 
  <OnboardingCard hasProducts={(stats?.totalProducts ?? 0) > 0} />
 
+ {widgets.includes('wheat') && <WheatField />}
+
  {/* ── Métricas: ingreso protagonista + secundarias ── */}
+ {widgets.includes('kpis') && (
  <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
  {loading ? (
  Array.from({ length: 4 }).map((_, i) => (
@@ -318,7 +331,10 @@ export default function DashboardPage() {
  )}
  </div>
 
+ )}
+
  {/* ── Filtros de inventario ── */}
+ {widgets.includes('inventoryFilters') && (
  <Card className="border-line bg-surface">
  <CardHeader className="flex flex-row items-center justify-between pb-3">
  <CardTitle className="flex items-center gap-2 text-body font-medium text-fg">
@@ -363,7 +379,10 @@ export default function DashboardPage() {
  </CardContent>
  </Card>
 
+ )}
+
  {/* ── Alertas de inventario (pestañas) ── */}
+ {widgets.includes('alerts') && (
  <Card className="border-line bg-surface">
  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 pt-4">
  <div className="flex gap-1">
@@ -484,6 +503,7 @@ export default function DashboardPage() {
  )}
  </CardContent>
  </Card>
+ )}
  </div>
  );
 }

@@ -14,8 +14,8 @@ export default function AuthLayout({
       />
       <div className="relative w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl border border-line bg-[#f7f4ee] shadow-card">
-            <img src="/icons/helios-mark.svg" alt="Helios" className="h-11 w-11 [image-rendering:pixelated]" />
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl border border-line bg-[#1f1b16] shadow-card">
+            <img src="/icons/helios-mark-light.svg" alt="Helios" className="h-11 w-11 [image-rendering:pixelated]" style={{ aspectRatio: '1 / 1' }} />
           </div>
           <h1 className="text-title font-medium tracking-tight text-fg">
             Helios

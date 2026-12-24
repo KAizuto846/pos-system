@@ -58,6 +58,7 @@ function extractText(msg) {
 }
 
 async function startSocket() {
+  fs.mkdirSync(SESSION_DIR, { recursive: true });
   const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
   const { version } = await fetchLatestBaileysVersion();
   sock = makeWASocket({

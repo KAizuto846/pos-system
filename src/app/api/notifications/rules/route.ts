@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   if (!EVENTS.has(event)) return Response.json({ error: "Evento inválido" }, { status: 400 });
   if (!CHANNELS.has(channel)) return Response.json({ error: "Canal inválido" }, { status: 400 });
 
-  const target = String(body?.target || "").replace(/[^\d,;\s+]/g, "").slice(0, 200);
+  const target = String(body?.target || "").replace(/[^\d,;\s+]/g, "").slice(0, 500);
   const active = body?.active !== false;
 
   // Unique compuesto (event, channel, target): se busca por evento+canal y se

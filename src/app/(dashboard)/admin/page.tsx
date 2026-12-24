@@ -16,6 +16,7 @@ import { NivelesSection } from './niveles-section';
 import { DescuentosSection } from './descuentos-section';
 import { CashierWindowsSection } from './cashier-windows-section';
 import { Button } from '@/components/ui/button';
+import DashboardWidgetsSection from './dashboard-widgets-section';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -460,6 +461,16 @@ export default function AdminPage() {
  </CollapsibleSection>
 
  {/* ── Reportes por correo (desplegable) ── */}
+ <CollapsibleSection
+ id="sec-widgets"
+ summary="Elige y ordena los bloques del tablero"
+ title="Widgets del dashboard"
+ icon={LayoutList}
+ description="Activa o desactiva los bloques que se muestran en el tablero de todos los usuarios"
+ >
+ <DashboardWidgetsSection />
+ </CollapsibleSection>
+
  <CollapsibleSection
  id="sec-reportes"
  summary="Cortes automáticos por correo"

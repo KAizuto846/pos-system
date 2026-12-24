@@ -26,7 +26,6 @@ export const WINDOWS: WindowDef[] = [
   { href: '/vencimientos', label: 'Vencimientos', defaultOn: true },
   { href: '/orders', label: 'Pedidos', defaultOn: true, helperBlocked: true },
   { href: '/reports', label: 'Reportes', defaultOn: false },
-  { href: '/finance', label: 'Finanzas', defaultOn: false },
   { href: '/users', label: 'Usuarios', defaultOn: false, neverCashier: true },
   { href: '/taxes', label: 'Impuestos', defaultOn: false, neverCashier: true },
   { href: '/audit', label: 'Auditoría', defaultOn: false, neverCashier: true },

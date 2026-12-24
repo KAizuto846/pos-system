@@ -39,6 +39,7 @@ export default function WhatsAppPage() {
       setCfg(d.config);
       setStatus(d.status);
       if (d.qr) setQrPng(d.qr.png || null);
+ else if (d.status?.connected) setQrPng(null);
       if (Array.isArray(d.users)) setUsers(d.users as UserRow[]);
     } catch {
       /* silencioso: se reintenta */
@@ -58,8 +59,8 @@ export default function WhatsAppPage() {
         setRules(map);
       })
       .catch(() => undefined);
-    // El QR de WhatsApp caduca: se refresca cada 20 s mientras no haya sesión.
-    timer.current = setInterval(() => void load(true), 20_000);
+    // El QR de WhatsApp caduca: se refresca cada 4 s mientras no haya sesión.
+    timer.current = setInterval(() => void load(true), 4_000);
     return () => { if (timer.current) clearInterval(timer.current); };
   }, [load]);
 
@@ -190,13 +191,22 @@ export default function WhatsAppPage() {
             <div className="flex flex-wrap items-start gap-4">
               <div className="rounded-lg border border-line bg-white p-2">
                 {qrPng ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={qrPng} alt="Código QR de WhatsApp" width={240} height={240} />
-                ) : (
-                  <div className="flex h-[240px] w-[240px] items-center justify-center text-small text-fg-subtle">
-                    Generando QR… (se actualiza solo)
-                  </div>
-                )}
+ <img src={qrPng} alt="Código QR de WhatsApp" width={240} height={240} />
+ ) : (
+ <div className="flex h-[240px] w-[240px] flex-col items-center justify-center gap-2 p-3 text-center text-small text-fg-subtle">
+ {status && "error" in status && status.error ? (
+ <>
+ <span className="text-danger-600 dark:text-danger-300">No se pudo iniciar el puente de WhatsApp</span>
+ <span className="text-caption">{status.error}</span>
+ </>
+ ) : (
+ <>
+ <span>Generando QR…</span>
+ <span className="text-caption">Se actualiza automáticamente cada 4 s</span>
+ </>
+ )}
+ </div>
+ )}
               </div>
               <div className="max-w-md space-y-2 text-small text-fg-muted">
                 <p><strong>1.</strong> En el teléfono: WhatsApp → Dispositivos vinculados → Vincular un dispositivo.</p>
@@ -255,7 +265,7 @@ export default function WhatsAppPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-body">Avisos por WhatsApp</CardTitle>
-          <CardDescription>Si el número destino queda vacío se usan los teléfonos permitidos. El aviso nunca bloquea el pedido ni el corte.</CardDescription>
+          <CardDescription>Puedes escribir varios números separados por coma. Si queda vacío se usan los teléfonos permitidos. El aviso nunca bloquea el pedido ni el corte.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {([['order.created', 'Pedido creado'], ['shift.closed', 'Corte de turno']] as Array<[string, string]>).map(([ev, label]) => {
@@ -272,10 +282,10 @@ export default function WhatsAppPage() {
                   {label}
                 </label>
                 <Input
-                  className="max-w-[260px]"
+                  className="max-w-[360px]"
                   value={cur.target}
                   onChange={(e) => setRules({ ...rules, [ev]: { ...cur, target: e.target.value } })}
-                  placeholder="Número destino (opcional)"
+                  placeholder="5215512345678, 5215587654321"
                 />
                 <Button size="sm" variant="secondary" onClick={() => void saveRule(ev)}>Guardar</Button>
               </div>
@@ -285,29 +295,22 @@ export default function WhatsAppPage() {
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-body">Vincular números a usuarios</CardTitle>
-          <CardDescription>El número vinculado define con qué rol responde el agente (un cajero solo ve sus ventas; un administrador, todo).</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {users.map((u) => (
-            <div key={u.id} className="flex flex-wrap items-center gap-3">
-              <span className="min-w-[180px] text-small text-fg">{u.name || u.username} <span className="text-fg-subtle">({u.role})</span></span>
-              <Input
-                className="max-w-[220px]"
-                defaultValue={u.whatsappPhone || ''}
-                placeholder="52155..."
-                onBlur={(e) => {
-                  const v = e.target.value.replace(/[^\d]/g, '');
-                  if (v && v !== (u.whatsappPhone || '')) void bindUser(u, v);
-                }}
-              />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+ <CardHeader>
+ <CardTitle className="text-body">Números vinculados a usuarios</CardTitle>
+ <CardDescription>Los teléfonos de los usuarios se capturan ahora al crear o editar un usuario.</CardDescription>
+ </CardHeader>
+ <CardContent className="space-y-2 text-small text-fg-muted">
+ <p>Para vincular o cambiar el WhatsApp de un usuario, ve a <strong>Usuarios → Editar usuario → Teléfono de WhatsApp</strong>. El rol del usuario define cómo responde el agente.</p>
+ <div className="flex flex-wrap gap-2">
+ {users.filter((u) => u.whatsappPhone).map((u) => (
+ <Badge key={u.id} variant="secondary">{u.name || u.username}: <span className="ml-1 font-mono">{u.whatsappPhone}</span></Badge>
+ ))}
+ {users.filter((u) => u.whatsappPhone).length === 0 && <span className="text-fg-subtle">Ningún usuario tiene teléfono registrado.</span>}
+ </div>
+ </CardContent>
+ </Card>
 
-      <Card>
+ <Card>
         <CardHeader>
           <CardTitle className="text-body">Enviar prueba</CardTitle>
           <CardDescription>Requiere WhatsApp conectado y el número en la lista de permitidos (o el propio número vinculado).</CardDescription>

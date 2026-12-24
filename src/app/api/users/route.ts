@@ -22,6 +22,7 @@ export async function GET() {
         role: true,
         active: true,
         recoveryEmail: true,
+        whatsappPhone: true,
         createdAt: true,
       },
       orderBy: { createdAt: "desc" },
@@ -71,7 +72,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const hashedPassword = await hash(data.password, 10);
+ const hashedPassword = await hash(data.password, 10);
+ const phoneDigits = (data.phone || "").replace(/[^\d]/g, "");
+ if (phoneDigits) {
+ const taken = await prisma.user.findUnique({ where: { whatsappPhone: phoneDigits }, select: { id: true } });
+ if (taken) return Response.json({ error: "Ese teléfono ya está vinculado a otro usuario" }, { status: 409 });
+ }
 
     const user = await prisma.user.create({
       data: {
@@ -81,6 +87,7 @@ export async function POST(request: Request) {
         role: data.role,
         active: data.active,
         ...(data.recoveryEmail ? { recoveryEmail: data.recoveryEmail } : {}),
+ ...(phoneDigits ? { whatsappPhone: phoneDigits } : {}),
       },
       select: {
         id: true,
@@ -89,6 +96,7 @@ export async function POST(request: Request) {
         role: true,
         active: true,
         recoveryEmail: true,
+        whatsappPhone: true,
         createdAt: true,
       },
     });
@@ -109,7 +117,7 @@ export async function POST(request: Request) {
       entity: "user",
       entityId: user.id,
       description: `Usuario creado: ${user.name || user.username} (${user.role})`,
-      after: { username: user.username, name: user.name, role: user.role, active: user.active, recoveryEmail: user.recoveryEmail },
+      after: { username: user.username, name: user.name, role: user.role, active: user.active, recoveryEmail: user.recoveryEmail, phone: user.whatsappPhone },
       ip: getClientIp(request),
     });
     return Response.json(user, { status: 201 });
