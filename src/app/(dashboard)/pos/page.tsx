@@ -127,6 +127,7 @@ export default function PosPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [staleCart, setStaleCart] = useState<CartItem[] | null>(null);
   const [recent, setRecent] = useState<Array<{ productId: number; name: string; barcode: string; price: number; stock: number }>>([]);
+ const [popular, setPopular] = useState<Array<{ productId: number; name: string; barcode: string; price: number; stock: number }>>([]);
   const [editingQty, setEditingQty] = useState<number | null>(null);
   const [qtyDraft, setQtyDraft] = useState('');
   const [creatingCustomer, setCreatingCustomer] = useState(false);
@@ -233,7 +234,23 @@ export default function PosPage() {
    return () => { alive = false; };
   }, [userId]);
 
-  // G3.3 Recientes de la sesión (últimos 5 productos añadidos) por usuario.
+  // Más vendidos (últimos 30 días) para mosaicos rápidos
+ useEffect(() => {
+ let cancel = false;
+ fetch('/api/products/popular')
+ .then((r) => (r.ok ? r.json() : { products: [] }))
+ .then((d) => {
+ if (cancel) return;
+ const list = Array.isArray(d.products) ? d.products : [];
+ setPopular(list.map((p: { id: number; name: string; barcode: string; price: number; stock: number }) => ({
+ productId: p.id, name: p.name, barcode: p.barcode || '', price: p.price, stock: p.stock,
+ })));
+ })
+ .catch(() => {});
+ return () => { cancel = true; };
+ }, []);
+
+ // G3.3 Recientes de la sesión (últimos 5 productos añadidos) por usuario.
   const recentKey = userId ? `pos-recent-${userId}` : null;
   useEffect(() => {
    if (!recentKey) return;
@@ -1147,6 +1164,27 @@ export default function PosPage() {
  title={`Agregar ${r.name}`}
  >
  + {r.name}
+ </button>
+ ))}
+ </div>
+ )}
+
+ {/* Más vendidos */}
+ {!searchTerm && popular.length > 0 && (
+ <div className="flex flex-wrap items-center gap-1.5 border-b border-line bg-surface-2/40 px-6 py-2">
+ <span className="text-caption font-medium text-fg-subtle">Más vendidos</span>
+ {popular.map((r) => (
+ <button
+ key={`pop-${r.productId}`}
+ type="button"
+ onClick={() => {
+ addItem({ productId: r.productId, name: r.name, barcode: r.barcode, price: r.price, stock: r.stock });
+ searchRef.current?.focus();
+ }}
+ className="max-w-[220px] truncate rounded-full border border-line-strong bg-surface px-2.5 py-1 text-small text-fg-muted transition-colors hover:border-brand-strong hover:text-fg"
+ title={`Agregar ${r.name}`}
+ >
+ {r.name}
  </button>
  ))}
  </div>

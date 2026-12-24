@@ -2109,9 +2109,13 @@ export default function OrdersPage() {
           )}
           {selectedOrder && (
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto py-2">
-              <div className="text-sm text-fg-muted mb-2">
-                Proveedor: <span className="text-fg font-medium">{selectedOrder.supplier?.name}</span>
-              </div>
+ <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm text-fg-muted">
+ <span>Proveedor: <span className="text-fg font-medium">{selectedOrder.supplier?.name}</span></span>
+ <div className="flex items-center gap-2">
+ <span className="text-caption text-fg-subtle">{selectedOrder.items.filter((i) => !i.extra).length} producto(s) · Enter avanza al siguiente</span>
+ <Button variant="outline" size="sm" className="h-7 text-caption" onClick={() => { const all: Record<number, number> = {}; for (const it of selectedOrder.items) if (!it.extra) all[it.id] = it.quantity; setReceiveQuantities(all); }}>Recibir todo</Button>
+ </div>
+ </div>
               <div className="max-h-[40vh] overflow-y-auto overflow-x-auto border border-line rounded-md">
                 <Table>
                   <TableHeader>
@@ -2127,7 +2131,7 @@ export default function OrdersPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {selectedOrder.items.filter(i => !i.extra).map(item => {
+                    {selectedOrder.items.filter(i => !i.extra).map((item, idx, arr) => {
                       const received = receiveQuantities[item.id] ?? item.receivedQuantity;
                       const pending = Math.max(0, item.quantity - received);
                       const isBox = item.isBox === true;
@@ -2151,6 +2155,7 @@ export default function OrdersPage() {
                               )}
                             </div>
                             <div className="font-mono text-xs text-fg-subtle">
+ <span className="mr-2 text-fg-muted">Producto {idx + 1} de {arr.length}</span>
                               {item.product?.barcode || item.productBarcode || '—'}
                               {!item.product && <span className="ml-2 rounded bg-info-950/60 px-1.5 py-0.5 text-caption text-info-400 border border-info-700/50">se creará al recibir</span>}
                               <span className="ml-2 text-fg-muted">Stock actual: {currentStock}</span>
@@ -2175,7 +2180,9 @@ export default function OrdersPage() {
                           </TableCell>
                           <TableCell className="text-center">
                             <Input
+ id={`recv-qty-${item.id}`}
                               type="number" min="0" max={item.quantity}
+ onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); const next = arr[idx + 1]; if (next) document.getElementById(`recv-qty-${next.id}`)?.focus(); else (e.target as HTMLInputElement).blur(); } }}
                               value={received}
                               onChange={e => setReceiveQuantities(prev => ({ ...prev, [item.id]: Math.min(item.quantity, Math.max(0, parseInt(e.target.value) || 0)) }))}
                               className="w-20 h-8 text-center mx-auto"

@@ -34,6 +34,7 @@ function CollapsibleSection({
  title,
  icon: Icon,
  description,
+ summary,
  children,
  defaultOpen = false,
  id,
@@ -41,6 +42,7 @@ function CollapsibleSection({
  title: string;
  icon: React.ComponentType<{ className?: string }>;
  description: string;
+ summary?: string;
  children: React.ReactNode;
  defaultOpen?: boolean;
  id?: string;
@@ -63,11 +65,16 @@ function CollapsibleSection({
  <p className="truncate text-small text-fg-muted">{description}</p>
  </div>
  </div>
+ <div className="flex shrink-0 items-center gap-2">
+ {!open && summary && (
+ <span className="hidden max-w-[260px] truncate text-small text-fg-subtle xl:block">{summary}</span>
+ )}
  {open ? (
  <ChevronUp className="h-5 w-5 shrink-0 text-fg-muted" />
  ) : (
  <ChevronDown className="h-5 w-5 shrink-0 text-fg-muted" />
  )}
+ </div>
  </button>
  {open && <div className="border-t border-line p-6 pt-4">{children}</div>}
  </Card>
@@ -400,6 +407,7 @@ export default function AdminPage() {
  {/* ── Agente de IA: proveedor compatible con OpenAI ── */}
  <CollapsibleSection
  id="sec-ia"
+ summary="Proveedor, modelo y API key"
  title="Agente de IA — proveedor"
  icon={Bot}
  description="URL compatible con OpenAI, modelo y API key del agente y de las imágenes de publicidad"
@@ -410,6 +418,7 @@ export default function AdminPage() {
  {/* ── Niveles de cliente ── */}
  <CollapsibleSection
  id="sec-niveles"
+ summary="Umbrales y descuentos por nivel"
  title="Niveles de cliente"
  icon={Award}
  description="Umbrales, % de descuento y tope de margen por nivel"
@@ -420,6 +429,7 @@ export default function AdminPage() {
  {/* ── Descuentos ── */}
  <CollapsibleSection
  id="sec-descuentos"
+ summary="Reglas, cupones y uso del mes"
  title="Descuentos"
  icon={Tag}
  description="Reglas de descuento, cupones y su uso del mes"
@@ -430,6 +440,7 @@ export default function AdminPage() {
  {/* ── Ventanas visibles para el cajero ── */}
  <CollapsibleSection
  id="sec-ventanas"
+ summary="Permisos por rol y ventana"
  title="Ventanas visibles para el cajero"
  icon={LayoutList}
  description="Elige qué ventanas puede abrir el cajero desde su menú"
@@ -440,6 +451,7 @@ export default function AdminPage() {
  {/* ── Importar datos (desplegable) ── */}
  <CollapsibleSection
  id="sec-importar"
+ summary="DBF, CSV, Excel o JSON"
  title="Importar datos"
  icon={Upload}
  description="Cargar productos, proveedores y departamentos desde DBF, CSV, Excel o JSON"
@@ -450,6 +462,7 @@ export default function AdminPage() {
  {/* ── Reportes por correo (desplegable) ── */}
  <CollapsibleSection
  id="sec-reportes"
+ summary="Cortes automáticos por correo"
  title="Reportes por correo"
  icon={Mail}
  description="Envío automático de cortes de turno (CSV + imagen) a tu correo, con la frecuencia y periodo que elijas"
@@ -460,6 +473,7 @@ export default function AdminPage() {
  {/* ── Sincronización (desplegable) ── */}
  <CollapsibleSection
  id="sec-sync"
+ summary="Dispositivos, relay y acceso remoto"
  title="Sincronización"
  icon={RefreshCw}
  description="Estado de sincronización entre dispositivos, relay y acceso desde el teléfono"

@@ -5,8 +5,6 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
-import DeliveryNoticeBanner from '@/components/DeliveryNoticeBanner';
-import StockAlertBanner from '@/components/StockAlertBanner';
 import CashOpeningModal from "@/components/CashOpeningModal";
 import GlobalShortcuts from "@/components/GlobalShortcuts";
 import AgentBubble from "@/components/AgentBubble";
@@ -93,8 +91,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
  title="Helios"
  onMenuClick={() => setSidebarOpen(true)}
  />
- <DeliveryNoticeBanner />
- <StockAlertBanner />
  <main
  className={cn(
  "flex-1 overflow-y-auto p-4 lg:p-6",

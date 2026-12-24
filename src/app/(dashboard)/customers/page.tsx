@@ -65,10 +65,28 @@ export default function CustomersPage() {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
  useEffect(() => { const params = new URLSearchParams(window.location.search); if (params.get('nuevo') === '1') setShowAddModal(true); const q = params.get('q'); if (q) setSearch(q); }, []);
+
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', email: '' });
+ const [draftRestored, setDraftRestored] = useState(false);
   const [saving, setSaving] = useState(false);
+ useEffect(() => {
+ if (!showAddModal) return;
+ try {
+ const raw = window.localStorage.getItem('pos.customerDraft');
+ if (!raw) return;
+ const d = JSON.parse(raw) as { name?: string; phone?: string; email?: string };
+ if (d.name || d.phone || d.email) {
+ setForm({ name: d.name || '', phone: d.phone || '', email: d.email || '' });
+ setDraftRestored(true);
+ }
+ } catch { /* borrador corrupto */ }
+ }, [showAddModal]);
+ useEffect(() => {
+ if (!showAddModal) return;
+ try { window.localStorage.setItem('pos.customerDraft', JSON.stringify(form)); } catch { /* sin almacenamiento */ }
+ }, [form, showAddModal]);
   const [enrolling, setEnrolling] = useState(false);
 
   // ── Lista de medicamentos (wishlist del cliente) ──

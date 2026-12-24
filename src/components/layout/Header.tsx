@@ -7,6 +7,7 @@ import { Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
+import NoticeCenter from '@/components/NoticeCenter';
 import { useBusiness } from '@/hooks/useBusiness';
 import { titleForPath } from '@/lib/shortcuts';
 

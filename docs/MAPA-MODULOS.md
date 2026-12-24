@@ -711,3 +711,13 @@ Probado: alta con código duplicado → 409; dar de baja el viejo → su código
 - **Paleta (`Ctrl+K`)**: búsqueda global con debounce de 200 ms en `/api/products` y `/api/customers`, resultados con precio/stock o teléfono, `Enter` abre `/products?q=` o `/customers?q=`.
 - **Clientes**: admite `?q=` para búsqueda directa.
 - **Pendiente honesto**: bandeja única de Avisos (`NoticeCenter`), resúmenes `summary` en Admin, borradores de formularios, recepción de Pedidos como lista/escáner, favoritos/más vendidos en POS, tema automático por hora y video de historia (opcional) no se implementaron en esta pasada.
+
+### 2026-12-23 — Pendientes H2–H5 cerrados
+- **Avisos**: `NoticeCenter` en el Header (campana + contador, panel lateral con stock sin existencia, llegadas de pedidos, Atender, Posponer 1 h con localStorage, Reconoce/Confirmar); los banners de stock/entrega dejaron de renderizarse en el layout.
+- **POS**: mosaicos “Más vendidos” (últimos 30 días) vía `GET /api/products/popular`; `F4` enfoca cliente (ya en commit previo); `Ctrl+K` busca productos/clientes.
+- **Administración**: `CollapsibleSection` acepta `summary` y lo muestra cerrado; resúmenes en IA, Niveles, Descuentos, Ventanas, Importar, Reportes y Sincronización.
+- **Pedidos**: recepción con contador “Producto X de Y”, botón “Recibir todo” y `Enter` avanza a la siguiente cantidad.
+- **Clientes**: borrador automático del alta en localStorage, se restaura al abrir y se limpia al crear.
+- **Tema**: botón “Automático” (oscuro 20:00–07:00) en `UserThemeToggle`, persistido en localStorage y en la BD.
+- **Opcional no incluido**: video de historia (marcado como opcional en el plan).
+- **Verificación**: `npx tsc --noEmit` limpio; `vitest` 26 archivos / 180 pruebas en verde.
