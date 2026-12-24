@@ -34,6 +34,7 @@ import {
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { PillButton } from '@/components/ui/pill-tabs';
 import { evaluatePriceFormula, PriceFormulaError } from '@/lib/price-update';
+import { downloadFromUrl } from '@/lib/download';
 
 export interface PriceSelectedProduct {
   id: number;
@@ -94,6 +95,7 @@ interface Props {
   onApplied: (updated: number) => void;
 }
 
+const LAST_FORMULA_KEY = 'pos.priceUpdate.last';
 const money = (n: number) => `$${n.toFixed(2)}`;
 const pct = (n: number | null) => (n === null ? '—' : `${n.toFixed(1)}%`);
 
@@ -154,6 +156,20 @@ export function PriceUpdateDialog({
   const [applying, setApplying] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
+
+  // Recordar la última fórmula/redondeo usados (localStorage del equipo).
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(LAST_FORMULA_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { formula?: unknown; roundCeil?: unknown; skipNoCost?: unknown };
+      if (typeof saved.formula === 'string' && saved.formula.trim()) setFormula(saved.formula);
+      if (typeof saved.roundCeil === 'boolean') setRoundCeil(saved.roundCeil);
+      if (typeof saved.skipNoCost === 'boolean') setSkipNoCost(saved.skipNoCost);
+    } catch {
+      // preferencia corrupta o sin almacenamiento: quedan los valores por defecto
+    }
+  }, []);
 
   // Al abrir: la selección de la tabla entra como selección manual.
   useEffect(() => {
@@ -419,7 +435,38 @@ export function PriceUpdateDialog({
         if (res.status === 409) setRefreshTick((t) => t + 1);
         return;
       }
-      toast.success(`Precio público actualizado en ${data.updated} producto(s)`);
+      try {
+        window.localStorage.setItem(
+          LAST_FORMULA_KEY,
+          JSON.stringify({ formula: formula.trim(), roundCeil, skipNoCost })
+        );
+      } catch {
+        // sin almacenamiento: no es crítico
+      }
+      const newBatchId = Number(data.batchId);
+      toast.success(
+        (t) => (
+          <span className="flex flex-col gap-1">
+            <span>Precio público actualizado en {data.updated} producto(s).</span>
+            {Number.isInteger(newBatchId) && newBatchId > 0 && (
+              <button
+                type="button"
+                className="self-start cursor-pointer text-caption font-semibold underline underline-offset-2"
+                onClick={() => {
+                  toast.dismiss(t.id);
+                  void downloadFromUrl(
+                    `/api/products/price-update/history/${newBatchId}/export`,
+                    `cambio-precios-lote-${newBatchId}.csv`
+                  ).catch(() => toast.error('No se pudo descargar la lista de cambios'));
+                }}
+              >
+                Descargar lista de cambios (CSV)
+              </button>
+            )}
+          </span>
+        ),
+        { duration: 10000 }
+      );
       setConfirmOpen(false);
       onApplied(Number(data.updated) || 0);
       handleOpenChange(false);
@@ -428,7 +475,7 @@ export function PriceUpdateDialog({
     } finally {
       setApplying(false);
     }
-  }, [preview, applying, requestBody, allowBelowCost, onApplied, handleOpenChange]);
+  }, [preview, applying, requestBody, allowBelowCost, formula, roundCeil, skipNoCost, onApplied, handleOpenChange]);
 
   const selectedCount = preview?.counts.targets ?? manualList.length;
 

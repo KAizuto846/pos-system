@@ -45,6 +45,7 @@ import toast from 'react-hot-toast';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
 import { ProductThumb, ProductImageEditor } from '@/components/ProductImageEditor';
 import { PriceUpdateDialog, type PriceSelectedProduct } from './price-update-dialog';
+import { PriceUpdateHistoryDialog } from './price-update-history-dialog';
 
 interface Department {
   id: number;
@@ -263,6 +264,7 @@ export default function ProductsPage() {
  // Selección manual para la subida masiva de precios (persiste entre páginas).
  const [selectedMap, setSelectedMap] = useState<Record<number, PriceSelectedProduct>>({});
  const [priceUpdateOpen, setPriceUpdateOpen] = useState(false);
+ const [historyOpen, setHistoryOpen] = useState(false);
  const selectedItems = useMemo(() => Object.values(selectedMap), [selectedMap]);
  const toggleProductSelection = useCallback((product: Product) => {
  setSelectedMap((prev) => {
@@ -395,6 +397,14 @@ export default function ProductsPage() {
   }, [search, filterDepartment, filterSupplier, filterActive,
       filterPriceMin, filterPriceMax, filterCostMin, filterCostMax,
       filterStockMin, filterStockMax, filterMinStockMin, filterMinStockMax, lowStockOnly]);
+ const refreshAfterPriceChange = useCallback(() => {
+ setSelectedMap({});
+ fetchProducts(1, false);
+ fetch('/api/products/counts')
+ .then((r) => (r.ok ? r.json() : null))
+ .then((c) => { if (c && typeof c.total === 'number') setCounts(c); })
+ .catch(() => {});
+ }, [fetchProducts]);
 
   const fetchDepartments = () => {
     fetch('/api/departments')
@@ -1135,6 +1145,15 @@ export default function ProductsPage() {
  <Button variant="outline" onClick={() => setPriceUpdateOpen(true)} className="border-brand-strong/50 text-brand hover:bg-brand/10">
  <TrendingUp className="mr-2 h-4 w-4" />
  Subir precios
+ </Button>
+ <Button
+ variant="outline"
+ size="icon"
+ onClick={() => setHistoryOpen(true)}
+ title="Historial de subidas de precio"
+ aria-label="Historial de subidas de precio"
+ >
+ <History className="h-4 w-4" />
  </Button>
           <Dialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) resetForm(); }}>
             <DialogTrigger asChild>
@@ -2122,16 +2141,16 @@ export default function ProductsPage() {
  selectedItems={selectedItems}
  departments={departments}
  suppliers={suppliers}
- onApplied={() => {
- setSelectedMap({});
- fetchProducts(1, false);
- fetch('/api/products/counts')
- .then((r) => (r.ok ? r.json() : null))
- .then((c) => { if (c && typeof c.total === 'number') setCounts(c); })
- .catch(() => {});
- }}
+ onApplied={refreshAfterPriceChange}
  />
 
+
+ {/* Historial de subidas de precio */}
+ <PriceUpdateHistoryDialog
+ open={historyOpen}
+ onOpenChange={setHistoryOpen}
+ onUndone={refreshAfterPriceChange}
+ />
 
  {/* Camera barcode scanner */}
       <BarcodeScanner

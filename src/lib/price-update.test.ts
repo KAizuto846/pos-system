@@ -7,6 +7,7 @@ import {
   matchesCriteria,
   sanitizeCriteria,
   computePricePlan,
+  planPriceUndo,
   type PriceProductRow,
   type PriceUpdateInput,
 } from './price-update';
@@ -261,5 +262,36 @@ describe('computePricePlan', () => {
     expect(plan.stats.totalBefore).toBe(10);
     expect(plan.stats.totalAfter).toBe(35);
     expect(plan.stats.avgDeltaPct).toBe(250);
+  });
+});
+
+describe('planPriceUndo', () => {
+  const items = [
+    { id: 1, name: 'A', oldPrice: 20, newPrice: 25 },
+    { id: 2, name: 'B', oldPrice: 10, newPrice: 15 },
+    { id: 3, name: 'C', oldPrice: 40, newPrice: 50 },
+    { id: 4, name: 'D', oldPrice: 5, newPrice: 6 },
+  ];
+
+  it('revierte los que siguen con el precio de la subida', () => {
+    const plan = planPriceUndo(items, { 1: 25, 2: 15, 3: 50, 4: 6 });
+    expect(plan.revert.map((i) => i.id)).toEqual([1, 2, 3, 4]);
+    expect(plan.conflicts).toEqual([]);
+    expect(plan.alreadyOld).toBe(0);
+  });
+
+  it('no toca los que cambiaron después y los reporta como conflicto', () => {
+    const plan = planPriceUndo(items, { 1: 25, 2: 99, 3: 40, 4: 6 });
+    expect(plan.revert.map((i) => i.id)).toEqual([1, 4]);
+    expect(plan.alreadyOld).toBe(1); // 3 ya está en oldPrice
+    expect(plan.conflicts).toHaveLength(1);
+    expect(plan.conflicts[0]).toMatchObject({ id: 2, currentPrice: 99, oldPrice: 10, newPrice: 15 });
+  });
+
+  it('cuenta productos inexistentes y tolera diferencias de coma flotante', () => {
+    const plan = planPriceUndo(items, { 1: 25.0000001, 2: 14.9999, 4: 100 });
+    expect(plan.revert.map((i) => i.id)).toEqual([1, 2]);
+    expect(plan.missing).toBe(1); // 3
+    expect(plan.conflicts.map((c) => c.id)).toEqual([4]);
   });
 });

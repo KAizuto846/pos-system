@@ -580,3 +580,63 @@ export function computePricePlan(products: PriceProductRow[], input: PriceUpdate
     blockReasons,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Deshacer un lote de subida de precios (historial).
+// ---------------------------------------------------------------------------
+
+export interface PriceUndoItem {
+  id: number;
+  name: string;
+  oldPrice: number;
+  newPrice: number;
+}
+
+export interface PriceUndoConflict {
+  id: number;
+  name: string;
+  currentPrice: number;
+  oldPrice: number;
+  newPrice: number;
+}
+
+export interface PriceUndoPlan {
+  /** Productos cuyo precio sigue igual al que dejó la subida: se devuelven a oldPrice. */
+  revert: PriceUndoItem[];
+  /** Ya están en oldPrice (p. ej. otra subida los devolvió): nada que hacer. */
+  alreadyOld: number;
+  /** El producto ya no existe. */
+  missing: number;
+  /** El precio cambió después de la subida: no se toca y se informa. */
+  conflicts: PriceUndoConflict[];
+}
+
+const PRICE_EPS = 0.005;
+
+export function planPriceUndo(
+  items: PriceUndoItem[],
+  current: Record<number, number | undefined>
+): PriceUndoPlan {
+  const plan: PriceUndoPlan = { revert: [], alreadyOld: 0, missing: 0, conflicts: [] };
+  for (const item of items) {
+    const cur = current[item.id];
+    if (typeof cur !== 'number' || !Number.isFinite(cur)) {
+      plan.missing++;
+      continue;
+    }
+    if (Math.abs(cur - item.oldPrice) <= PRICE_EPS) {
+      plan.alreadyOld++;
+    } else if (Math.abs(cur - item.newPrice) <= PRICE_EPS) {
+      plan.revert.push(item);
+    } else {
+      plan.conflicts.push({
+        id: item.id,
+        name: item.name,
+        currentPrice: cur,
+        oldPrice: item.oldPrice,
+        newPrice: item.newPrice,
+      });
+    }
+  }
+  return plan;
+}

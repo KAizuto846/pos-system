@@ -656,6 +656,31 @@ model AuditLog {
   @@map("audit_logs")
 }
 
+// Lotes de la subida masiva de precio público (permite historial y deshacer).
+// items = JSON [{ id, name, oldPrice, newPrice }] con TODOS los productos
+// cambiados, para poder revertirlos aunque la subida haya tocado miles.
+model PriceUpdateBatch {
+ id Int @id @default(autoincrement())
+ userId Int? @map("user_id")
+ userName String @default("") @map("user_name")
+ formula String
+ roundCeil Boolean @default(false) @map("round_ceil")
+ criteria String @default("{}")
+ criteriaCount Int @default(0) @map("criteria_count")
+ selectionCount Int @default(0) @map("selection_count")
+ updatedCount Int @default(0) @map("updated_count")
+ totalBefore Float @default(0) @map("total_before")
+ totalAfter Float @default(0) @map("total_after")
+ checksum String @default("")
+ items String @default("[]")
+ undoneAt DateTime? @map("undone_at")
+ undoneBy String @default("") @map("undone_by")
+ createdAt DateTime @default(now()) @map("created_at")
+
+ @@index([createdAt])
+ @@map("price_update_batches")
+}
+
 // Aviso de cobro sin existencia: se permite la venta pero se registra que el
 // producto se cobro sin el stock suficiente (o sin stock). No desaparece hasta
 // que alguien lo reconozca (status: pending | acked).

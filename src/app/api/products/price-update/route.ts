@@ -218,7 +218,8 @@ export async function POST(request: Request) {
       else groups.set(c.newPrice, [c.id]);
     }
 
-    await prisma.$transaction(
+    // Lote guardado en la misma transacción: si algo falla no queda historial huérfano.
+    const batch = await prisma.$transaction(
       async (tx) => {
         for (const [price, groupIds] of groups) {
           await tx.product.updateMany({
@@ -226,6 +227,32 @@ export async function POST(request: Request) {
             data: { price },
           });
         }
+        return tx.priceUpdateBatch.create({
+          data: {
+            userId: Number.isInteger(parseInt(session.user.id, 10)) ? parseInt(session.user.id, 10) : null,
+            userName: session.user.name ?? "",
+            formula: formula.trim(),
+            roundCeil,
+            criteria: JSON.stringify(plan.criteria),
+            criteriaCount: plan.byCriteria,
+            selectionCount: plan.bySelection,
+            updatedCount: changed.length,
+            totalBefore: plan.stats.totalBefore,
+            totalAfter: plan.stats.totalAfter,
+            checksum: plan.checksum,
+            items: JSON.stringify(
+              changed.map((c) => ({
+                id: c.id,
+                name: c.name,
+                barcode: c.barcode,
+                cost: c.cost,
+                oldPrice: c.oldPrice,
+                newPrice: c.newPrice,
+              }))
+            ),
+          },
+          select: { id: true },
+        });
       },
       { timeout: 120_000, maxWait: 15_000 }
     );
@@ -254,7 +281,7 @@ export async function POST(request: Request) {
       entityId: 0,
       description: `Subida masiva de precio público: ${changed.length} producto(s) con "${formula.trim()}"${
         roundCeil ? " (redondeo al entero mayor)" : ""
-      }`,
+      } (lote #${batch.id})`,
       details: {
         formula: formula.trim(),
         roundCeil,
@@ -265,6 +292,7 @@ export async function POST(request: Request) {
         targets: plan.targets,
         changed: changed.length,
         checksum: plan.checksum,
+        batchId: batch.id,
         stats: plan.stats,
         sample: changed.slice(0, 50).map((c) => ({ id: c.id, name: c.name, oldPrice: c.oldPrice, newPrice: c.newPrice })),
       },
@@ -276,6 +304,7 @@ export async function POST(request: Request) {
       updated: changed.length,
       targets: plan.targets,
       unchanged: plan.unchangedCount,
+      batchId: batch.id,
       ...baseResponse,
     });
   } catch (error) {
