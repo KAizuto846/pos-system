@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { Plus, Pencil, Trash2, PackageOpen, Search, Download, X, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, History, ScanLine, Archive, SlidersHorizontal } from 'lucide-react';
+import { Plus, Pencil, Trash2, PackageOpen, Search, Download, X, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, History, ScanLine, Archive, SlidersHorizontal, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PillTabs, PillButton, type PillTabItem } from '@/components/ui/pill-tabs';
 import { Input } from '@/components/ui/input';
@@ -44,6 +44,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import toast from 'react-hot-toast';
 import { BarcodeScanner } from '@/components/BarcodeScanner';
 import { ProductThumb, ProductImageEditor } from '@/components/ProductImageEditor';
+import { PriceUpdateDialog, type PriceSelectedProduct } from './price-update-dialog';
 
 interface Department {
   id: number;
@@ -259,6 +260,27 @@ export default function ProductsPage() {
   const [retireNote, setRetireNote] = useState('');
   const [retireLoading, setRetireLoading] = useState(false);
  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+ // Selección manual para la subida masiva de precios (persiste entre páginas).
+ const [selectedMap, setSelectedMap] = useState<Record<number, PriceSelectedProduct>>({});
+ const [priceUpdateOpen, setPriceUpdateOpen] = useState(false);
+ const selectedItems = useMemo(() => Object.values(selectedMap), [selectedMap]);
+ const toggleProductSelection = useCallback((product: Product) => {
+ setSelectedMap((prev) => {
+ const next = { ...prev };
+ if (next[product.id]) delete next[product.id];
+ else next[product.id] = { id: product.id, name: product.name, barcode: product.barcode, price: product.price, cost: product.cost };
+ return next;
+ });
+ }, []);
+ const togglePageSelection = useCallback(() => {
+ setSelectedMap((prev) => {
+ const next = { ...prev };
+ const all = products.length > 0 && products.every((p) => prev[p.id]);
+ if (all) products.forEach((p) => { delete next[p.id]; });
+ else products.forEach((p) => { next[p.id] = { id: p.id, name: p.name, barcode: p.barcode, price: p.price, cost: p.cost }; });
+ return next;
+ });
+ }, [products]);
  // Stock dudoso (§1.4): ids con señal de descuadre + panel de movimientos.
  const [suspectIds, setSuspectIds] = useState<Set<number>>(new Set());
  // Versión de la imagen por producto (para refrescar la miniatura tras subir).
@@ -1110,6 +1132,10 @@ export default function ProductsPage() {
             <Download className="mr-2 h-4 w-4" />
             Exportar CSV
           </Button>
+ <Button variant="outline" onClick={() => setPriceUpdateOpen(true)} className="border-brand-strong/50 text-brand hover:bg-brand/10">
+ <TrendingUp className="mr-2 h-4 w-4" />
+ Subir precios
+ </Button>
           <Dialog open={createOpen} onOpenChange={(o) => { setCreateOpen(o); if (!o) resetForm(); }}>
             <DialogTrigger asChild>
               <Button>
@@ -1450,6 +1476,20 @@ export default function ProductsPage() {
         )}
       </Card>
 
+ {selectedItems.length > 0 && (
+ <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-surface px-4 py-2.5 shadow-card">
+ <p className="text-small text-fg">
+ <span className="font-mono font-semibold tabular-nums">{selectedItems.length}</span> producto(s) seleccionado(s) para actualizar precios
+ </p>
+ <div className="flex flex-wrap items-center gap-2">
+ <PillButton active onClick={() => setPriceUpdateOpen(true)}>
+ <TrendingUp className="h-3.5 w-3.5" aria-hidden />
+ Subir precios
+ </PillButton>
+ <PillButton onClick={() => setSelectedMap({})}>Quitar selección</PillButton>
+ </div>
+ </div>
+ )}
       {/* Table */}
       <Card className="min-w-0 border-line bg-surface-2">
       <CardContent className="p-0">
@@ -1458,6 +1498,13 @@ export default function ProductsPage() {
            <Table>
                        <TableHeader>
                          <TableRow>
+ <TableHead className="w-8 pr-0">
+ <Checkbox
+ checked={products.length > 0 && products.every((p) => Boolean(selectedMap[p.id])) ? true : products.some((p) => Boolean(selectedMap[p.id])) ? 'indeterminate' : false}
+ onCheckedChange={() => togglePageSelection()}
+ aria-label="Seleccionar todos los productos de esta página"
+ />
+ </TableHead>
                            <TableHead>Nombre</TableHead>
                            <TableHead>Código</TableHead>
                            <TableHead className="text-right">Precio</TableHead>
@@ -1474,7 +1521,7 @@ export default function ProductsPage() {
                          {loading ? (
                            Array.from({ length: 5 }).map((_, i) => (
                              <TableRow key={i}>
-                               {Array.from({ length: 10 }).map((_, j) => (
+                               {Array.from({ length: 11 }).map((_, j) => (
                                  <TableCell key={j}>
                                    <Skeleton className="h-4 w-full bg-line" />
                                  </TableCell>
@@ -1483,7 +1530,7 @@ export default function ProductsPage() {
                            ))
                          ) : products.length === 0 ? (
                            <TableRow>
-                             <TableCell colSpan={10} className="py-10 text-center">
+                             <TableCell colSpan={11} className="py-10 text-center">
                               <p className="text-body font-medium text-fg">No se encontraron productos</p>
                               <p className="mt-1 text-small text-fg-subtle">Prueba con otro término de búsqueda o quita algún filtro.</p>
                               <Button
@@ -1512,6 +1559,13 @@ export default function ProductsPage() {
  }}
  className="group focus-visible:bg-surface-3 focus-visible:outline-none"
  >
+ <TableCell className="w-8 pr-0">
+ <Checkbox
+ checked={Boolean(selectedMap[product.id])}
+ onCheckedChange={() => toggleProductSelection(product)}
+ aria-label={`Seleccionar ${product.name}`}
+ />
+ </TableCell>
                                <TableCell className="font-medium text-fg">
  <div className="flex items-center gap-2">
  <ProductThumb
@@ -2060,6 +2114,24 @@ export default function ProductsPage() {
  </DialogFooter>
  </DialogContent>
  </Dialog>
+
+ {/* Subida masiva de precio público */}
+ <PriceUpdateDialog
+ open={priceUpdateOpen}
+ onOpenChange={setPriceUpdateOpen}
+ selectedItems={selectedItems}
+ departments={departments}
+ suppliers={suppliers}
+ onApplied={() => {
+ setSelectedMap({});
+ fetchProducts(1, false);
+ fetch('/api/products/counts')
+ .then((r) => (r.ok ? r.json() : null))
+ .then((c) => { if (c && typeof c.total === 'number') setCounts(c); })
+ .catch(() => {});
+ }}
+ />
+
 
  {/* Camera barcode scanner */}
       <BarcodeScanner

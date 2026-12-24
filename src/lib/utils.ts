@@ -1,8 +1,20 @@
 import { type ClassValue, clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// tokens de tamaño propios de Helios (globals.css @theme): sin esto,
+// tailwind-merge los confunde con colores `text-*` y al combinar
+// `text-canvas` + `text-caption` descarta el color (texto invisible en la
+// píldora activa).
+const twMerge = extendTailwindMerge({
+ extend: {
+ classGroups: {
+ 'font-size': ['text-caption', 'text-small', 'text-body', 'text-title', 'text-h1', 'text-figure', 'text-figure-lg'],
+ },
+ },
+});
 
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
+ return twMerge(clsx(inputs));
 }
 
 export function formatCurrency(amount: number): string {

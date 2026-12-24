@@ -20,6 +20,8 @@ export async function GET(request: Request) {
     // El ayudante solo puede consultar productos para el POS (vender);
     // el inventario completo le está vedado.
     const isPosView = new URL(request.url).searchParams.get("view") === "pos";
+ // view=pick: lista ligera para el selector manual de la subida de precios.
+ const isPickView = new URL(request.url).searchParams.get("view") === "pick";
     if (isHelperRole(session.user.role) && !isPosView) {
       return helperForbidden("inventario");
     }
@@ -152,7 +154,7 @@ export async function GET(request: Request) {
 
     const orderBy = (SORTABLE.has(sortParam) ? sortParam : "name") as "name" | "price" | "cost" | "stock" | "minStock" | "createdAt";
 
-    const productQuery = isPosView
+    const productQuery = isPosView || isPickView
       ? prisma.product.findMany({
           where,
           select: {

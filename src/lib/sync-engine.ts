@@ -40,6 +40,36 @@ export async function logChange(
   }
 }
 
+// Log many local changes at once (p. ej. subida masiva de precios). Usa
+// createMany por lotes para no lanzar miles de INSERT sueltos contra SQLite.
+export async function logChangesBulk(
+  deviceId: string,
+  operation: "CREATE" | "UPDATE" | "DELETE",
+  entity: string,
+  entries: Array<{ entityId: number; data: unknown }>
+) {
+  if (entries.length === 0) return;
+  try {
+    const syncVersion = BigInt(Date.now());
+    const CHUNK = 200;
+    for (let i = 0; i < entries.length; i += CHUNK) {
+      await prisma.syncLog.createMany({
+        data: entries.slice(i, i + CHUNK).map((e) => ({
+          deviceId,
+          operation,
+          entity,
+          entityId: e.entityId,
+          data: JSON.stringify(e.data),
+          synced: false,
+          syncVersion,
+        })),
+      });
+    }
+  } catch (e) {
+    console.error(`[sync] Failed to log bulk changes:`, e);
+  }
+}
+
 // Get unsynced changes for a specific device (not including its own changes)
 export async function getUnsyncedChanges(
   excludeDeviceId: string,
