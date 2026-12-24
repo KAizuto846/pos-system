@@ -1,6 +1,6 @@
 {
   "name": "pos-system-new",
-  "version": "0.9.67",
+  "version": "0.9.68",
   "description": "Helios — Punto de venta, inventario y caja",
   "author": "KAizuto846",
   "private": false,
@@ -115,9 +115,8 @@
           ]
         }
       ],
-      "icon": "public/icons/icon-512.png",
+      "icon": "public/icons/icon-512.ico",
       "sign": null,
-      "signAndEditExecutable": false,
       "verifyUpdateCodeSignature": false
     },
     "nsis": {

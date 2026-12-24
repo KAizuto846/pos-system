@@ -122,6 +122,10 @@ export default function PosPage() {
   const gridRef = useRef<HTMLDivElement>(null);
   const productsAbortRef = useRef<AbortController | null>(null);
   const customersAbortRef = useRef<AbortController | null>(null);
+  // Evita añadir dos veces el mismo código cuando el escáner manda Enter
+  // antes de que la respuesta del buscador (debounce 300 ms) llegue.
+  // `source` distingue qué ruta lo añadió (Enter del lector vs. debounce).
+  const scanGuardRef = useRef<{ term: string; at: number; source: 'enter' | 'auto' } | null>(null);
   const { data: session } = useSession();
   const confirm = useConfirm();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -307,20 +311,28 @@ export default function PosPage() {
         // el campo para poder escanear el siguiente inmediatamente.
         const term = query.trim();
         if (!append && term) {
-          const exact = data.products.find((p) => p.barcode === term);
-          if (exact) {
-            addItem({
-             productId: exact.id,
-             name: exact.name,
-             barcode: exact.barcode,
-             price: exact.price,
-             stock: exact.stock,
-            });
-            rememberRecent(exact);
-            toast.success(`${exact.name} añadido`, { duration: 1200 });
-            setSearchTerm('');
-            searchRef.current?.focus();
-            }
+        const exact = data.products.find((p) => p.barcode === term);
+        if (exact) {
+        const guard = scanGuardRef.current;
+        const alreadyAdded = Boolean(guard && guard.term === term && guard.source === 'enter' && Date.now() - guard.at < 2000);
+        if (alreadyAdded) {
+        // El Enter del lector ya lo añadió; solo consumir el aviso.
+        scanGuardRef.current = null;
+        } else {
+        scanGuardRef.current = { term, at: Date.now(), source: 'auto' };
+        addItem({
+        productId: exact.id,
+        name: exact.name,
+        barcode: exact.barcode,
+        price: exact.price,
+        stock: exact.stock,
+        });
+        rememberRecent(exact);
+        toast.success(`${exact.name} añadido`, { duration: 1200 });
+        }
+        setSearchTerm('');
+        searchRef.current?.focus();
+        }
         }
       }
     } catch (error) {
@@ -430,19 +442,52 @@ export default function PosPage() {
 
   // Escaneo de código de barras: agrega el producto y limpia el campo
   // para poder escanear el siguiente inmediatamente.
-  const handleBarcodeScan = useCallback((product: Product) => {
-    addItem({
-     productId: product.id,
-     name: product.name,
-     barcode: product.barcode,
-     price: product.price,
-     stock: product.stock,
-    });
-    rememberRecent(product);
-    toast.success(`${product.name} añadido`, { duration: 1200 });
-    setSearchTerm('');
-    searchRef.current?.focus();
-    }, [addItem, setSearchTerm, rememberRecent]);
+  const handleBarcodeScan = useCallback((product: Product, scannedTerm?: string) => {
+  const term = (scannedTerm || product.barcode || '').trim();
+  const guard = scanGuardRef.current;
+  // El debounce pudo añadirlo mientras la búsqueda exacta iba en camino:
+  // consumir el aviso en vez de duplicar la pieza. (Un segundo escaneo real
+  // del mismo producto vuelve a pasar por aquí con el aviso ya limpio.)
+  if (term && guard && guard.term === term && guard.source === 'auto' && Date.now() - guard.at < 2000) {
+  scanGuardRef.current = null;
+  setSearchTerm('');
+  searchRef.current?.focus();
+  return;
+  }
+  scanGuardRef.current = { term, at: Date.now(), source: 'enter' };
+  addItem({
+  productId: product.id,
+  name: product.name,
+  barcode: product.barcode,
+  price: product.price,
+  stock: product.stock,
+  });
+  rememberRecent(product);
+  toast.success(`${product.name} añadido`, { duration: 1200 });
+  setSearchTerm('');
+  searchRef.current?.focus();
+  }, [addItem, setSearchTerm, rememberRecent]);
+
+   // Resuelve un código escaneado sin depender de la lista visible: el lector
+   // teclea el código y manda Enter en milisegundos, antes de que el debounce
+   // de 300 ms refresque `products` (antes se añadía el primer resultado viejo).
+   const lookupExactBarcode = useCallback(async (rawTerm: string): Promise<Product | null> => {
+   const term = rawTerm.trim();
+   if (!term) return null;
+   const local = products.find((p) => p.barcode && p.barcode === term);
+   if (local) return local;
+   try {
+   const params = new URLSearchParams({
+   q: term, field: 'barcode', view: 'pos', active: 'true', page: '1', limit: '200',
+   });
+   const res = await fetch(`/api/products?${params}`, { cache: 'no-store' });
+   if (!res.ok) return null;
+   const data: PaginatedResponse = await res.json();
+   return (data.products || []).find((p) => p.barcode && p.barcode === term) || null;
+   } catch {
+   return null;
+   }
+   }, [products]);
 
   // Impuesto/recargo por horario: el servidor decide si esta activo
   const [taxRules, setTaxRules] = useState<Array<{ id: number; name: string; percentage: number; active: boolean; status: string; scope: string; scopeValue: number | null; taxConditions?: string }>>([]);
@@ -578,11 +623,15 @@ export default function PosPage() {
  }
  if (e.key === 'Enter' && document.activeElement === searchRef.current) {
  const term = searchTerm.trim();
- if (term && products.length > 0) {
- const chosen = products[Math.min(Math.max(activeIdx, 0), products.length - 1)];
- if (chosen) {
+ if (term) {
  e.preventDefault();
- handleBarcodeScan(chosen);
+ // 1) Código de barras exacto (lector); 2) resultado resaltado por teclado.
+ const exact = await lookupExactBarcode(term);
+ if (exact) {
+ handleBarcodeScan(exact, term);
+ } else if (products.length > 0) {
+ const chosen = products[Math.min(Math.max(activeIdx, 0), products.length - 1)];
+ if (chosen) handleBarcodeScan(chosen, term);
  }
  }
  }
@@ -625,7 +674,7 @@ export default function PosPage() {
      };
      window.addEventListener('keydown', handleKeyDown);
      return () => window.removeEventListener('keydown', handleKeyDown);
-     }, [products, searchTerm, handleBarcodeScan, count, checkoutOpen, receiptOpen, scannerOpen, confirmOpen, finalTotal, clearCart, selectedPid, cart, removeItem, updateQuantity, confirmAction, activeIdx, clearCartWithUndo]);
+     }, [products, searchTerm, handleBarcodeScan, lookupExactBarcode, count, checkoutOpen, receiptOpen, scannerOpen, confirmOpen, finalTotal, clearCart, selectedPid, cart, removeItem, updateQuantity, confirmAction, activeIdx, clearCartWithUndo]);
 
   const handleAddItem = (product: Product) => {
     if (product.stock <= 0) {

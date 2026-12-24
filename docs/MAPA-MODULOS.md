@@ -742,3 +742,10 @@ Probado: alta con código duplicado → 409; dar de baja el viejo → su código
 - **Productos**: la cápsula de stock muestra el número real (negativos incluidos, p. ej. `-1`) en mono tabular y ancho mínimo centrado, sin texto «Bajo»/«Cero» que deforme la tabla; el aviso de stock bajo queda como `title`.
 - **Productos · filtros**: fila rápida rediseñada como rail de píldoras segmentadas (contenedor redondeado, punto de color por estado, contador numérico en cápsula mono, activo en tinta y hover suave), sin apariencia de botón.
 - **Dashboard · widgets**: el orden guardado por el administrador ahora sí se refleja en el tablero (contenedor flex + `order` por widget según `/api/dashboard-widgets`).
+
+### 2026-12-24 — Escáner, QR en el instalador e icono de Windows (v0.9.68)
+- **POS · escáner**: al pulsar `Enter`, primero se resuelve el código exacto con `lookupExactBarcode()` (consulta `/api/products?field=barcode`) y solo si no hay código se usa el resultado resaltado; se añadió `scanGuardRef` para que el auto-agregado del debounce no duplique el producto. Antes el `Enter` del lector añadía `products[activeIdx]` (lista aún no refrescada) → siempre el mismo producto.
+- **WhatsApp · QR**: verificado que `prepare-standalone.js` copia `whatsapp-bridge/` (server.mjs + node_modules de Baileys/qrcode) a `.next/standalone/whatsapp-bridge` y que el puente responde `/qr` con un QR real; el fallo visto en dev era el error de compilación de `instrumentation.ts` → `inbound.ts` que tumbaba `/api/whatsapp` mientras se editaba (corregido). La página ya muestra el error si el puente no arranca.
+- **Windows**: exe con icono Helios incrustado (`win.icon: icon-512.ico` y se quitó `signAndEditExecutable: false`); ventanas de Electron con `icon: APP_ICON` y `app.setAppUserModelId('com.possystem.app')`.
+- **Administración**: el índice de secciones incluye “Widgets del dashboard” (`sec-widgets`).
+- **Verificación**: `tsc` limpio, `vitest` 26/180 en verde.

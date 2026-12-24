@@ -233,6 +233,7 @@ export default function AdminPage() {
   ['sec-ia', 'Agente IA'],
   ['sec-niveles', 'Niveles'],
   ['sec-descuentos', 'Descuentos'],
+ ['sec-widgets', 'Widgets del dashboard'],
   ['sec-ventanas', 'Ventanas del cajero'],
   ['sec-importar', 'Datos y respaldos'],
   ['sec-reportes', 'Reportes por correo'],

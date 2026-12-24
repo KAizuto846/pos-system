@@ -6,6 +6,11 @@ const os = require('os');
 const fs = require('fs');
 const http = require('http');
 
+// Icono de Helios (logo invertido): ventana, barra de tareas y notificaciones.
+// En el exe empaquetado tambien queda incrustado via electron-builder (win.icon).
+const APP_ICON = path.join(__dirname, '..', 'public', 'icons', 'icon-512.png');
+try { app.setAppUserModelId('com.possystem.app'); } catch (e) {}
+
 // Una sola copia de la app: dos instancias pelean por el mismo puerto y la
 // segunda se queda reintentando (EADDRINUSE) mientras la ventana muestra la
 // interfaz de la otra copia.
@@ -48,6 +53,7 @@ function isFirstRun() {
 // ─── First Run Setup Window ──────────────────────────────────
 function showFirstRunSetup(callback) {
   const setupWindow = new BrowserWindow({
+   icon: APP_ICON,
     width: 500,
     height: 420,
     resizable: false,
@@ -813,6 +819,7 @@ function createWindow(url) {
   mainWindow = new BrowserWindow({
     width: 1280, height: 800, minWidth: 900, minHeight: 600,
     title: 'Helios',
+   icon: APP_ICON,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
     show: false,
   });
@@ -968,6 +975,7 @@ function initializeApp(mode) {
   mainWindow = new BrowserWindow({
     width: 1280, height: 800, minWidth: 900, minHeight: 600,
     title: 'Helios',
+   icon: APP_ICON,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
