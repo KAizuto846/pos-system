@@ -704,3 +704,10 @@ Probado: alta con código duplicado → 409; dar de baja el viejo → su código
 - Decisiones **D1–D5 aprobadas** (dirección papel térmico, fuentes empaquetadas con fallback, deshacer solo local, venta en espera en localStorage, orden H1→H5).
 - Renombrado visible de la app a **Helios** (metadatos/PWA, login, sidebar, header, setup, sync, correos, pedidos, Electron/NSIS, instaladores Windows, workflow de release); `package.json`: `productName`, `shortcutName`, `artifactName` y `nsis.artifactName` = Helios-Setup.
 - **Logo e iconos**: sol en 1-bit dithering (Bayer 4×4, 64×64) generado en `public/icons/helios-mark.svg`, variante clara, `icon-{16..512}.png`, `icon-512.ico`, `apple-touch-icon.png`, `favicon.ico`, `og.svg` (1200×630) y `helios-watermark.svg`; el login usa marca de agua y tile papel con el sol; sidebar y placeholder de producto sin imagen usan el sol; `image-rendering: pixelated`.
+
+### 2026-12-23 — Cierre de pendientes H2–H5 (segunda pasada)
+- **Productos**: tabla compacta a 1440 (Costo/Stock mín./Proveedor visibles desde `2xl`), Precio/Stock alineados a la derecha con mono tabular, filas enfocables con teclado (`↑/↓`/`Tab`, `Enter` edita, `A` ajusta stock); vistas rápidas con contador ya existentes.
+- **POS**: `F4` enfoca el buscador de cliente; pista y hoja `?` actualizadas.
+- **Paleta (`Ctrl+K`)**: búsqueda global con debounce de 200 ms en `/api/products` y `/api/customers`, resultados con precio/stock o teléfono, `Enter` abre `/products?q=` o `/customers?q=`.
+- **Clientes**: admite `?q=` para búsqueda directa.
+- **Pendiente honesto**: bandeja única de Avisos (`NoticeCenter`), resúmenes `summary` en Admin, borradores de formularios, recepción de Pedidos como lista/escáner, favoritos/más vendidos en POS, tema automático por hora y video de historia (opcional) no se implementaron en esta pasada.

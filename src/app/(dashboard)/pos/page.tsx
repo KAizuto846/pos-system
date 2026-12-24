@@ -117,6 +117,7 @@ export default function PosPage() {
   const itemCount = usePosStore((state) => state.itemCount);
 
   const searchRef = useRef<HTMLInputElement>(null);
+ const customerInputRef = useRef<HTMLInputElement>(null);
  const cashInputRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const productsAbortRef = useRef<AbortController | null>(null);
@@ -538,6 +539,10 @@ export default function PosPage() {
      e.preventDefault();
      searchRef.current?.focus();
      }
+ if (e.key === 'F4') {
+ e.preventDefault();
+ if (!dialogOpen) customerInputRef.current?.focus();
+ }
      if (e.key === 'F3') {
      e.preventDefault();
      if (count > 0 && !dialogOpen) {
@@ -877,6 +882,7 @@ export default function PosPage() {
  <span className={cn('flex items-center gap-1', count === 0 && 'opacity-40')}><Kbd>N</Kbd> nueva venta</span>
  <span className={cn('flex items-center gap-1', selectedPid == null && 'opacity-40')}><Kbd>Supr</Kbd> quitar</span>
  <span className={cn('flex items-center gap-1', selectedPid == null && 'opacity-40')}><Kbd>+/−</Kbd> cantidad</span>
+ <span className="flex items-center gap-1"><Kbd>F4</Kbd> cliente</span>
  <span className="flex items-center gap-1"><Kbd>F5</Kbd> huella</span>
  <span className="flex items-center gap-1"><Kbd>Esc</Kbd> limpiar</span>
  </div>
@@ -1275,6 +1281,7 @@ export default function PosPage() {
                   <div className="space-y-1">
                     <div className="flex gap-1">
                       <Input
+ ref={customerInputRef}
                         placeholder="Buscar cliente por nombre o teléfono…"
                          value={customerSearch}
                          onChange={(e) => {

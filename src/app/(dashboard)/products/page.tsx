@@ -1428,12 +1428,12 @@ export default function ProductsPage() {
                          <TableRow>
                            <TableHead>Nombre</TableHead>
                            <TableHead>Código</TableHead>
-                           <TableHead>Precio</TableHead>
-                           <TableHead>Costo</TableHead>
-                           <TableHead>Stock</TableHead>
-                           <TableHead>Stock mín.</TableHead>
+                           <TableHead className="text-right">Precio</TableHead>
+                           <TableHead className="hidden 2xl:table-cell">Costo</TableHead>
+                           <TableHead className="text-right">Stock</TableHead>
+                           <TableHead className="hidden 2xl:table-cell">Stock mín.</TableHead>
                            <TableHead>Departamento</TableHead>
-                           <TableHead>Proveedor</TableHead>
+                           <TableHead className="hidden 2xl:table-cell">Proveedor</TableHead>
                            <TableHead>Estado</TableHead>
                            <TableHead className="text-right">Acciones</TableHead>
                          </TableRow>
@@ -1471,7 +1471,15 @@ export default function ProductsPage() {
                            </TableRow>
                          ) : (
                            products.map((product) => (
-                             <TableRow key={product.id} className="group">
+                             <TableRow
+ key={product.id}
+ tabIndex={0}
+ onKeyDown={(e) => {
+ if (e.key === 'Enter') { e.preventDefault(); openEdit(product); }
+ else if (e.key === 'a' || e.key === 'A') { e.preventDefault(); setSelectedProduct(product); setStockAdjust('0'); setStockWithBatches(false); setStockOpen(true); }
+ }}
+ className="group focus-visible:bg-surface-3 focus-visible:outline-none"
+ >
                                <TableCell className="font-medium text-fg">
  <div className="flex items-center gap-2">
  <ProductThumb
@@ -1484,17 +1492,17 @@ export default function ProductsPage() {
  </div>
  </TableCell>
                                <TableCell className="text-fg-muted font-mono text-xs">{product.barcode || '—'}</TableCell>
-                               <TableCell className="text-fg">${product.price.toFixed(2)}</TableCell>
-                               <TableCell className="text-danger-400/80 font-mono text-xs">${product.cost.toFixed(2)}</TableCell>
+                               <TableCell className="text-right font-mono tabular-nums text-fg">${product.price.toFixed(2)}</TableCell>
+                               <TableCell className="hidden 2xl:table-cell text-right font-mono text-xs text-fg-muted">${product.cost.toFixed(2)}</TableCell>
                                <TableCell>
                                  <Badge variant={product.stock <= product.minStock ? 'destructive' : 'default'}>
                                   {product.stock <= 0 ? 'Cero' : product.stock}
                                   {product.stock > 0 && product.stock <= product.minStock ? ' · Bajo' : ''}
                                   </Badge>
                                </TableCell>
-                               <TableCell className="text-fg-muted text-xs">{product.minStock}</TableCell>
+                               <TableCell className="hidden 2xl:table-cell text-fg-muted text-xs">{product.minStock}</TableCell>
                                <TableCell className="text-fg-muted">{product.department?.name || '—'}</TableCell>
-                               <TableCell className="text-fg-muted">{getSupplierDisplay(product)}</TableCell>
+                               <TableCell className="hidden 2xl:table-cell text-fg-muted">{getSupplierDisplay(product)}</TableCell>
                                <TableCell>
                                  <Badge variant={product.active ? 'default' : 'secondary'}>
                                  {product.active ? 'Activo' : 'Inactivo'}

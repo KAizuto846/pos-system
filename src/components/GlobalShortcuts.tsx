@@ -32,6 +32,7 @@ export default function GlobalShortcuts({ isAdmin, role }: { isAdmin: boolean; r
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [recent, setRecent] = useState<string[]>([]);
+ const [apiResults, setApiResults] = useState<Array<{ id: string; label: string; hint: string; href: string }>>([]);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const gAt = useRef(0);
 
@@ -63,8 +64,32 @@ export default function GlobalShortcuts({ isAdmin, role }: { isAdmin: boolean; r
           if (rb === -1) return -1;
           return ra - rb;
         });
-    return base.slice(0, 12);
-  }, [query, commands, recent]);
+ const merged = query.trim() ? [...base.slice(0, 8), ...apiResults] : base.slice(0, 12);
+ return merged;
+  }, [query, commands, recent, apiResults]);
+
+ useEffect(() => {
+ const q = query.trim();
+ if (!open || q.length < 2 || !canOpen('/products')) { setApiResults([]); return; }
+ let cancelled = false;
+ const timer = setTimeout(async () => {
+ try {
+ const [pr, cr] = await Promise.all([
+ fetch(`/api/products?q=${encodeURIComponent(q)}&view=pos&limit=5`).then((r) => r.ok ? r.json() : Promise.resolve({})),
+ canOpen('/customers') ? fetch(`/api/customers?q=${encodeURIComponent(q)}&limit=5`).then((r) => r.ok ? r.json() : Promise.resolve({})) : Promise.resolve({}),
+ ]);
+ if (cancelled) return;
+ const products = (pr.products || []).map((p: { id: number; name: string; price: number; stock: number }) => ({
+ id: `product:${p.id}`, label: p.name, hint: `$${Number(p.price).toFixed(2)} · ${p.stock} pz`, href: `/products?q=${encodeURIComponent(p.name)}`,
+ }));
+ const customers = (cr.customers || []).map((c: { id: number; name: string; phone?: string }) => ({
+ id: `customer:${c.id}`, label: c.name, hint: c.phone || 'Cliente', href: `/customers?q=${encodeURIComponent(c.name)}`,
+ }));
+ setApiResults([...products, ...customers]); setActive(0);
+ } catch { if (!cancelled) setApiResults([]); }
+ }, 200);
+ return () => { cancelled = true; clearTimeout(timer); };
+ }, [query, open, canOpen]);
 
   const closeAll = useCallback(() => {
     setOpen(false);
@@ -191,7 +216,7 @@ export default function GlobalShortcuts({ isAdmin, role }: { isAdmin: boolean; r
                     if (item?.href) go(item.href, item.id);
                   }
                 }}
-                placeholder="Ir a una ventana o ejecutar una acción…"
+                placeholder="Ir a una ventana, ejecutar o buscar producto/cliente…"
                 aria-label="Buscar ventana o acción"
                 className="w-full bg-transparent text-body text-fg outline-none placeholder:text-fg-subtle"
               />

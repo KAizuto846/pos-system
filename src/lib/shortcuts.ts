@@ -24,6 +24,7 @@ export const SHORTCUTS: ShortcutDef[] = [
  { keys: '↑ / ↓', label: 'Mover la selección en los resultados (POS)', group: 'pos' },
  { keys: 'Enter', label: 'Agregar el producto seleccionado (POS)', group: 'pos' },
  { keys: 'F3', label: 'Cobrar la venta (POS)', group: 'pos' },
+ { keys: 'F4', label: 'Enfocar el cliente (POS)', group: 'pos' },
  { keys: 'F5', label: 'Escanear la huella del cliente (POS)', group: 'pos' },
  { keys: 'N', label: 'Empezar una venta nueva (POS)', group: 'pos' },
  { keys: 'Supr', label: 'Quitar la línea seleccionada (POS)', group: 'pos' },
