@@ -19,8 +19,7 @@ export const WINDOWS: WindowDef[] = [
   { href: '/products', label: 'Productos', defaultOn: true, helperBlocked: true },
   { href: '/customers', label: 'Clientes', defaultOn: true },
   { href: '/calendar', label: 'Calendario', defaultOn: true },
-  { href: '/suppliers', label: 'Proveedores', defaultOn: true, helperBlocked: true },
-  { href: '/departments', label: 'Departamentos', defaultOn: false, neverCashier: true },
+ { href: '/suppliers', label: 'Proveedores y departamentos', defaultOn: true, helperBlocked: true },
   { href: '/payment-methods', label: 'Métodos de Pago', defaultOn: false, neverCashier: true },
   { href: '/sales', label: 'Ventas', defaultOn: true },
   { href: '/vencimientos', label: 'Vencimientos', defaultOn: true },
@@ -62,9 +61,11 @@ export function sanitizeCashierWindows(input: unknown): string[] {
 
 /** ¿Puede este rol abrir esta ruta con la lista de ventanas del cajero? */
 export function isWindowAllowed(role: string | undefined, pathname: string, cashierWindows: string[]): boolean {
+ // /departments ahora es una pestaña dentro de /suppliers (misma ventana).
+ const p = pathname === '/departments' || pathname.startsWith('/departments/') ? '/suppliers' : pathname;
   if (!role || role === 'ADMIN') return true;
-  if (ALWAYS_ALLOWED.some((p) => matchesPath(pathname, p))) return true;
-  const def = WINDOWS.find((w) => matchesPath(pathname, w.href));
+  if (ALWAYS_ALLOWED.some((x) => matchesPath(p, x))) return true;
+  const def = WINDOWS.find((w) => matchesPath(p, w.href));
   const href = def?.href;
   if (!href) return false;
   if (role === 'HELPER') {

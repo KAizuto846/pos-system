@@ -39,7 +39,6 @@ export const WINDOW_TITLES: Record<string, string> = {
  '/customers': 'Clientes',
  '/calendar': 'Calendario',
  '/suppliers': 'Proveedores',
- '/departments': 'Departamentos',
  '/payment-methods': 'Métodos de pago',
  '/sales': 'Historial de ventas',
  '/orders': 'Pedidos a proveedores',

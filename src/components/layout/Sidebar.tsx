@@ -11,7 +11,6 @@ import {
  Package,
  Users,
  Truck,
- Building2,
  Wallet,
  Receipt,
  DollarSign,
@@ -39,6 +38,7 @@ import { Separator } from '@/components/ui/separator';
 import VersionBadge from '@/components/VersionBadge';
 import { useBusiness } from '@/hooks/useBusiness';
 import { useWindowAccess } from '@/hooks/useWindowAccess';
+import { useSidebarPrefs } from '@/hooks/useSidebarPrefs';
 import { cashierVisibleHrefs } from '@/lib/window-access';
 import { NAV_PAGES } from '@/lib/shortcuts';
 import { usePosStore, removeStoredCart } from '@/store/pos-store';
@@ -103,8 +103,7 @@ const navLinks = [
  { href: '/products', label: 'Productos', icon: Package },
  { href: '/customers', label: 'Clientes', icon: UserRound },
  { href: '/calendar', label: 'Calendario', icon: CalendarDays },
- { href: '/suppliers', label: 'Proveedores', icon: Truck },
- { href: '/departments', label: 'Departamentos', icon: Building2 },
+ { href: '/suppliers', label: 'Proveedores y dptos.', icon: Truck },
  { href: '/payment-methods', label: 'Métodos de Pago', icon: Wallet },
  { href: '/sales', label: 'Ventas', icon: Receipt },
 ];
@@ -143,6 +142,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
   const { data: session } = useSession();
   const business = useBusiness();
   const { allowed: cashierWindows } = useWindowAccess();
+ const { hidden: hiddenSidebar } = useSidebarPrefs();
  const isAdmin = session?.user?.role === 'ADMIN';
  const visibleForRole = cashierVisibleHrefs(session?.user?.role, cashierWindows);
   // El ayudante (HELPER) tiene los permisos de un cajero excepto inventario
@@ -176,13 +176,14 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
    .map((g) => ({
    ...g,
    links: g.links.filter((link) => {
+ if (hiddenSidebar.includes(link.href)) return false;
    if (!isAdmin && !visibleForRole.has(link.href)) return false;
    if (normalizedQuery && !link.label.toLowerCase().includes(normalizedQuery)) return false;
    return true;
    }),
    }))
    .filter((g) => g.links.length > 0),
-   [isAdmin, visibleForRole, normalizedQuery]
+   [isAdmin, visibleForRole, normalizedQuery, hiddenSidebar]
    );
 
   const buildShiftPayload = () => {

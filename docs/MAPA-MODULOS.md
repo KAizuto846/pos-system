@@ -749,3 +749,13 @@ Probado: alta con código duplicado → 409; dar de baja el viejo → su código
 - **Windows**: exe con icono Helios incrustado (`win.icon: icon-512.ico` y se quitó `signAndEditExecutable: false`); ventanas de Electron con `icon: APP_ICON` y `app.setAppUserModelId('com.possystem.app')`.
 - **Administración**: el índice de secciones incluye “Widgets del dashboard” (`sec-widgets`).
 - **Verificación**: `tsc` limpio, `vitest` 26/180 en verde.
+
+### 2026-12-24 — Pestañas, rediseño de filtros y Configuración (v0.9.69)
+- **Proveedores + Departamentos**: una sola ventana `/suppliers` con pestañas tipo píldora (Proveedores / Departamentos); `/departments` redirige a `/suppliers?tab=departments`. El enlace de la barra lateral queda como "Proveedores y dptos." y `WINDOWS` ya no lista `/departments`.
+- **Píldoras reutilizables**: `src/components/ui/pill-tabs.tsx` (`PillTabs`, `PillButton`). La píldora activa usa `bg-fg text-canvas` (se ve en tema claro y oscuro; antes el texto fijo `#f7f4ee` desaparecía en oscuro).
+- **Productos**: buscador en fila exclusiva (sin botones ni selects); rail de estado en píldoras; "Más filtros", "Escanear" y "Limpiar" como píldoras; el panel "Más filtros" se rediseñó en tarjetas Clasificación (4 selects) + Rangos (8 numéricos) con botón Cerrar. Los selects de departamento/proveedor/estado/tipo viven ahora dentro de Más filtros.
+- **Dashboard · paisaje**: fuente regenerada con flux-3-image-klein (panorama 4032×672 compuesto con dos laterales sin sol), dithering Floyd–Steinberg a matriz 1-bit de **432×72** (antes 144×24), guardada como máscara PNG en `src/components/wheat-mask.ts` y pintada con `bg-fg` (tinta/oscuro según el tema). Verificado por CDP: 1084×181 px, ratio 6.0.
+- **Configuración**: barrido de clases legacy `ink-*` a tokens del tema (papel/grafito), tarjetas con `shadow-card`, iconos legibles en claro/oscuro y pestañas: Negocio y apariencia (solo ADMIN), Conexión, Impresora, Internet (relay).
+- **Mi cuenta (ADMIN)**: sección "Barra lateral" con interruptores por ventana para ocultarla del menú; las ocultas aparecen como accesos directos en "Ventanas en Mi cuenta". Setting `sidebar.hidden` + `/api/sidebar-prefs` (GET autenticado, PUT ADMIN) + `useSidebarPrefs` + `Sidebar` las filtra.
+- **Verificación**: `tsc` limpio, `vitest` 12 archivos / 98 pruebas en verde, `npm run build` OK; E2E CDP sobre copia de la BD: fila de búsqueda exclusiva (0 botones), contraste de píldora activa en claro (14.3:1) y oscuro (13.3:1), 4 selects + 8 rangos en Más filtros, tabs de proveedores/departamentos con URL, tabs de Configuración, ocultar/mostrar "Reportes" en Mi cuenta (sidebar y API) y paisaje 6:1 con máscara.
+

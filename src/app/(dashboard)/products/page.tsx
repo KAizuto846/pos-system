@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Plus, Pencil, Trash2, PackageOpen, Search, Download, X, Check, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, History, ScanLine, Archive, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { PillTabs, PillButton, type PillTabItem } from '@/components/ui/pill-tabs';
 import { Input } from '@/components/ui/input';
 import { friendlyError } from '@/lib/errors';
 import { Label } from '@/components/ui/label';
@@ -971,8 +972,8 @@ export default function ProductsPage() {
       ) : (
         <div className="space-y-2">
           {formProductLines.map((pl, index) => {
-            const available = getAvailableSuppliers(index, formProductLines);
-            return (
+          const available = getAvailableSuppliers(index, formProductLines);
+          return (
               <div key={index} className="flex items-start gap-2 rounded-md bg-surface-2/50 p-2">
                 <div className="flex-1 space-y-2">
                   <div className="grid grid-cols-2 gap-2">
@@ -1073,6 +1074,24 @@ export default function ProductsPage() {
       )}
     </div>
   );
+
+ // Rail rápido de estado: la píldora activa usa tokens (bg-fg / text-canvas)
+ // para que también se lea en tema oscuro.
+ const quickStatus = {
+ all: filterActive === 'all' && !lowStockOnly && filterStockMax !== '0',
+ active: filterActive === 'true' && !lowStockOnly && filterStockMax !== '0',
+ inactive: filterActive === 'false' && !lowStockOnly,
+ low: lowStockOnly,
+ out: filterStockMax === '0' && filterStockMin === '0',
+ };
+ const quickItems: PillTabItem[] = [
+ { id: 'all', label: 'Todos', count: counts?.total, dotClassName: 'bg-brand' },
+ { id: 'active', label: 'Activos', count: counts?.active, dotClassName: 'bg-brand-strong' },
+ { id: 'inactive', label: 'Inactivos', count: counts?.inactive, dotClassName: 'bg-fg-subtle' },
+ { id: 'low', label: 'Stock bajo', count: counts?.lowStock, dotClassName: 'bg-warn-500' },
+ { id: 'out', label: 'Sin stock', count: counts?.outOfStock, dotClassName: 'bg-danger-500' },
+ ];
+ const quickValue = quickStatus.low ? 'low' : quickStatus.out ? 'out' : quickStatus.inactive ? 'inactive' : quickStatus.all ? 'all' : quickStatus.active ? 'active' : '';
 
   return (
     <div className="space-y-6">
@@ -1175,171 +1194,172 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-col gap-3">
-        <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-line bg-surface-2/80 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
-         {([
-         ['all', 'Todos', counts?.total, 'bg-brand'],
-         ['active', 'Activos', counts?.active, 'bg-brand-strong'],
-         ['inactive', 'Inactivos', counts?.inactive, 'bg-fg-subtle'],
-         ['low', 'Stock bajo', counts?.lowStock, 'bg-warn-500'],
-         ['out', 'Sin stock', counts?.outOfStock, 'bg-danger-500'],
-         ] as const).map(([k, label, n, dot]) => {
-         const on = k === 'low' ? lowStockOnly : k === 'out' ? filterStockMax === '0' && filterStockMin === '0' : k === 'inactive' ? filterActive === 'false' && !lowStockOnly : k === 'all' ? filterActive === 'all' && !lowStockOnly && filterStockMax !== '0' : filterActive === 'true' && !lowStockOnly && filterStockMax !== '0';
-         return (
-         <button
-         key={k}
-         type="button"
-         aria-pressed={on}
-         onClick={() => applyQuick(k)}
-         className={`group inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1.5 text-small transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
-         on
-         ? 'bg-fg text-[#f7f4ee] shadow-card'
-         : 'text-fg-muted hover:bg-surface hover:text-fg'
-         }`}
-         >
-         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot} ${on ? 'opacity-100' : 'opacity-60 group-hover:opacity-100'}`} />
-         <span className="whitespace-nowrap font-medium">{label}</span>
-         {typeof n === 'number' && (
-         <span className={`min-w-6 rounded-full px-1.5 py-0.5 text-center font-mono text-[11px] leading-none tabular-nums ${
-         on ? 'bg-[#f7f4ee]/15 text-[#f7f4ee]' : 'bg-line/60 text-fg-muted'
-         }`}>
-         {n}
-         </span>
-         )}
-         </button>
-         );
-         })}
-         </div>
- <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
-            <Input
-              placeholder="Buscar por nombre o código..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 pr-10"
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="absolute right-1 top-1/2 h-8 w-8 -translate-y-1/2 text-fg-muted hover:text-primary"
-              title="Leer código de barras con la cámara"
- aria-label="Leer código de barras con la cámara"
-              onClick={() => setScannerOpen(true)}
-            >
-              <ScanLine className="h-4 w-4" />
-            </Button>
-          </div>
-          <div className="w-full sm:w-48">
-            <Select value={filterDepartment} onValueChange={setFilterDepartment}>
-              <SelectTrigger>
-                <SelectValue placeholder="Departamento" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos los dptos.</SelectItem>
-                {departments.map((d) => (
-                  <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="w-full sm:w-48">
-            <Select value={filterSupplier} onValueChange={setFilterSupplier}>
-              <SelectTrigger>
-                <SelectValue placeholder="Proveedor" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos los prov.</SelectItem>
-                <SelectItem value="none">Sin proveedor</SelectItem>
-                {suppliers.map((s) => (
-                  <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="w-full sm:w-40">
-            <Select value={filterActive} onValueChange={setFilterActive}>
-              <SelectTrigger>
-                <SelectValue placeholder="Estado" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Activos e inactivos</SelectItem>
-                <SelectItem value="true">Solo activos</SelectItem>
-                <SelectItem value="false">Solo inactivos</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="w-full sm:w-40">
-            <Select value={filterPiece} onValueChange={setFilterPiece}>
-              <SelectTrigger>
-                <SelectValue placeholder="Tipo" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos los productos</SelectItem>
-                <SelectItem value="only">Piezas sueltas</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-         <Button
-         type="button"
-         size="sm"
-         variant="outline"
-         aria-expanded={showAdvanced}
-         aria-controls="filtros-avanzados"
-         onClick={() => setShowAdvanced((v) => !v)}
-         >
-         <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-         Más filtros
-         {advancedActive > 0 && <Badge variant="default" className="ml-1.5">{advancedActive}</Badge>}
-         </Button>
-         {advancedActive > 0 && (
-         <Button type="button" size="sm" variant="ghost" onClick={clearAdvanced}>
-         Limpiar filtros
-         </Button>
-         )}
-         </div>
-         {showAdvanced && (
-         <div id="filtros-avanzados" className="grid grid-cols-2 gap-3 rounded-xl border border-line bg-surface-2/60 p-3 md:grid-cols-4 xl:grid-cols-8">
-         <div className="space-y-1">
-         <Label className="text-caption text-fg-subtle">Precio mín</Label>
-            <Input type="number" step="0.01" min="0" placeholder="0.00" value={filterPriceMin} onChange={(e) => setFilterPriceMin(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-caption text-fg-subtle">Precio máx</Label>
-            <Input type="number" step="0.01" min="0" placeholder="0.00" value={filterPriceMax} onChange={(e) => setFilterPriceMax(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-caption text-fg-subtle">Costo mín</Label>
-            <Input type="number" step="0.01" min="0" placeholder="0.00" value={filterCostMin} onChange={(e) => setFilterCostMin(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-caption text-fg-subtle">Costo máx</Label>
-            <Input type="number" step="0.01" min="0" placeholder="0.00" value={filterCostMax} onChange={(e) => setFilterCostMax(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-caption text-fg-subtle">Stock mín</Label>
-            <Input type="number" min="0" placeholder="0" value={filterStockMin} onChange={(e) => setFilterStockMin(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-caption text-fg-subtle">Stock máx</Label>
-            <Input type="number" min="0" placeholder="0" value={filterStockMax} onChange={(e) => setFilterStockMax(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <Label className="text-caption text-fg-subtle">Stock mín. mín</Label>
-            <Input type="number" min="0" placeholder="0" value={filterMinStockMin} onChange={(e) => setFilterMinStockMin(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-           <Label className="text-caption text-fg-subtle">Stock mín. máx</Label>
-           <Input type="number" min="0" placeholder="0" value={filterMinStockMax} onChange={(e) => setFilterMinStockMax(e.target.value)} />
-           </div>
-           </div>
-           )}
-           </div>
+ {/* Filtros */}
+ <div className="flex flex-col gap-3">
+ {/* Buscador: fila exclusiva, sin otros botones alrededor */}
+ <div className="relative">
+ <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
+ <Input
+ aria-label="Buscar productos por nombre o código"
+ placeholder="Buscar por nombre o código..."
+ value={search}
+ onChange={(e) => setSearch(e.target.value)}
+ className="h-11 w-full rounded-xl border-line bg-surface pl-10 pr-3 text-body shadow-card"
+ />
+ </div>
 
+ {/* Rail de estado (píldoras) + acciones de filtro */}
+ <div className="flex flex-wrap items-center justify-between gap-2">
+ <PillTabs
+ ariaLabel="Filtrar por estado"
+ items={quickItems}
+ value={quickValue}
+ onChange={(v) => applyQuick(v as 'all' | 'active' | 'inactive' | 'low' | 'out')}
+ />
+ <div className="flex flex-wrap items-center gap-2">
+ <PillButton
+ aria-expanded={showAdvanced}
+ aria-controls="filtros-avanzados"
+ active={advancedActive > 0}
+ className={showAdvanced && advancedActive === 0 ? 'border-brand-strong/50 bg-brand/10 text-brand-strong dark:text-brand' : undefined}
+ onClick={() => setShowAdvanced((v) => !v)}
+ >
+ <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
+ Más filtros
+ {advancedActive > 0 && (
+ <span className="min-w-5 rounded-full bg-canvas/20 px-1.5 py-0.5 text-center font-mono text-[11px] leading-none tabular-nums">
+ {advancedActive}
+ </span>
+ )}
+ </PillButton>
+ <PillButton
+ onClick={() => setScannerOpen(true)}
+ title="Leer código de barras con la cámara"
+ aria-label="Leer código de barras con la cámara"
+ >
+ <ScanLine className="h-3.5 w-3.5" aria-hidden />
+ Escanear
+ </PillButton>
+ {advancedActive > 0 && (
+ <PillButton onClick={clearAdvanced}>
+ <X className="h-3.5 w-3.5" aria-hidden />
+ Limpiar
+ </PillButton>
+ )}
+ </div>
+ </div>
+
+ {showAdvanced && (
+ <div id="filtros-avanzados" className="rounded-2xl border border-line bg-surface p-4 shadow-card">
+ <div className="mb-3 flex items-center justify-between gap-2">
+ <p className="text-small font-semibold text-fg">Filtros avanzados</p>
+ <PillButton onClick={() => setShowAdvanced(false)} className="px-2.5 py-1 text-caption">
+ <X className="h-3 w-3" aria-hidden />
+ Cerrar
+ </PillButton>
+ </div>
+ <div className="grid gap-4 lg:grid-cols-2">
+ <fieldset className="rounded-xl border border-line bg-surface-2 p-3">
+ <legend className="px-1 text-caption font-semibold text-fg-subtle">Clasificación</legend>
+ <div className="grid gap-3 sm:grid-cols-2">
+ <div className="space-y-1.5">
+ <Label htmlFor="f-depto" className="text-caption text-fg-subtle">Departamento</Label>
+ <Select value={filterDepartment} onValueChange={setFilterDepartment}>
+ <SelectTrigger id="f-depto" className="h-9 rounded-lg border-line bg-surface">
+ <SelectValue placeholder="Departamento" />
+ </SelectTrigger>
+ <SelectContent>
+ <SelectItem value="all">Todos los dptos.</SelectItem>
+ {departments.map((d) => (
+ <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>
+ ))}
+ </SelectContent>
+ </Select>
+ </div>
+ <div className="space-y-1.5">
+ <Label htmlFor="f-proveedor" className="text-caption text-fg-subtle">Proveedor</Label>
+ <Select value={filterSupplier} onValueChange={setFilterSupplier}>
+ <SelectTrigger id="f-proveedor" className="h-9 rounded-lg border-line bg-surface">
+ <SelectValue placeholder="Proveedor" />
+ </SelectTrigger>
+ <SelectContent>
+ <SelectItem value="all">Todos los prov.</SelectItem>
+ <SelectItem value="none">Sin proveedor</SelectItem>
+ {suppliers.map((s) => (
+ <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
+ ))}
+ </SelectContent>
+ </Select>
+ </div>
+ <div className="space-y-1.5">
+ <Label htmlFor="f-estado" className="text-caption text-fg-subtle">Estado</Label>
+ <Select value={filterActive} onValueChange={setFilterActive}>
+ <SelectTrigger id="f-estado" className="h-9 rounded-lg border-line bg-surface">
+ <SelectValue placeholder="Estado" />
+ </SelectTrigger>
+ <SelectContent>
+ <SelectItem value="all">Activos e inactivos</SelectItem>
+ <SelectItem value="true">Solo activos</SelectItem>
+ <SelectItem value="false">Solo inactivos</SelectItem>
+ </SelectContent>
+ </Select>
+ </div>
+ <div className="space-y-1.5">
+ <Label htmlFor="f-tipo" className="text-caption text-fg-subtle">Tipo</Label>
+ <Select value={filterPiece} onValueChange={setFilterPiece}>
+ <SelectTrigger id="f-tipo" className="h-9 rounded-lg border-line bg-surface">
+ <SelectValue placeholder="Tipo" />
+ </SelectTrigger>
+ <SelectContent>
+ <SelectItem value="all">Todos los productos</SelectItem>
+ <SelectItem value="only">Piezas sueltas</SelectItem>
+ </SelectContent>
+ </Select>
+ </div>
+ </div>
+ </fieldset>
+
+ <fieldset className="rounded-xl border border-line bg-surface-2 p-3">
+ <legend className="px-1 text-caption font-semibold text-fg-subtle">Rangos</legend>
+ <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+ <div className="space-y-1.5">
+ <Label htmlFor="f-precio-min" className="text-caption text-fg-subtle">Precio mín</Label>
+ <Input id="f-precio-min" type="number" step="0.01" min="0" placeholder="0.00" value={filterPriceMin} onChange={(e) => setFilterPriceMin(e.target.value)} className="h-9 rounded-lg border-line bg-surface font-mono tabular-nums" />
+ </div>
+ <div className="space-y-1.5">
+ <Label htmlFor="f-precio-max" className="text-caption text-fg-subtle">Precio máx</Label>
+ <Input id="f-precio-max" type="number" step="0.01" min="0" placeholder="0.00" value={filterPriceMax} onChange={(e) => setFilterPriceMax(e.target.value)} className="h-9 rounded-lg border-line bg-surface font-mono tabular-nums" />
+ </div>
+ <div className="space-y-1.5">
+ <Label htmlFor="f-costo-min" className="text-caption text-fg-subtle">Costo mín</Label>
+ <Input id="f-costo-min" type="number" step="0.01" min="0" placeholder="0.00" value={filterCostMin} onChange={(e) => setFilterCostMin(e.target.value)} className="h-9 rounded-lg border-line bg-surface font-mono tabular-nums" />
+ </div>
+ <div className="space-y-1.5">
+ <Label htmlFor="f-costo-max" className="text-caption text-fg-subtle">Costo máx</Label>
+ <Input id="f-costo-max" type="number" step="0.01" min="0" placeholder="0.00" value={filterCostMax} onChange={(e) => setFilterCostMax(e.target.value)} className="h-9 rounded-lg border-line bg-surface font-mono tabular-nums" />
+ </div>
+ <div className="space-y-1.5">
+ <Label htmlFor="f-stock-min" className="text-caption text-fg-subtle">Stock mín</Label>
+ <Input id="f-stock-min" type="number" min="0" placeholder="0" value={filterStockMin} onChange={(e) => setFilterStockMin(e.target.value)} className="h-9 rounded-lg border-line bg-surface font-mono tabular-nums" />
+ </div>
+ <div className="space-y-1.5">
+ <Label htmlFor="f-stock-max" className="text-caption text-fg-subtle">Stock máx</Label>
+ <Input id="f-stock-max" type="number" min="0" placeholder="0" value={filterStockMax} onChange={(e) => setFilterStockMax(e.target.value)} className="h-9 rounded-lg border-line bg-surface font-mono tabular-nums" />
+ </div>
+ <div className="space-y-1.5">
+ <Label htmlFor="f-minstock-min" className="text-caption text-fg-subtle">Stock mín. mín</Label>
+ <Input id="f-minstock-min" type="number" min="0" placeholder="0" value={filterMinStockMin} onChange={(e) => setFilterMinStockMin(e.target.value)} className="h-9 rounded-lg border-line bg-surface font-mono tabular-nums" />
+ </div>
+ <div className="space-y-1.5">
+ <Label htmlFor="f-minstock-max" className="text-caption text-fg-subtle">Stock mín. máx</Label>
+ <Input id="f-minstock-max" type="number" min="0" placeholder="0" value={filterMinStockMax} onChange={(e) => setFilterMinStockMax(e.target.value)} className="h-9 rounded-lg border-line bg-surface font-mono tabular-nums" />
+ </div>
+ </div>
+ </fieldset>
+ </div>
+ </div>
+ )}
+ </div>
            {/* Gestión de piezas: solo leyenda informativa, sin acciones manuales */}
       <Card className="border-line bg-surface-2">
         <CardHeader className="pb-3">
