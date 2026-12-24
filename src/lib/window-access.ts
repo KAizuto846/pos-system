@@ -34,6 +34,7 @@ export const WINDOWS: WindowDef[] = [
   { href: '/mensajes', label: 'Mensajes y anuncios', defaultOn: false, neverCashier: true },
   { href: '/rentabilidad', label: 'Rentabilidad', defaultOn: false, neverCashier: true },
   { href: '/admin', label: 'Administración', defaultOn: false, neverCashier: true },
+ { href: '/admin/whatsapp', label: 'WhatsApp', defaultOn: false, neverCashier: true },
 ];
 
 export const DEFAULT_CASHIER_WINDOWS: string[] = WINDOWS.filter((w) => w.defaultOn).map((w) => w.href);

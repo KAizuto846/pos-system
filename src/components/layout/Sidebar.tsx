@@ -40,6 +40,7 @@ import { useBusiness } from '@/hooks/useBusiness';
 import { useWindowAccess } from '@/hooks/useWindowAccess';
 import { useSidebarPrefs } from '@/hooks/useSidebarPrefs';
 import { cashierVisibleHrefs } from '@/lib/window-access';
+import { SIDEBAR_LINKS } from '@/lib/sidebar-nav';
 import { NAV_PAGES } from '@/lib/shortcuts';
 import { usePosStore, removeStoredCart } from '@/store/pos-store';
 import {
@@ -97,32 +98,29 @@ function formatShiftDate(dateStr: string) {
   });
 }
 
-const navLinks = [
- { href: '/', label: 'Dashboard', icon: LayoutDashboard },
- { href: '/pos', label: 'POS (Punto de Venta)', icon: ShoppingCart },
- { href: '/products', label: 'Productos', icon: Package },
- { href: '/customers', label: 'Clientes', icon: UserRound },
- { href: '/calendar', label: 'Calendario', icon: CalendarDays },
- { href: '/suppliers', label: 'Proveedores y dptos.', icon: Truck },
- { href: '/payment-methods', label: 'Métodos de Pago', icon: Wallet },
- { href: '/sales', label: 'Ventas', icon: Receipt },
-];
+// Iconos por ruta. Las rutas, etiquetas y grupos viven en sidebar-nav.ts
+// (fuente única compartida con las preferencias de la barra lateral).
+const LINK_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+ '/': LayoutDashboard,
+ '/pos': ShoppingCart,
+ '/products': Package,
+ '/customers': UserRound,
+ '/calendar': CalendarDays,
+ '/suppliers': Truck,
+ '/payment-methods': Wallet,
+ '/sales': Receipt,
+ '/orders': ClipboardList,
+ '/reports': BarChart3,
+ '/users': Users,
+ '/taxes': Percent,
+ '/audit': ShieldCheck,
+ '/admin': Settings2,
+ '/admin/whatsapp': MessageCircle,
+ '/rentabilidad': TrendingUp,
+ '/automatizaciones': Workflow,
+ '/mensajes': Megaphone,
+};
 
-const adminLinks = [
- { href: '/users', label: 'Usuarios', icon: Users },
- { href: '/taxes', label: 'Impuestos', icon: Percent },
- { href: '/audit', label: 'Registro de Auditoría', icon: ShieldCheck },
- { href: '/admin', label: 'Administración', icon: Settings2 },
- { href: '/admin/whatsapp', label: 'WhatsApp', icon: MessageCircle },
- { href: '/rentabilidad', label: 'Rentabilidad', icon: TrendingUp },
- { href: '/automatizaciones', label: 'Automatizaciones', icon: Workflow },
- { href: '/mensajes', label: 'Mensajes y anuncios', icon: Megaphone },
-];
-
-const extraLinks = [
- { href: '/orders', label: 'Pedidos', icon: ClipboardList },
- { href: '/reports', label: 'Reportes', icon: BarChart3 },
-];
 
 interface LinkDef {
  href: string;
@@ -132,9 +130,24 @@ interface LinkDef {
 
 // G5: enlaces agrupados por uso para que el ADMIN no vea una columna de 20 filas sin jerarquía.
 const navGroups: Array<{ title: string; adminOnly?: boolean; links: LinkDef[] }> = [
- { title: 'Operación', links: [...navLinks, ...extraLinks] },
- { title: 'Administración', adminOnly: true, links: adminLinks },
-];
+ {
+ title: 'Operación',
+ links: SIDEBAR_LINKS.filter((l) => l.group === 'operacion').map((l) => ({
+ href: l.href,
+ label: l.label,
+ icon: LINK_ICONS[l.href] ?? LayoutDashboard,
+ })),
+ },
+ {
+ title: 'Administración',
+ adminOnly: true,
+ links: SIDEBAR_LINKS.filter((l) => l.group === 'administracion').map((l) => ({
+ href: l.href,
+ label: l.label,
+ icon: LINK_ICONS[l.href] ?? Settings2,
+ })),
+ },
+ ];
 
 export default function Sidebar({ open, onClose }: SidebarProps) {
   const pathname = usePathname();

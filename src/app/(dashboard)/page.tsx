@@ -35,7 +35,9 @@ import {
  SelectItem,
 } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/utils';
-import OnboardingCard from '@/components/OnboardingCard';
+import AgendaWidget from '@/components/dashboard/AgendaWidget';
+import WeekSalesWidget from '@/components/dashboard/WeekSalesWidget';
+import QuickActionsWidget from '@/components/dashboard/QuickActionsWidget';
 import WheatField from '@/components/WheatField';
 import { DEFAULT_DASHBOARD_WIDGETS } from '@/lib/dashboard-widgets';
 
@@ -263,7 +265,6 @@ export default function DashboardPage() {
  </div>
  </div>
 
- <OnboardingCard hasProducts={(stats?.totalProducts ?? 0) > 0} />
 
  {widgets.includes('wheat') && (<div style={{ order: Math.max(0, widgets.indexOf('wheat')) }}><WheatField /></div>) }
 
@@ -331,6 +332,27 @@ export default function DashboardPage() {
  </>
  )}
  </div>
+ </div>
+ )}
+
+ {/* ── Calendario y tareas ── */}
+ {widgets.includes('calendar') && (
+ <div style={{ order: Math.max(0, widgets.indexOf('calendar')) }}>
+ <AgendaWidget />
+ </div>
+ )}
+
+ {/* ── Ventas de los últimos 7 días ── */}
+ {widgets.includes('weekSales') && (
+ <div style={{ order: Math.max(0, widgets.indexOf('weekSales')) }}>
+ <WeekSalesWidget />
+ </div>
+ )}
+
+ {/* ── Accesos rápidos ── */}
+ {widgets.includes('quickActions') && (
+ <div style={{ order: Math.max(0, widgets.indexOf('quickActions')) }}>
+ <QuickActionsWidget />
  </div>
  )}
 

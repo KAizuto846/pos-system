@@ -217,6 +217,11 @@ export default function SettingsPage() {
         return;
       }
       applyTheme(palette, font);
+ // La paleta vigente vive en la BD y el servidor la inyecta en el <html>
+ // (data-palette/data-font); actualizar los atributos evita que un cambio
+ // de modo claro/oscuro re-aplique la paleta anterior.
+ document.documentElement.dataset.palette = palette;
+ document.documentElement.dataset.font = font;
       notifyBusinessUpdated();
       toast.success('Configuración del negocio guardada');
     } catch {
@@ -416,11 +421,20 @@ export default function SettingsPage() {
   // Tema aplicado actualmente (leído tras montar, para no romper la hidratación)
   const [appliedTheme, setAppliedTheme] = useState({ paletteId: 'emerald', fontId: 'sistema' });
   useLayoutEffect(() => {
-    const saved = getSavedTheme();
-    if (saved) {
-      const t = saved;
-      queueMicrotask(() => setAppliedTheme({ paletteId: t.paletteId, fontId: t.fontId }));
-    }
+ // Fuente de verdad del tema vigente: los atributos que el servidor pone
+ // en <html> desde la BD; localStorage solo como respaldo.
+ const root = document.documentElement;
+ const dp = root.dataset.palette;
+ const df = root.dataset.font;
+ if (dp && df) {
+ queueMicrotask(() => setAppliedTheme({ paletteId: dp, fontId: df }));
+ return;
+ }
+ const saved = getSavedTheme();
+ if (saved) {
+ const t = saved;
+ queueMicrotask(() => setAppliedTheme({ paletteId: t.paletteId, fontId: t.fontId }));
+ }
   }, []);
   const currentPalette = appliedTheme.paletteId;
   const currentFont = appliedTheme.fontId;

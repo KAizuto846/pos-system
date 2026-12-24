@@ -36,6 +36,13 @@ export function CashierWindowsSection() {
     });
   };
 
+ // Presets: la sugerencia reproduce el comportamiento de fábrica; "Todas"
+ // marca todas las ventanas que el cajero puede tener (nunca las de admin).
+ const applySuggested = () => setSelected(new Set(DEFAULT_CASHIER_WINDOWS));
+ const applyAll = () => setSelected(new Set(WINDOWS.filter((w) => !w.neverCashier).map((w) => w.href)));
+ const applyNone = () => setSelected(new Set());
+
+
   const save = async () => {
     setSaving(true);
     try {
@@ -64,6 +71,21 @@ export function CashierWindowsSection() {
         conserva sus restricciones (sin inventario, pedidos ni proveedores). Cuenta y Configuración
         siempre están disponibles.
       </p>
+ <div className="flex flex-wrap items-center gap-1.5">
+ <span className="text-caption text-fg-subtle">Atajos:</span>
+ <Button type="button" variant="outline" size="sm" className="h-7 text-caption" onClick={applySuggested}>
+ Sugerida
+ </Button>
+ <Button type="button" variant="outline" size="sm" className="h-7 text-caption" onClick={applyAll}>
+ Todas las permitidas
+ </Button>
+ <Button type="button" variant="outline" size="sm" className="h-7 text-caption" onClick={applyNone}>
+ Ninguna
+ </Button>
+ </div>
+ <p className="text-caption text-fg-subtle">
+ Sugerencia de fábrica: {WINDOWS.filter((w) => DEFAULT_CASHIER_WINDOWS.includes(w.href)).map((w) => w.label).join(', ')}.
+ </p>
       <div className="grid gap-2 sm:grid-cols-2">
         {WINDOWS.map((w) => {
           const disabled = Boolean(w.neverCashier);

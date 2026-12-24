@@ -17,6 +17,11 @@ export async function GET() {
  if (!session?.user) {
  return Response.json({ error: "No autorizado" }, { status: 401 });
  }
+ // Solo ADMIN: la palabra clave no debe viajar a cajeros/ayudantes (se valida
+ // en el servidor con POST /api/cash-opening/escape).
+ if (session.user.role !== "ADMIN") {
+ return Response.json({ error: "Solo administradores" }, { status: 403 });
+ }
  const [enabledRow, wordRow] = await Promise.all([
  prisma.appSetting.findUnique({ where: { key: KEY_ENABLED } }),
  prisma.appSetting.findUnique({ where: { key: KEY_WORD } }),

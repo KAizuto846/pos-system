@@ -19,6 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { HIDEABLE_WINDOWS } from '@/lib/sidebar-prefs';
+import { CashierWindowsSection } from '../admin/cashier-windows-section';
 import { setSidebarHiddenCache, useSidebarPrefs } from '@/hooks/useSidebarPrefs';
 import { useWindowAccess } from '@/hooks/useWindowAccess';
 import { isWindowAllowed, type WindowDef } from '@/lib/window-access';
@@ -393,6 +394,25 @@ export default function AccountPage() {
           </CardContent>
         </Card>
       )}
+
+ {/* Administrador: pestañas (ventanas) que ve el rol CAJERO */}
+ {isAdmin && (
+ <Card className="border-line bg-surface shadow-card">
+ <CardHeader>
+ <CardTitle className="flex items-center gap-2 text-lg text-fg">
+ <Users className="h-4 w-4 text-brand-strong" />
+ Ventanas del cajero
+ </CardTitle>
+ <CardDescription>
+ Elige las pestañas que pueden ver los usuarios de tipo cajero. Puedes marcar todas
+ las permitidas; la sugerencia es la configuración recomendada de fábrica.
+ </CardDescription>
+ </CardHeader>
+ <CardContent>
+ <CashierWindowsSection />
+ </CardContent>
+ </Card>
+ )}
     </div>
   );
 }

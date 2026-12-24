@@ -230,6 +230,8 @@ export default function AdminPage() {
   {/* G3.6: índice de secciones con scroll suave */}
   <nav aria-label="Secciones de administración" className="flex flex-wrap gap-1.5 rounded-xl border border-line bg-surface-2/70 p-2">
   {[
+ ['sec-caja', 'Inicio de caja'],
+ ['sec-escape', 'Palabra clave'],
   ['sec-ia', 'Agente IA'],
   ['sec-niveles', 'Niveles'],
   ['sec-descuentos', 'Descuentos'],
@@ -250,7 +252,7 @@ export default function AdminPage() {
   </nav>
 
  {/* ── Apertura de caja: frecuencia ── */}
- <Card>
+ <Card id="sec-caja">
  <CardHeader>
  <CardTitle className="flex items-center gap-2 text-lg text-fg">
  <Hourglass className="h-5 w-5 text-primary" />
@@ -322,7 +324,7 @@ export default function AdminPage() {
  </Card>
 
  {/* ── Apertura de caja: escape por palabra clave ── */}
- <Card>
+ <Card id="sec-escape">
  <CardHeader>
  <CardTitle className="flex items-center gap-2 text-lg text-fg">
  <KeyRound className="h-5 w-5 text-primary" />
@@ -348,7 +350,7 @@ export default function AdminPage() {
  </p>
  <p className="text-small text-fg-muted">
  {escapeEnabled
- ? 'El modal muestra "Tengo una palabra clave".'
+ ? 'El modal ofrece la opción "Tengo una palabra clave" y la valida en el servidor.'
  : 'El modal queda totalmente bloqueado hasta abrir caja.'}
  </p>
  </div>

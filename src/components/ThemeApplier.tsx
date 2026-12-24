@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect } from 'react';
-import { applySavedTheme } from '@/lib/themes';
+import { applySavedTheme, applyTheme } from '@/lib/themes';
 
 // Aplica el tema guardado (paleta + fuente) antes del primer paint y lo
 // re-aplica cuando cambia el modo claro/oscuro. useLayoutEffect evita el
@@ -10,15 +10,24 @@ import { applySavedTheme } from '@/lib/themes';
 // sets por modo, así que bg-brand/text-brand volvían al verde por defecto.
 export function ThemeApplier() {
  useLayoutEffect(() => {
- applySavedTheme();
+ // La paleta vigente viene del servidor (BD) en data-palette/data-font del
+ // <html>; localStorage solo es respaldo para pantallas sin hidratación.
+ const root = document.documentElement;
+ const applyCurrent = () => {
+ const paletteId = root.dataset.palette;
+ const fontId = root.dataset.font;
+ if (paletteId && fontId) applyTheme(paletteId, fontId);
+ else applySavedTheme();
+ };
+
+ applyCurrent();
 
  // UserThemeToggle toglea la clase .dark en <html>: re-aplicar para que
  // la paleta use los tonos del modo nuevo.
- const root = document.documentElement;
  const observer = new MutationObserver(() => {
- applySavedTheme();
+ applyCurrent();
  });
- observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+ observer.observe(root, { attributes: true, attributeFilter: ['class', 'data-palette', 'data-font'] });
  return () => observer.disconnect();
  }, []);
 

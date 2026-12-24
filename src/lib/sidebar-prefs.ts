@@ -3,10 +3,16 @@
 // Fuente pura compartida por la API, el hook y la página de cuenta.
 
 import { WINDOWS, ALWAYS_ALLOWED, type WindowDef } from './window-access';
+import { SIDEBAR_LINK_HREFS } from './sidebar-nav';
 
-/** Ventanas que se pueden quitar de la barra lateral (todas menos cuenta/config). */
+/**
+ * Ventanas que se pueden quitar de la barra lateral: SOLO las que tienen un
+ * enlace real en la barra (SIDEBAR_LINKS, fuente única), menos cuenta/config.
+ * Antes se ofrecían /vencimientos, /importar y /sync, que no están en la
+ * barra: activarlas no hacía nada y solo ensuciaban "Mi cuenta".
+ */
 export const HIDEABLE_WINDOWS: WindowDef[] = WINDOWS.filter(
-  (w) => !ALWAYS_ALLOWED.includes(w.href)
+ (w) => !ALWAYS_ALLOWED.includes(w.href) && SIDEBAR_LINK_HREFS.has(w.href)
 );
 
 export const SIDEBAR_SETTING_KEY = 'sidebar.hidden';

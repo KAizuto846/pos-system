@@ -34,7 +34,7 @@ export default function CashOpeningModal({
  // Escape por palabra clave (viene en la MISMA respuesta de /api/cash-opening:
  // sin segunda consulta, el botón está disponible desde el primer render)
  const [escapeEnabled, setEscapeEnabled] = useState(false);
- const [escapeKeyword, setEscapeKeyword] = useState("");
+ const [escaping, setEscaping] = useState(false);
  const [showEscape, setShowEscape] = useState(false);
  const [escapeInput, setEscapeInput] = useState("");
  const [escapeError, setEscapeError] = useState("");
@@ -60,13 +60,12 @@ export default function CashOpeningModal({
  required?: boolean;
  hours?: number;
  lastCashOpening?: string | null;
- escape?: { enabled?: boolean; keyword?: string };
+ escape?: { enabled?: boolean };
  };
  setHours(typeof data.hours === "number" ? data.hours : null);
  // El escape viene en la misma respuesta: disponible desde el primer render
  if (typeof data.escape?.enabled === "boolean") {
  setEscapeEnabled(data.escape.enabled);
- setEscapeKeyword(typeof data.escape.keyword === "string" ? data.escape.keyword : "");
  }
  applyRequired(Boolean(data.required));
  } catch (e) {
@@ -116,17 +115,29 @@ export default function CashOpeningModal({
  }
  };
 
- const tryEscape = () => {
+ const tryEscape = async () => {
  const guess = escapeInput.trim();
- if (!guess) return;
- // Comparación exacta, sin distinguir mayúsculas para facilitar el uso
- if (guess.toLowerCase() === escapeKeyword.toLowerCase()) {
+ if (!guess || escaping) return;
+ setEscaping(true);
  setEscapeError("");
+ try {
+ const res = await fetch("/api/cash-opening/escape", {
+ method: "POST",
+ headers: { "Content-Type": "application/json" },
+ body: JSON.stringify({ keyword: guess }),
+ });
+ const data = (await res.json().catch(() => ({}))) as { error?: string };
+ if (!res.ok) {
+ setEscapeError(data.error || "Palabra incorrecta.");
+ return;
+ }
  setEscapeInput("");
  setShowEscape(false);
  applyRequired(false);
- } else {
- setEscapeError("Palabra incorrecta.");
+ } catch {
+ setEscapeError("Error de conexión. Inténtalo de nuevo.");
+ } finally {
+ setEscaping(false);
  }
  };
 
@@ -206,8 +217,8 @@ export default function CashOpeningModal({
  ) : null}
  </form>
 
- {/* Escape por palabra clave (configurable en Administración) */}
- {escapeEnabled && !showEscape && (
+ {/* Escape por palabra clave (se activa en Administración) */}
+ {!showEscape && (
  <button
  type="button"
  onClick={() => setShowEscape(true)}
@@ -218,7 +229,7 @@ export default function CashOpeningModal({
  </button>
  )}
 
- {escapeEnabled && showEscape && (
+ {showEscape && (
  <div className="space-y-2 rounded-lg border border-line bg-canvas p-3">
  <Label htmlFor="cash-escape-input" className="text-small text-fg-muted">
  Palabra clave
@@ -232,30 +243,43 @@ export default function CashOpeningModal({
  setEscapeInput(e.target.value);
  if (escapeError) setEscapeError("");
  }}
+ onKeyDown={(e) => {
+ if (e.key === "Enter") {
+ e.preventDefault();
+ void tryEscape();
+ }
+ }}
  className="h-9 text-body"
  placeholder="Escríbela aquí"
  autoFocus
+ aria-invalid={escapeError ? true : undefined}
  />
  <Button
  type="button"
  variant="outline"
  className="h-9 shrink-0 gap-1.5"
- onClick={tryEscape}
- disabled={!escapeInput.trim()}
+ onClick={() => void tryEscape()}
+ disabled={!escapeInput.trim() || escaping}
  >
  <Unlock className="h-3.5 w-3.5" />
- Desbloquear
+ {escaping ? "Validando…" : "Desbloquear"}
  </Button>
  </div>
  {escapeError ? (
  <p className="text-xs text-danger-600">{escapeError}</p>
- ) : (
+ ) : escapeEnabled ? (
  <p className="text-caption text-fg-subtle">
  Continúa sin registrar la apertura. Quedará registrado en la auditoría que usaste la palabra clave.
+ </p>
+ ) : (
+ <p className="text-caption text-fg-subtle">
+ La palabra clave aún no está activada. Un administrador puede activarla en
+ Administración → Palabra clave de escape.
  </p>
  )}
  </div>
  )}
+
  </DialogContent>
  </Dialog>
  );

@@ -270,6 +270,23 @@ export function getSavedTheme(): SavedTheme | null {
  }
 }
 
+// Fuente predeterminada: no pisa --font-sans (Instrument Sans del layout).
+const DEFAULT_FONT_ID = "sistema";
+
+// CSS de la paleta (claro y oscuro) + fuente, listo para inyectar en <head>
+// desde el servidor. Así el color elegido en Configuración se aplica en el
+// primer pintado sin depender de cookies ni de localStorage (se lee de la BD).
+export function themeCss(paletteId: string, fontId: string): string {
+ const palette = PALETTES.find((p) => p.id === paletteId) ?? PALETTES[0];
+ const font = APP_FONTS.find((f) => f.id === fontId) ?? APP_FONTS[0];
+ const decls = (vars: PaletteVars) =>
+ Object.entries(vars)
+ .map(([k, v]) => `${k}:${v}`)
+ .join(";");
+ const fontVars = font.id === DEFAULT_FONT_ID ? "" : `;--font-sans:${font.stack}`;
+ return `:root{${decls(palette.light)};--app-font:${font.stack}${fontVars}}:root.dark{${decls(palette.dark)}}`;
+}
+
 // Aplica la paleta+fuente al <html>. Elige el set claro/oscuro según la
 // clase .dark vigente. Llamar de nuevo cuando cambie el modo claro/oscuro.
 export function applyTheme(paletteId: string, fontId: string) {
@@ -285,6 +302,8 @@ export function applyTheme(paletteId: string, fontId: string) {
  const root = document.documentElement;
  for (const [key, value] of Object.entries(vars)) {
  root.style.setProperty(key, value);
+ if (font.id === DEFAULT_FONT_ID) root.style.removeProperty("--font-sans");
+ else root.style.setProperty("--font-sans", font.stack);
  }
  try {
  localStorage.setItem(
