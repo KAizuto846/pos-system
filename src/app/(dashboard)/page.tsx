@@ -241,7 +241,7 @@ export default function DashboardPage() {
  });
 
  return (
- <div className="space-y-6">
+ <div className="flex flex-col gap-6">
  {/* ── Error de carga: antes la página quedaba en blanco ── */}
  {statsError && (
  <div className="rounded-xl border border-danger-600/50 bg-danger-600/15 px-4 py-3 text-sm text-danger-300">
@@ -265,10 +265,11 @@ export default function DashboardPage() {
 
  <OnboardingCard hasProducts={(stats?.totalProducts ?? 0) > 0} />
 
- {widgets.includes('wheat') && <WheatField />}
+ {widgets.includes('wheat') && (<div style={{ order: Math.max(0, widgets.indexOf('wheat')) }}><WheatField /></div>) }
 
  {/* ── Métricas: ingreso protagonista + secundarias ── */}
  {widgets.includes('kpis') && (
+ <div style={{ order: Math.max(0, widgets.indexOf('kpis')) }}>
  <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
  {loading ? (
  Array.from({ length: 4 }).map((_, i) => (
@@ -330,11 +331,12 @@ export default function DashboardPage() {
  </>
  )}
  </div>
-
+ </div>
  )}
 
  {/* ── Filtros de inventario ── */}
  {widgets.includes('inventoryFilters') && (
+ <div style={{ order: Math.max(0, widgets.indexOf('inventoryFilters')) }}>
  <Card className="border-line bg-surface">
  <CardHeader className="flex flex-row items-center justify-between pb-3">
  <CardTitle className="flex items-center gap-2 text-body font-medium text-fg">
@@ -378,11 +380,12 @@ export default function DashboardPage() {
  </div>
  </CardContent>
  </Card>
-
+ </div>
  )}
 
  {/* ── Alertas de inventario (pestañas) ── */}
  {widgets.includes('alerts') && (
+ <div style={{ order: Math.max(0, widgets.indexOf('alerts')) }}>
  <Card className="border-line bg-surface">
  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 pt-4">
  <div className="flex gap-1">
@@ -503,6 +506,7 @@ export default function DashboardPage() {
  )}
  </CardContent>
  </Card>
+ </div>
  )}
  </div>
  );

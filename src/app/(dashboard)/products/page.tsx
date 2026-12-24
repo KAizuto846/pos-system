@@ -1177,28 +1177,40 @@ export default function ProductsPage() {
 
       {/* Filters */}
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
- {([
-  ['all', 'Todos', counts?.total],
-  ['active', 'Activos', counts?.active],
-  ['inactive', 'Inactivos', counts?.inactive],
-  ['low', 'Stock bajo', counts?.lowStock],
-  ['out', 'Sin stock', counts?.outOfStock],
- ] as const).map(([k, label, n]) => {
-  const on = k === 'low' ? lowStockOnly : k === 'out' ? filterStockMax === '0' && filterStockMin === '0' : k === 'inactive' ? filterActive === 'false' && !lowStockOnly : k === 'all' ? filterActive === 'all' && !lowStockOnly && filterStockMax !== '0' : filterActive === 'true' && !lowStockOnly && filterStockMax !== '0';
-  return (
-   <Button
-    key={k}
-    type="button"
-    size="sm"
-    variant={on ? 'default' : 'secondary'}
-    onClick={() => applyQuick(k)}
-   >
-    {label}{typeof n === 'number' ? ` (${n})` : ''}
-   </Button>
-  );
- })}
- </div>
+        <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-line bg-surface-2/80 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
+         {([
+         ['all', 'Todos', counts?.total, 'bg-brand'],
+         ['active', 'Activos', counts?.active, 'bg-brand-strong'],
+         ['inactive', 'Inactivos', counts?.inactive, 'bg-fg-subtle'],
+         ['low', 'Stock bajo', counts?.lowStock, 'bg-warn-500'],
+         ['out', 'Sin stock', counts?.outOfStock, 'bg-danger-500'],
+         ] as const).map(([k, label, n, dot]) => {
+         const on = k === 'low' ? lowStockOnly : k === 'out' ? filterStockMax === '0' && filterStockMin === '0' : k === 'inactive' ? filterActive === 'false' && !lowStockOnly : k === 'all' ? filterActive === 'all' && !lowStockOnly && filterStockMax !== '0' : filterActive === 'true' && !lowStockOnly && filterStockMax !== '0';
+         return (
+         <button
+         key={k}
+         type="button"
+         aria-pressed={on}
+         onClick={() => applyQuick(k)}
+         className={`group inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1.5 text-small transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+         on
+         ? 'bg-fg text-[#f7f4ee] shadow-card'
+         : 'text-fg-muted hover:bg-surface hover:text-fg'
+         }`}
+         >
+         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot} ${on ? 'opacity-100' : 'opacity-60 group-hover:opacity-100'}`} />
+         <span className="whitespace-nowrap font-medium">{label}</span>
+         {typeof n === 'number' && (
+         <span className={`min-w-6 rounded-full px-1.5 py-0.5 text-center font-mono text-[11px] leading-none tabular-nums ${
+         on ? 'bg-[#f7f4ee]/15 text-[#f7f4ee]' : 'bg-line/60 text-fg-muted'
+         }`}>
+         {n}
+         </span>
+         )}
+         </button>
+         );
+         })}
+         </div>
  <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
@@ -1495,9 +1507,12 @@ export default function ProductsPage() {
                                <TableCell className="text-right font-mono tabular-nums text-fg">${product.price.toFixed(2)}</TableCell>
                                <TableCell className="hidden 2xl:table-cell text-right font-mono text-xs text-fg-muted">${product.cost.toFixed(2)}</TableCell>
                                <TableCell>
-                                 <Badge variant={product.stock <= product.minStock ? 'destructive' : 'default'}>
-                                  {product.stock <= 0 ? 'Cero' : product.stock}
-                                  {product.stock > 0 && product.stock <= product.minStock ? ' · Bajo' : ''}
+                                 <Badge
+                                  variant={product.stock <= product.minStock ? 'destructive' : 'default'}
+                                  className="min-w-12 justify-center font-mono tabular-nums"
+                                  title={product.stock <= 0 ? 'Sin existencia' : product.stock <= product.minStock ? `Stock bajo (mínimo ${product.minStock})` : `Stock disponible (mínimo ${product.minStock})`}
+                                 >
+                                  {product.stock}
                                   </Badge>
                                </TableCell>
                                <TableCell className="hidden 2xl:table-cell text-fg-muted text-xs">{product.minStock}</TableCell>

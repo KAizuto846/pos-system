@@ -737,3 +737,8 @@ Probado: alta con código duplicado → 409; dar de baja el viejo → su código
 - **Widgets**: `dashboard.widgets` en AppSetting; API `/api/dashboard-widgets` (GET autenticado, PUT admin); Admin → Widgets del dashboard (activar/ordenar); tarjetas del dashboard condicionadas.
 - **Paisaje**: imagen 6:1 generada con `flux-3-image-klein` (prompt de campo de trigo + sol), convertida a matriz de puntos 1-bit `144×24` en `WheatField.tsx` (currentColor: negro en claro, blanco en oscuro, responsive).
 - **Verificación**: `tsc` limpio, `vitest` 26/180 en verde, bridge QR probado con Baileys real.
+
+### 2026-12-24 — Ajustes visuales finales (v0.9.67)
+- **Productos**: la cápsula de stock muestra el número real (negativos incluidos, p. ej. `-1`) en mono tabular y ancho mínimo centrado, sin texto «Bajo»/«Cero» que deforme la tabla; el aviso de stock bajo queda como `title`.
+- **Productos · filtros**: fila rápida rediseñada como rail de píldoras segmentadas (contenedor redondeado, punto de color por estado, contador numérico en cápsula mono, activo en tinta y hover suave), sin apariencia de botón.
+- **Dashboard · widgets**: el orden guardado por el administrador ahora sí se refleja en el tablero (contenedor flex + `order` por widget según `/api/dashboard-widgets`).
