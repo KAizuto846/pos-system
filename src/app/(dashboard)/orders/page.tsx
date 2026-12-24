@@ -1555,7 +1555,7 @@ export default function OrdersPage() {
                   </div>
                   <div className="space-y-2">
                     <Label className="flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-fg-muted" />Desde hora</Label>
-                    <Input type="time" value={timeFrom} onChange={e => setTimeFrom(e.target.value)} />
+                    <Input type="time" step={1} value={timeFrom} onChange={e => setTimeFrom(e.target.value)} />
                   </div>
                   <div className="space-y-2">
                     <Label className="flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-fg-muted" />Hasta hora</Label>

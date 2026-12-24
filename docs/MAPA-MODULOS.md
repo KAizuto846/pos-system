@@ -721,3 +721,7 @@ Probado: alta con código duplicado → 409; dar de baja el viejo → su código
 - **Tema**: botón “Automático” (oscuro 20:00–07:00) en `UserThemeToggle`, persistido en localStorage y en la BD.
 - **Opcional no incluido**: video de historia (marcado como opcional en el plan).
 - **Verificación**: `npx tsc --noEmit` limpio; `vitest` 26 archivos / 180 pruebas en verde.
+
+### 2026-12-24 — Fix “Fechas inválidas” en Nuevo Pedido basado en ventas
+- Causa: al cargar el rango del último pedido, `timeFrom`/`timeTo` pueden venir con segundos (`09:46:43`); el API `sales-summary` concatenaba `:00` y producía `09:46:43:00` → `new Date()` inválido → 400 “Fechas inválidas”.
+- Fix: `parseLocal` en `src/app/api/orders/sales-summary/route.ts` acepta `HH:MM` o `HH:MM:SS`, valida rangos y marca fin de rango con `.999` ms; `timeFrom` del diálogo usa `step={1}`. Verificado con los valores reportados (`18/12/2026 09:46:43` → `24/12/2026 07:32:51`).
