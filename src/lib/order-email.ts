@@ -109,7 +109,7 @@ function buildHtml(order: OrderEmailData): string {
  <td style="padding:8px 10px;text-align:right;font-weight:bold">${money(total)}</td>
  </tr></tfoot>
  </table>
- <p style="color:#8a8f98;font-size:11px;margin-top:12px">Correo automático del POS System — registro de pedidos.</p>
+ <p style="color:#8a8f98;font-size:11px;margin-top:12px">Correo automático del Helios — registro de pedidos.</p>
  </div>`;
 }
 
@@ -179,7 +179,7 @@ export async function sendOrderEmail(order: OrderEmailData): Promise<{ ok: boole
 
  const transporter = await createTransporter(cfg);
  const info = await transporter.sendMail({
- from: `"POS System" <${cfg.smtpUser}>`,
+ from: `"Helios" <${cfg.smtpUser}>`,
  to: to.split(",").map((s) => s.trim()).filter(Boolean),
  subject: `🧾 Pedido #${order.orderId} — ${order.supplierName} (${order.items.length} productos)`,
  html,

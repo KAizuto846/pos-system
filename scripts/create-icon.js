@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * POS System - Icon Generator
+ * Helios - Icon Generator
  * Generates .ico and .bmp files from existing PNG icons
  * NO external dependencies required - uses pure Node.js
  */
@@ -13,7 +13,7 @@ const INPUT_PNG = path.join(__dirname, '..', 'public', 'icons', 'icon-512.png');
 const OUTPUT_ICO = path.join(__dirname, '..', 'public', 'icons', 'icon-512.ico');
 const OUTPUT_BMP = path.join(__dirname, '..', 'public', 'icons', 'installer-header.bmp');
 
-console.log('POS System - Icon Generator');
+console.log('Helios - Icon Generator');
 console.log('===========================\n');
 
 // Check if output files already exist

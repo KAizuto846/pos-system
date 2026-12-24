@@ -1,7 +1,7 @@
 // Limpia artefactos que no deben viajar en el paquete (instalador):
 //  - bases SQLite locales (dev.db y sus WAL/SHM) que Next copia al standalone
 //  - copias recursivas de dist-electron dentro del standalone
-// Cada equipo crea su propia BD en %APPDATA%/POS System/pos.db.
+// Cada equipo crea su propia BD en %APPDATA%/Helios/pos.db.
 const fs = require('fs');
 const path = require('path');
 

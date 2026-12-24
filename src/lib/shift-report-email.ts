@@ -175,7 +175,7 @@ function buildHtml(rows: ShiftRow[], from: Date, to: Date): string {
  <th style="padding:8px;text-align:right">Dejó</th><th style="padding:8px;text-align:right">Neto</th>
  <th style="padding:8px">Pagos</th></tr></thead>
  <tbody>${body.join("")}</tbody></table>
- <p style="color:#9ca3af;font-size:11px;margin-top:16px">Enviado automáticamente por POS System. Adjuntos: CSV (datos) y PNG (tabla).</p>
+ <p style="color:#9ca3af;font-size:11px;margin-top:16px">Enviado automáticamente por Helios. Adjuntos: CSV (datos) y PNG (tabla).</p>
  </body></html>`;
 }
 
@@ -208,7 +208,7 @@ export async function sendShiftReportEmail(
  const transporter = await createTransporter(cfg);
  const dateStr = from.toISOString().slice(0, 10);
  const info = await transporter.sendMail({
- from: `"POS System" <${cfg.smtpUser}>`,
+ from: `"Helios" <${cfg.smtpUser}>`,
  to: cfg.to.split(",").map((s) => s.trim()).filter(Boolean),
  subject: `📊 Cortes de turno ${from.toLocaleDateString("es-MX")} – ${to.toLocaleDateString("es-MX")}`,
  html,

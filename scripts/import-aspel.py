@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Importador de Aspel SAE 5.0 → POS System (Next.js + Prisma + SQLite)
+Importador de Aspel SAE 5.0 → Helios (Next.js + Prisma + SQLite)
 
 Lee archivos DBF de Aspel SAE 5.0 y los importa a la base de datos
-SQLite del POS System.
+SQLite del Helios.
 
 Uso:
   # Importar todo desde carpeta de Aspel
@@ -363,7 +363,7 @@ def import_products(conn, productos, linea_map, prov_map, clean=False):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Importar datos de Aspel SAE 5.0 al POS System",
+        description="Importar datos de Aspel SAE 5.0 al Helios",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Ejemplos:
@@ -391,7 +391,7 @@ Ejemplos:
     args = parser.parse_args()
 
     print("╔══════════════════════════════════════════════╗")
-    print("║   🚀 Importador Aspel SAE 5.0 → POS System  ║")
+    print("║   🚀 Importador Aspel SAE 5.0 → Helios  ║")
     print("╚══════════════════════════════════════════════╝")
     print()
 
@@ -551,7 +551,7 @@ Ejemplos:
         print(f"\n{'═' * 50}")
         print("✅ IMPORTACIÓN COMPLETADA")
         print(f"{'═' * 50}")
-        print(f"\nPara ver los datos, inicia el POS System:")
+        print(f"\nPara ver los datos, inicia el Helios:")
         print("   npm run dev")
         print("   http://localhost:3000")
         print()

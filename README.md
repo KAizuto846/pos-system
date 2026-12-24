@@ -1,4 +1,4 @@
-# POS System — Sistema de Punto de Venta
+# Helios — Sistema de Punto de Venta
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat&logo=next.js&logoColor=white)](https://nextjs.org/)
@@ -111,5 +111,5 @@ MIT. Consulta [LICENSE](LICENSE).
 
 <div align="center">
   <sub>Construido con Next.js, Prisma y TailwindCSS</sub><br/>
-  <sub>© 2026 POS System</sub>
+  <sub>© 2026 Helios</sub>
 </div>

@@ -1,6 +1,6 @@
-; POS System - NSIS Installer
+; Helios - NSIS Installer
 
-!define PRODUCT_NAME "POS System"
+!define PRODUCT_NAME "Helios"
 !define PRODUCT_VERSION "1.0.0"
 !define PRODUCT_PUBLISHER "KAizuto846"
 !define PRODUCT_WEB_SITE "https://github.com/KAizuto846/pos-system"
@@ -15,7 +15,7 @@ ShowInstDetails show
 ShowUnInstDetails show
 
 Name "${PRODUCT_NAME}"
-OutFile "dist-electron\POS-System-Setup-${PRODUCT_VERSION}.exe"
+OutFile "dist-electron\Helios-Setup-${PRODUCT_VERSION}.exe"
 InstallIcon "public\icons\icon-512.ico"
 UninstallIcon "public\icons\icon-512.ico"
 
@@ -69,16 +69,16 @@ SectionEnd
 
 Section "Accesos Directos" SEC_SHORTCUTS
     CreateDirectory "$SMPROGRAMS\${PRODUCT_NAME}"
-    CreateShortCut "$SMPROGRAMS\${PRODUCT_NAME}\${PRODUCT_NAME}.lnk" "$INSTDIR\POS System.exe" "" "$INSTDIR\POS System.exe" 0
-    CreateShortCut "$SMPROGRAMS\${PRODUCT_NAME}\Desinstalar.lnk" "$INSTDIR\${UNINSTALLER_NAME}" "" "$INSTDIR\POS System.exe" 0
-    CreateShortCut "$DESKTOP\${PRODUCT_NAME}.lnk" "$INSTDIR\POS System.exe" "" "$INSTDIR\POS System.exe" 0
+    CreateShortCut "$SMPROGRAMS\${PRODUCT_NAME}\${PRODUCT_NAME}.lnk" "$INSTDIR\Helios.exe" "" "$INSTDIR\Helios.exe" 0
+    CreateShortCut "$SMPROGRAMS\${PRODUCT_NAME}\Desinstalar.lnk" "$INSTDIR\${UNINSTALLER_NAME}" "" "$INSTDIR\Helios.exe" 0
+    CreateShortCut "$DESKTOP\${PRODUCT_NAME}.lnk" "$INSTDIR\Helios.exe" "" "$INSTDIR\Helios.exe" 0
 SectionEnd
 
 ; Reglas de firewall: permitir que el teléfono/cualquier equipo de la LAN
 ; acceda al servidor web (TCP 3000) y a la detección P2P (UDP 9876).
 Section "Firewall" SEC_FIREWALL
-    nsExec::ExecToLog 'netsh advfirewall firewall add rule name="POS System - Web (TCP 3000)" dir=in action=allow protocol=TCP localport=3000'
-    nsExec::ExecToLog 'netsh advfirewall firewall add rule name="POS System - Discovery (UDP 9876)" dir=in action=allow protocol=UDP localport=9876'
+    nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Helios - Web (TCP 3000)" dir=in action=allow protocol=TCP localport=3000'
+    nsExec::ExecToLog 'netsh advfirewall firewall add rule name="Helios - Discovery (UDP 9876)" dir=in action=allow protocol=UDP localport=9876'
 SectionEnd
 
 Section -Post
@@ -95,7 +95,7 @@ Function un.onUninstSuccess
 FunctionEnd
 
 Section Uninstall
-    nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="POS System - Web (TCP 3000)"'
-    nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="POS System - Discovery (UDP 9876)"'
+    nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Helios - Web (TCP 3000)"'
+    nsExec::ExecToLog 'netsh advfirewall firewall delete rule name="Helios - Discovery (UDP 9876)"'
     RMDir /r $INSTDIR
 SectionEnd

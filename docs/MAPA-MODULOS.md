@@ -699,3 +699,8 @@ Probado: alta con código duplicado → 409; dar de baja el viejo → su código
 - **H5 paleta**: `Ctrl+K` añade acciones (Nueva venta, Nuevo cliente, Nuevo producto, Ventas de hoy, Administración, Exportar inventario CSV) filtradas por rol/ventanas; `?nuevo=1`/`?nueva=1` abren el diálogo o enfocan la búsqueda.
 - **Verificado**: `npx tsc --noEmit` limpio; `npx vitest run` 26 archivos / 180 pruebas; `npm run build` OK (aviso preexistente: falta `whatsapp-bridge/node_modules/baileys` en este entorno).
 - **Pendiente de este plan**: tabla de Productos (anchos/teclado/vistas), recepción de Pedidos por lista/escáner, bandeja única de Avisos, resúmenes en `CollapsibleSection` de Admin, borradores de formularios, favoritos/más vendidos y `F4` cliente, búsqueda global de productos/clientes en la paleta, video de historia opcional.
+
+### 2026-12-23 — Identidad Helios + arte 1-bit dithering
+- Decisiones **D1–D5 aprobadas** (dirección papel térmico, fuentes empaquetadas con fallback, deshacer solo local, venta en espera en localStorage, orden H1→H5).
+- Renombrado visible de la app a **Helios** (metadatos/PWA, login, sidebar, header, setup, sync, correos, pedidos, Electron/NSIS, instaladores Windows, workflow de release); `package.json`: `productName`, `shortcutName`, `artifactName` y `nsis.artifactName` = Helios-Setup.
+- **Logo e iconos**: sol en 1-bit dithering (Bayer 4×4, 64×64) generado en `public/icons/helios-mark.svg`, variante clara, `icon-{16..512}.png`, `icon-512.ico`, `apple-touch-icon.png`, `favicon.ico`, `og.svg` (1200×630) y `helios-watermark.svg`; el login usa marca de agua y tile papel con el sol; sidebar y placeholder de producto sin imagen usan el sol; `image-rendering: pixelated`.

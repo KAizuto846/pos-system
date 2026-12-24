@@ -1,4 +1,4 @@
-# POS System - Plan de Implementacion
+# Helios - Plan de Implementacion
 
 ## Contexto del Proyecto
 
@@ -417,7 +417,7 @@ Paginas del wizard:
 
 1. **Bienvenida**
    - Logo del producto (icon-512.bmp)
-   - Texto: "Asistente de instalacion de POS System"
+   - Texto: "Asistente de instalacion de Helios"
    - Boton "Siguiente"
 
 2. **Licencia**
@@ -425,7 +425,7 @@ Paginas del wizard:
    - Aceptar / No aceptar
 
 3. **Directorio de instalacion**
-   - Default: `$PROGRAMFILES64\POS System`
+   - Default: `$PROGRAMFILES64\Helios`
    - Permitir cambiar
 
 4. **Configuracion del Negocio** (pagina custom)
@@ -450,10 +450,10 @@ Paginas del wizard:
    - Mostrar archivos being copied
 
 8. **Completado**
-   - Checkbox: "Ejecutar POS System ahora"
+   - Checkbox: "Ejecutar Helios ahora"
    - Boton "Finalizar"
 
-**Guardado de configuracion:** Despues de la instalacion, crear `%APPDATA%\POS System\config.json`:
+**Guardado de configuracion:** Despues de la instalacion, crear `%APPDATA%\Helios\config.json`:
 ```json
 {
   "businessName": "Mi Negocio",
@@ -467,9 +467,9 @@ Paginas del wizard:
 **Registro de Windows:** Crear entrada en `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\com.possystem.app` con DisplayName, DisplayVersion, Publisher, InstallLocation, UninstallString.
 
 **Accesos directos:**
-- `%APPDATA%\Microsoft\Windows\Start Menu\Programs\POS System\POS System.lnk`
-- `%APPDATA%\Microsoft\Windows\Start Menu\Programs\POS System\Desinstalar.lnk`
-- `%USERPROFILE%\Desktop\POS System.lnk`
+- `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Helios\Helios.lnk`
+- `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Helios\Desinstalar.lnk`
+- `%USERPROFILE%\Desktop\Helios.lnk`
 
 #### 4.3 Configurar electron-builder
 
@@ -483,7 +483,7 @@ Paginas del wizard:
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
-    "shortcutName": "POS System",
+    "shortcutName": "Helios",
     "installerIcon": "public/icons/icon-512.ico",
     "uninstallerIcon": "public/icons/icon-512.ico",
     "installerHeader": "public/icons/installer-header.bmp",

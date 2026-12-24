@@ -196,7 +196,7 @@ export default function SetupPage() {
               <div className="mx-auto w-16 h-16 bg-ok-600 rounded-full flex items-center justify-center mb-4">
                 <Store className="h-8 w-8 text-white" />
               </div>
-              <CardTitle className="text-2xl text-ink-100">Bienvenido a POS System</CardTitle>
+              <CardTitle className="text-2xl text-ink-100">Bienvenido a Helios</CardTitle>
               <CardDescription className="text-ink-400">
                 Configura tu sistema de punto de venta en unos simples pasos
               </CardDescription>
@@ -457,7 +457,7 @@ export default function SetupPage() {
             </CardContent>
             <CardFooter>
               <Button className="w-full" onClick={handleFinish} disabled={loading}>
-                {loading ? 'Configurando...' : 'Iniciar POS System'}
+                {loading ? 'Configurando...' : 'Iniciar Helios'}
               </Button>
             </CardFooter>
           </Card>

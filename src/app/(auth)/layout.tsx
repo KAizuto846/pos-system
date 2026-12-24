@@ -4,22 +4,24 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-canvas px-4">
-      {/* Halo de acento muy tenue — da profundidad sin cajas */}
-      <div
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-canvas px-4">
+      {/* Marca de agua: sol Helios en 1-bit dithering */}
+      <img
+        src="/helios-watermark.svg"
+        alt=""
         aria-hidden
-        className="pointer-events-none absolute left-1/2 top-0 h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/3 rounded-full bg-brand/[0.07] blur-[120px]"
+        className="pointer-events-none absolute -right-24 -top-24 h-[600px] w-[600px] opacity-[0.06] [image-rendering:pixelated] dark:invert"
       />
       <div className="relative w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-strong text-lg font-semibold text-white shadow-card">
-            P
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl border border-line bg-[#f7f4ee] shadow-card">
+            <img src="/icons/helios-mark.svg" alt="Helios" className="h-11 w-11 [image-rendering:pixelated]" />
           </div>
           <h1 className="text-title font-medium tracking-tight text-fg">
-            POS System
+            Helios
           </h1>
           <p className="mt-1.5 text-small text-fg-muted">
-            Punto de Venta — Gestión de inventario
+            Punto de venta · Gestión de inventario
           </p>
         </div>
         {children}

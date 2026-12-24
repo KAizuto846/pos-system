@@ -1,11 +1,11 @@
 #!/bin/bash
-# POS System - Instalador para Debian/Ubuntu
+# Helios - Instalador para Debian/Ubuntu
 # Ejecutar como root o con sudo
 
 set -e
 
 echo "=========================================="
-echo "  POS System - Instalador Debian/Ubuntu"
+echo "  Helios - Instalador Debian/Ubuntu"
 echo "=========================================="
 echo ""
 
@@ -41,7 +41,7 @@ nvm use $NODE_VERSION
 nvm alias default $NODE_VERSION
 
 echo ""
-echo "4. Clonando POS System..."
+echo "4. Clonando Helios..."
 if [ -d "$INSTALL_DIR" ]; then
   echo "   Directorio existente, actualizando..."
   cd "$INSTALL_DIR"
@@ -91,7 +91,7 @@ echo ""
 echo "10. Creando servicio systemd..."
 cat > /etc/systemd/system/pos-system.service << EOF
 [Unit]
-Description=POS System - Punto de Venta
+Description=Helios - Punto de Venta
 After=network.target
 
 [Service]

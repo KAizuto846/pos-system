@@ -1,5 +1,5 @@
 #!/bin/bash
-# ─── POS System Deploy Script (Xubuntu) ───────────────────────
+# ─── Helios Deploy Script (Xubuntu) ───────────────────────
 # Usage: ./deploy.sh [version]
 # Example: ./deploy.sh v1.0.1
 #
@@ -13,7 +13,7 @@ set -e
 VERSION="${1:-v$(date +%Y.%m.%d-%H%M)}"
 REPO_URL="git@github.com:KAizuto846/pos-system.git"
 
-echo "🚀 POS System — Deploy $VERSION"
+echo "🚀 Helios — Deploy $VERSION"
 echo "========================================"
 
 # ── Check we're in the right directory ─────────────────────

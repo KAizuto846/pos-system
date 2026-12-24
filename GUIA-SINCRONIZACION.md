@@ -1,6 +1,6 @@
 # Guia de Sincronizacion
 
-POS System sincroniza los datos (productos, ventas, clientes, etc.) entre todos tus equipos de dos formas:
+Helios sincroniza los datos (productos, ventas, clientes, etc.) entre todos tus equipos de dos formas:
 
 | Modo | Cuando usarlo | Velocidad |
 |------|---------------|-----------|
@@ -18,7 +18,7 @@ Ambos funcionan en la **aplicacion de escritorio (Windows)** y en la **version w
 - Puertos abiertos: **UDP 9876** (descubrimiento) y **TCP 3000** (sincronizacion) en cada equipo.
 
 ### Pasos
-1. Inicia POS System en cada equipo.
+1. Inicia Helios en cada equipo.
 2. Espera unos segundos: los equipos se detectan solos (UDP) y sincronizan cada 30 segundos.
 3. Verificalo en **Sincronizacion** (barra lateral) → "Dispositivos detectados en la red" debe listar los otros equipos.
 
@@ -69,7 +69,7 @@ Para usuarios avanzados que quieren su propio relay en un VPS (Debian/Ubuntu).
 ```bash
 apt install -y nodejs npm
 mkdir -p /opt/pos-relay && cd /opt/pos-relay
-# Copia la carpeta relay/ del proyecto POS System a este directorio
+# Copia la carpeta relay/ del proyecto Helios a este directorio
 npm install
 ```
 

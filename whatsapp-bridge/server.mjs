@@ -1,11 +1,11 @@
-// Puente de WhatsApp del POS System (DISENO-MEJORAS-13 §5.3).
+// Puente de WhatsApp del Helios (DISENO-MEJORAS-13 §5.3).
 // Proceso independiente con Baileys que escucha SOLO en 127.0.0.1.
 //
 // Variables de entorno:
 //   BRIDGE_PORT     puerto (0 = aleatorio; se imprime en la primera línea "BRIDGE_PORT=...")
 //   BRIDGE_TOKEN    token que debe venir en el header x-bridge-token (si está definido)
 //   BRIDGE_HOST     por defecto 127.0.0.1
-//   SESSION_DIR     carpeta de sesión (fuera del repo: %APPDATA%/POS System/whatsapp-session)
+//   SESSION_DIR     carpeta de sesión (fuera del repo: %APPDATA%/Helios/whatsapp-session)
 //
 // Endpoints:
 //   GET  /status    { connected, user, lastError, hasQr }
@@ -64,7 +64,7 @@ async function startSocket() {
     version,
     auth: state,
     printQRInTerminal: false,
-    browser: ["POS System", "Chrome", "1.0"],
+    browser: ["Helios", "Chrome", "1.0"],
     syncFullHistory: false,
     markOnlineOnConnect: false,
   });

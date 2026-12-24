@@ -5,7 +5,7 @@
 
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { ImagePlus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 function imageUrl(productId: number, version: string | number | null | undefined): string {
@@ -32,7 +32,7 @@ export function ProductThumb({
         style={{ width: size, height: size }}
         title="Sin imagen"
       >
-        <ImagePlus className="h-4 w-4" />
+        <img src="/icons/helios-mark.svg" alt="" aria-hidden className="h-4 w-4 opacity-50 [image-rendering:pixelated]" />
       </div>
     );
   }

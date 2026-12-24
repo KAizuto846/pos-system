@@ -1361,7 +1361,7 @@ export default function OrdersPage() {
     <tbody>${rowsHtml}</tbody>
     ${profitFooter}
   </table>
-  <div class="footer">Generado por POS System — ${new Date().toLocaleString('es-MX')}</div>
+  <div class="footer">Generado por Helios — ${new Date().toLocaleString('es-MX')}</div>
 </div>
 </body></html>`;
 
@@ -2504,7 +2504,7 @@ export default function OrdersPage() {
                 </Table>
 
                 <div className="mt-3 text-xs text-fg-subtle text-center">
-                  Generado por POS System — {new Date().toLocaleString('es-MX')}
+                  Generado por Helios — {new Date().toLocaleString('es-MX')}
                 </div>
               </div>
 

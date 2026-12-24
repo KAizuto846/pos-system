@@ -18,14 +18,16 @@ const fontMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono",
 // localStorage. El usuario lo cambia desde su dashboard (UserThemeToggle).
 
 export const metadata: Metadata = {
-  title: "POS System - Punto de Venta",
-  description: "Sistema de Punto de Venta moderno, rápido y robusto",
+  title: "Helios — Punto de venta",
+  description: "Helios — punto de venta, inventario, caja y reportes",
   manifest: "/manifest.json",
-  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "POS System" },
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Helios" },
+ openGraph: { title: "Helios — Punto de venta", description: "Helios — punto de venta, inventario, caja y reportes", images: ["/og.svg"] },
+ twitter: { card: "summary_large_image", title: "Helios — Punto de venta", images: ["/og.svg"] },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#059669",
+  themeColor: "#f7f4ee",
 };
 
 export default async function RootLayout({
@@ -51,7 +53,7 @@ export default async function RootLayout({
  return (
  <html lang="es" className={`${themeClass} ${fontSans.variable} ${fontMono.variable}`}>
  <head>
-        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
       </head>
       <body>
         <SessionProvider>

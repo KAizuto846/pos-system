@@ -1,4 +1,4 @@
-name: Build & Release POS System
+name: Build & Release Helios
 
 on:
   push:
@@ -119,12 +119,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.version || github.ref_name }}
-          name: 'POS System ${{ github.event.inputs.version || github.ref_name }}'
+          name: 'Helios ${{ github.event.inputs.version || github.ref_name }}'
           body: |
-            ## POS System - Nueva version
+            ## Helios - Nueva version
 
             ### Instalacion
-            1. Descarga `POS-System-Setup-<version>.exe`
+            1. Descarga `Helios-Setup-<version>.exe`
             2. Ejecuta el instalador
             3. En la primera ejecucion, elige entre "Empezar en local" o "Punto de venta compartido"
 

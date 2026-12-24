@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
  remotePatterns: [],
  },
  // Nunca empaquetar bases de datos locales dentro del standalone/instalador:
- // cada equipo usa %APPDATA%/POS System/pos.db (o el archivo indicado).
+ // cada equipo usa %APPDATA%/Helios/pos.db (o el archivo indicado).
  outputFileTracingExcludes: {
  "*": ["prisma/**/*.db", "prisma/**/*.db-wal", "prisma/**/*.db-shm", "backups/**"],
  },

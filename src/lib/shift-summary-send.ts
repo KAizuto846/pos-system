@@ -68,7 +68,7 @@ export async function sendShiftSummaryEmail(
   try {
     const transporter = await createTransporter(cfg);
     const info = await transporter.sendMail({
-      from: `"POS System" <${cfg.smtpUser}>`,
+      from: `"Helios" <${cfg.smtpUser}>`,
       to: cfg.to.split(',').map((s) => s.trim()).filter(Boolean),
       subject: `🧾 ${loaded.summary.title}`,
       html: loaded.summary.html,

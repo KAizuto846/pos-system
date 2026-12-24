@@ -1,4 +1,4 @@
-// POS System - Integracion con Tailscale (acceso remoto)
+// Helios - Integracion con Tailscale (acceso remoto)
 //
 // Automatiza en cada dispositivo:
 //   1. ensureInstalled()  - instala Tailscale via winget (Windows) si falta

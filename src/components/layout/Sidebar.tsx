@@ -216,9 +216,8 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
     }
   }, []);
 
-  const businessName = business.businessName || 'POS System';
-  const businessInitial = businessName.trim().charAt(0).toUpperCase() || 'P';
-
+  const businessName = business.businessName || 'Helios';
+ 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
     return pathname.startsWith(href);
@@ -275,9 +274,9 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                 className="h-9 w-9 rounded-lg object-cover"
               />
             ) : (
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
-                {businessInitial}
-              </div>
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-[#f7f4ee]">
+ <img src="/icons/helios-mark.svg" alt="" className="h-8 w-8 [image-rendering:pixelated]" />
+ </div>
             )}
             <span className="text-lg font-semibold text-fg">{businessName}</span>
           </div>

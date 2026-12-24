@@ -1,4 +1,4 @@
-// POS System - Relay de sincronizacion central
+// Helios - Relay de sincronizacion central
 // Buzon de cambios: los dispositivos hacen push/pull de su sync_log
 // a traves de este servidor cuando no estan en la misma red local.
 //

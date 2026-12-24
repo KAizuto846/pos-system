@@ -1,7 +1,7 @@
 {
   "name": "pos-relay",
   "version": "1.0.0",
-  "description": "Relay de sincronizacion central para POS System (buzon de cambios entre dispositivos en redes distintas)",
+  "description": "Relay de sincronizacion central para Helios (buzon de cambios entre dispositivos en redes distintas)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

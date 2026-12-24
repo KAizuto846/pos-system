@@ -1,7 +1,7 @@
 {
   "name": "pos-system-new",
   "version": "0.9.62",
-  "description": "Sistema de Punto de Venta — POS System",
+  "description": "Helios — Punto de venta, inventario y caja",
   "author": "KAizuto846",
   "private": false,
   "main": "electron/main.js",
@@ -83,7 +83,7 @@
   },
   "build": {
     "appId": "com.possystem.app",
-    "productName": "POS System",
+    "productName": "Helios",
     "directories": {
       "output": "dist-electron"
     },
@@ -121,13 +121,13 @@
       "verifyUpdateCodeSignature": false
     },
     "nsis": {
-      "artifactName": "POS-System-Setup-${version}.${ext}",
+      "artifactName": "Helios-Setup-${version}.${ext}",
       "oneClick": false,
       "perMachine": true,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "POS System",
+      "shortcutName": "Helios",
       "installerIcon": "public/icons/icon-512.ico",
       "uninstallerIcon": "public/icons/icon-512.ico",
       "license": "LICENSE"
@@ -146,6 +146,7 @@
         "owner": "KAizuto846",
         "repo": "pos-system"
       }
-    ]
+    ],
+    "artifactName": "Helios-Setup-${version}.${ext}"
   }
 }

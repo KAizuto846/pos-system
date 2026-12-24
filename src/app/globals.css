@@ -3,7 +3,7 @@
 @variant dark (&:is(.dark *));
 
 /* ==========================================================================
-   POS System — Design tokens (Linear-inspired dark, near-black canvas)
+   Helios — Design tokens (Linear-inspired dark, near-black canvas)
    Superficies por luminancia, bordes whisper-thin, un solo acento.
    El /50 funciona porque los tokens son hex, no rgba().
    ========================================================================== */

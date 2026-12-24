@@ -170,7 +170,7 @@ ${cash ? `<tr><td style="padding:8px 12px;color:#6b7280">Caja: abrió / entregó
 ${payments.map((p) => `<tr><td style="padding:8px 12px">${escapeHtml(p.name)}</td><td style="padding:8px 12px;text-align:right">${p.count}</td><td style="padding:8px 12px;text-align:right">${money(p.total)}</td></tr>`).join('')}
 </table>
 ${topProducts.length ? `<h3 style="margin:20px 0 8px;font-size:15px">Más vendidos</h3><ul style="margin:0;padding-left:18px;color:#374151">${topProducts.map((p) => `<li>${escapeHtml(p.name)} — ${p.quantity}</li>`).join('')}</ul>` : ''}
-<p style="color:#9ca3af;font-size:11px;margin-top:16px">Enviado desde POS System · corte #${i.reportId}</p>
+<p style="color:#9ca3af;font-size:11px;margin-top:16px">Enviado desde Helios · corte #${i.reportId}</p>
 </body></html>`;
 
   const csv = [

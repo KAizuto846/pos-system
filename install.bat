@@ -1,9 +1,9 @@
 @echo off
-title POS System - Instalador Windows
+title Helios - Instalador Windows
 
 echo.
 echo ==============================================
-echo   POS System - Instalador Windows
+echo   Helios - Instalador Windows
 echo   Sistema de Punto de Venta
 echo ==============================================
 echo.

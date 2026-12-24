@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * POS System - Electron Build Script
+ * Helios - Electron Build Script
  * Builds the Next.js standalone output and packages with electron-builder
  */
 
@@ -14,7 +14,7 @@ const publishIndex = args.indexOf('--publish');
 const publishMode = publishIndex >= 0 && args[publishIndex + 1] ? args[publishIndex + 1] : 'never';
 
 console.log('╔══════════════════════════════════════════════════════════════╗');
-console.log('║  POS System - Electron Build Script                         ║');
+console.log('║  Helios - Electron Build Script                         ║');
 console.log('║  Platform:', platform.padEnd(48), '║');
 console.log('╚══════════════════════════════════════════════════════════════╝');
 

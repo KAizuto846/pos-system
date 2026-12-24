@@ -1,6 +1,6 @@
 <# 
 .SYNOPSIS
-    POS System - Instalador Profesional para Windows
+    Helios - Instalador Profesional para Windows
 .DESCRIPTION
     Instalador completo con integración nativa de Windows:
     - Instalación per-machine (requiere admin) o per-user
@@ -38,12 +38,12 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 # ─── Configuración ──────────────────────────────────────────────
-$script:ProductName = "POS System"
+$script:ProductName = "Helios"
 $script:ProductVersion = "1.0.0"
 $script:Publisher = "KAizuto846"
 $script:AppId = "com.possystem.app"
 $script:GitHubRepo = "KAizuto846/pos-system"
-$script:ExeName = "POS System.exe"
+$script:ExeName = "Helios.exe"
 $script:UninstallerName = "uninstall.exe"
 
 # Colores
@@ -80,7 +80,7 @@ function Get-UninstallKeyPath {
 
 function Show-Banner {
     Write-Host "=========================================================" -Fore $Cyan
-    Write-Host "  POS System v$script:ProductVersion" -Fore $Cyan
+    Write-Host "  Helios v$script:ProductVersion" -Fore $Cyan
     Write-Host "  Instalador Profesional para Windows" -Fore $Cyan
     Write-Host "  $script:Publisher" -Fore $Cyan
     Write-Host "=========================================================" -Fore $Cyan
@@ -144,7 +144,7 @@ function Uninstall-Application {
     $uninstallKey = Get-UninstallKeyPath
 
     # Detener procesos en ejecución
-    $procs = Get-Process -Name "POS System" -ErrorAction SilentlyContinue
+    $procs = Get-Process -Name "Helios" -ErrorAction SilentlyContinue
     if ($procs) {
         Write-Info "Deteniendo procesos en ejecución..."
         $procs | Stop-Process -Force

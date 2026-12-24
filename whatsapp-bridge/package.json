@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Puente de WhatsApp (Baileys) para el POS System: expone /status, /qr, /send, /incoming en localhost.",
+  "description": "Puente de WhatsApp (Baileys) para el Helios: expone /status, /qr, /send, /incoming en localhost.",
   "main": "server.mjs",
   "dependencies": {
     "baileys": "^7.2.3",

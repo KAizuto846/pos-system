@@ -53,7 +53,7 @@ function showFirstRunSetup(callback) {
     resizable: false,
     minimizable: false,
     maximizable: false,
-    title: 'POS System - Configuracion Inicial',
+    title: 'Helios - Configuracion Inicial',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -67,7 +67,7 @@ function showFirstRunSetup(callback) {
     setupWindow.loadFile(setupHtml);
   } else {
     // Fallback: inline HTML
-    setupWindow.loadURL('data:text/html,' + encodeURIComponent('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{background:#0a0a0a;color:#e5e5e5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center}</style></head><body><div><h1>POS System</h1><p>Error cargando configuracion</p></div></body></html>'));
+    setupWindow.loadURL('data:text/html,' + encodeURIComponent('<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{background:#0a0a0a;color:#e5e5e5;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center}</style></head><body><div><h1>Helios</h1><p>Error cargando configuracion</p></div></body></html>'));
   }
 
   setupWindow.once('ready-to-show', () => setupWindow.show());
@@ -444,7 +444,7 @@ function tryOpenFirewall() {
   if (process.platform !== 'win32') return;
   const port = config.serverPort || 3000;
   try {
-    const ruleName = 'POS System (TCP ' + port + ')';
+    const ruleName = 'Helios (TCP ' + port + ')';
     const del = spawn('netsh', ['advfirewall', 'firewall', 'delete', 'rule', 'name=' + ruleName], {
       shell: false, windowsHide: true, stdio: 'ignore',
     });
@@ -585,10 +585,10 @@ async function startServer() {
   console.error('[integrity] Instalación incompleta:', integrity.problems.join(' | '));
   dialog.showErrorBox(
   'Instalación incompleta',
-  'POS System no se puede abrir porque la instalación quedó incompleta:\n\n• ' +
+  'Helios no se puede abrir porque la instalación quedó incompleta:\n\n• ' +
   integrity.problems.join('\n• ') +
   '\n\nEsto lo deja una actualización interrumpida. Descarga e instala el instalador completo ' +
-  '(POS-System-Setup) desde la página de descargas; tus datos NO se borran.\n\nRegistro: ' + LOG_PATH
+  '(Helios-Setup) desde la página de descargas; tus datos NO se borran.\n\nRegistro: ' + LOG_PATH
   );
   app.quit();
   return;
@@ -812,7 +812,7 @@ function stopServer() {
 function createWindow(url) {
   mainWindow = new BrowserWindow({
     width: 1280, height: 800, minWidth: 900, minHeight: 600,
-    title: 'POS System',
+    title: 'Helios',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
     show: false,
   });
@@ -861,7 +861,7 @@ function createTray() {
     { type: 'separator' },
     { label: 'Salir', click: () => { isQuitting = true; stopServer(); stopDiscovery(); app.quit(); } },
   ]);
-  tray.setToolTip('POS System');
+  tray.setToolTip('Helios');
   tray.setContextMenu(menu);
   tray.on('double-click', () => { if (mainWindow) { mainWindow.show(); mainWindow.focus(); } });
 }
@@ -967,7 +967,7 @@ app.whenReady().then(async () => {
 function initializeApp(mode) {
   mainWindow = new BrowserWindow({
     width: 1280, height: 800, minWidth: 900, minHeight: 600,
-    title: 'POS System',
+    title: 'Helios',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -990,7 +990,7 @@ function initializeApp(mode) {
   if (fs.existsSync(loadingHtml)) {
     mainWindow.loadFile(loadingHtml, { query: { port: String(port), ip: lanIp } });
   } else {
-    mainWindow.loadURL(`data:text/html,<html><body style="display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#0a0a0a;color:#e5e5e5;font-family:Arial,sans-serif"><div style="text-align:center"><h2 style="font-size:24px">POS System</h2><p style="color:#a3a3a3">Iniciando servidor en puerto ${port}...</p></div></body></html>`);
+    mainWindow.loadURL(`data:text/html,<html><body style="display:flex;justify-content:center;align-items:center;height:100vh;margin:0;background:#0a0a0a;color:#e5e5e5;font-family:Arial,sans-serif"><div style="text-align:center"><h2 style="font-size:24px">Helios</h2><p style="color:#a3a3a3">Iniciando servidor en puerto ${port}...</p></div></body></html>`);
   }
 
   if (process.platform === 'win32') tryOpenFirewall();
@@ -1053,11 +1053,11 @@ function initializeApp(mode) {
     mainWindow.loadURL(
     "data:text/html," + encodeURIComponent(
     "<html><head><meta charset='utf-8'></head><body style='background:#0f1113;color:#e5e5e5;font-family:Arial,sans-serif;padding:28px;line-height:1.5'>" +
-    "<h2 style='margin:0 0 12px'>POS System no pudo mostrar la interfaz</h2>" +
+    "<h2 style='margin:0 0 12px'>Helios no pudo mostrar la interfaz</h2>" +
     "<p>El servidor local respondió, pero la página salió vacía.</p>" +
     "<p><b>Qué hacer:</b></p><ol>" +
     "<li>Cierra la app y vuelve a abrirla.</li>" +
-    "<li>Si sigue igual, cierra cualquier otra ventana de POS System que tengas abierta (dos instancias comparten el puerto " + port + ").</li>" +
+    "<li>Si sigue igual, cierra cualquier otra ventana de Helios que tengas abierta (dos instancias comparten el puerto " + port + ").</li>" +
     "<li>Revisa el archivo de registro: <code>" + LOG_PATH.replace(/&/g,'&amp;').replace(/</g,'&lt;') + "</code></li>" +
  "<li>Si nada de eso funciona, desinstala la app y vuelve a instalarla: puede haber archivos de una versión anterior mezclados con los nuevos.</li>" +
     "</ol><p>Puerto: " + port + " · Base de datos: <code>" + String(DB_PATH).replace(/&/g,'&amp;').replace(/</g,'&lt;') + "</code></p>" +
@@ -1095,7 +1095,7 @@ function initializeApp(mode) {
   });
 
   mainWindow.webContents.on('did-finish-load', () => {
-    mainWindow.setTitle('POS System');
+    mainWindow.setTitle('Helios');
   });
 }
 
@@ -1108,7 +1108,7 @@ function openDiagnostics() {
   const port = config.serverPort || 3000;
   const script = [
     '@echo off',
-    'title POS System - Diagnostico de red y sincronizacion',
+    'title Helios - Diagnostico de red y sincronizacion',
     'color 0A',
     'echo =============================================================',
     'echo   POS SYSTEM - VERIFICACION DE REQUISITOS DE SINCRONIZACION',

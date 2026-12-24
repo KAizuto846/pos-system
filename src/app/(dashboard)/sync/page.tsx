@@ -669,7 +669,7 @@ export function SyncSection() {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-fg">Permite la app en el Firewall de Windows</p>
               <p className="text-xs text-fg-muted mt-0.5">
-                La primera vez que instalas POS System, Windows pregunta si quieres permitir la red. Aceptalo para redes privadas.
+                La primera vez que instalas Helios, Windows pregunta si quieres permitir la red. Aceptalo para redes privadas.
               </p>
               <div className="flex flex-wrap gap-2 mt-2">
                 <Button variant="outline" size="sm" onClick={handleOpenFirewall} disabled={!isWindows} className="text-xs" title={isWindows ? 'Abrir Firewall de Windows' : 'Solo en la app de escritorio para Windows'}>
@@ -749,7 +749,7 @@ export function SyncSection() {
                 <div className="mt-3 rounded-md bg-canvas/50 border border-surface-2 px-4 py-3 flex items-center gap-3">
                   <Wifi className="h-4 w-4 text-fg-subtle shrink-0" />
                   <p className="text-xs text-fg-subtle">
-                    El otro equipo debe tener POS System abierto (la bandeja del sistema debe estar activa).
+                    El otro equipo debe tener Helios abierto (la bandeja del sistema debe estar activa).
                     Si aún no aparece, usa el botón &quot;Verificar requisitos&quot; del paso 2 o el Relay por internet (abajo).
                   </p>
                 </div>
@@ -914,7 +914,7 @@ export function SyncSection() {
           <GuideSection title="1. En la misma red (LAN) - automatico">
             <ol className="list-decimal list-inside space-y-1">
               <li>Conecta todos los equipos a la misma red local (mismo router/WiFi).</li>
-              <li>Inicia POS System en cada equipo (aplicacion de escritorio o servidor web).</li>
+              <li>Inicia Helios en cada equipo (aplicacion de escritorio o servidor web).</li>
               <li>Acepta la red cuando Windows pregunte por el firewall (o usa el botón &quot;Abrir Firewall&quot;).</li>
               <li>Espera unos segundos: se detectan solos y sincronizan en tiempo real (cada 5 segundos).</li>
               <li>Verificalo aqui: tus equipos deben aparecer en el paso 3 de &quot;Conectar mis equipos&quot;.</li>

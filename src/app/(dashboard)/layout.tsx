@@ -90,7 +90,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
  <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
  <div className="flex min-w-0 flex-1 flex-col">
  <Header
- title="POS System"
+ title="Helios"
  onMenuClick={() => setSidebarOpen(true)}
  />
  <DeliveryNoticeBanner />
