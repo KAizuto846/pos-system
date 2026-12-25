@@ -32,3 +32,7 @@ backups/
 whatsapp-bridge/node_modules/
 whatsapp-bridge/package-lock.json.bak
 public/campaigns/
+
+# Artefactos de QA / informes generados (no versionar)
+docs/INFORME-*
+docs/images/
