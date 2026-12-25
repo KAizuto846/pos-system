@@ -11,9 +11,11 @@ probadas y en `main` local con rama y commit propios. Complementos añadidos
 durante la ejecución: actualización de dependencias críticas (`next` 16.5.3,
 `next-auth` 5.0.0-beta.32) y PRICE-01 implementado junto a POS-01.
 
-Verificación global: **30 archivos de prueba, 211 pruebas en verde**,
-`npm run lint` 0 errores (207 avisos del compilador de React), `tsc --noEmit`
-limpio, `next build` OK, `check-schema-drift.sh` OK.
+Verificación global: **30 archivos de prueba, 211 pruebas Vitest en verde** +
+**3 pruebas E2E de Playwright** contra el build standalone (login real,
+cabeceras CSP, fail-closed de sync), `npm run lint` 0 errores (avisos del
+compilador de React), `tsc --noEmit` limpio, `next build` OK,
+`check-schema-drift.sh` OK.
 
 ## Tarjetas
 
@@ -34,7 +36,7 @@ limpio, `next build` OK, `check-schema-drift.sh` OK.
 | BACKUP-01 | Hecho | Formato v2, AES-256-GCM, checksum, preview, respaldo previo; `tests/contract/backup.test.ts` (5). |
 | CI-01 | Hecho | `ci.yml` con lint/typecheck/test/drift/build/audit crítico; `release.yml` como borrador con gates y SHA256SUMS; `dependabot.yml`. |
 | INSTALL-01 | Parcial (sin VM Windows) | Revisión estática de `install.ps1`/`install.bat`; `Show-Banner` existe y no se reproduce la issue #4. Falta prueba en VM limpia. Documentado en `docs/INSTALL-WINDOWS.md`. |
-| E2E-01 | Pendiente | Requiere Playwright + Chromium en CI/equipo; no se instaló aquí para no añadir dependencias pesadas sin aprobación. Flujos cubiertos por pruebas de ruta y contrato; falta capa de navegador. |
+| E2E-01 | Hecho (humo) | `playwright.config.ts`, `scripts/e2e-prepare.mjs`, `tests/e2e/smoke.spec.ts` (3): login con NextAuth real contra standalone, CSP activa y sync 401 sin secreto. Job `e2e` en CI. Pendiente ampliar a venta/cobro/corte/backup y dos equipos LAN/relay. |
 | DOCS-01 | Hecho | `README.md`, `docs/BACKUP.md`, `docs/INSTALL-WINDOWS.md`, `docs/SECURITY-AUDIT.md`, `docs/RELEASE.md`, este reporte; `PLAN.md`/`AGENTS.md` nuevos y `docs/HERMES-KANBAN.md`. |
 | RELEASE-01 | Pendiente de aprobación humana | `docs/RELEASE.md` listo; sin tag, versión, firma ni publicación. |
 
@@ -69,8 +71,8 @@ limpio, `next build` OK, `check-schema-drift.sh` OK.
 
 ## Pendientes y decisiones abiertas
 
-1. **E2E-01**: instalar `@playwright/test` + Chromium, automatizar login,
-   venta, caja, backup/restore y dos equipos en LAN/relay; enlazar a CI.
+1. **E2E-01 (ampliación)**: añadir a Playwright venta completa con cobro, corte
+   de caja, backup/restore y dos instancias con LAN/relay.
 2. **INSTALL-01**: VM Windows 10/11 limpia; verificar issue #4 y cerrarla.
 3. **Firma Authenticode** (G-RELEASE) y **fuses** de Electron (DEC-11).
 4. **Dependencias altas**: `xlsx` (sin fix; evaluar `exceljs`), `nodemailer` 11
