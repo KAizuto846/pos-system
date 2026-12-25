@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 import { logChange } from "@/lib/sync-engine";
 import { getDeviceId } from "@/lib/sync-utils";
 import { logAudit, getClientIp } from "@/lib/audit";
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
     const q = searchParams.get("q") || "";
     const limit = parseInt(searchParams.get("limit") || "50", 10);
 
-    const where: any = { active: true };
+    const where: Prisma.CustomerWhereInput = { active: true };
     if (q) {
       where.OR = [
         { name: { contains: q } },
@@ -34,8 +35,8 @@ export async function GET(request: Request) {
     ]);
 
     return Response.json({ customers, total });
-  } catch (error: any) {
-    return Response.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return Response.json({ error: error instanceof Error ? error.message : "Error interno" }, { status: 500 });
   }
 }
 
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
       ip: getClientIp(request),
     });
     return Response.json({ success: true, customer });
-  } catch (error: any) {
-    return Response.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return Response.json({ error: error instanceof Error ? error.message : "Error interno" }, { status: 500 });
   }
 }

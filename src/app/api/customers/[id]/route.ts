@@ -31,8 +31,8 @@ export async function GET(
     }
 
     return Response.json(customer);
-  } catch (error: any) {
-    return Response.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return Response.json({ error: error instanceof Error ? error.message : "Error interno" }, { status: 500 });
   }
 }
 
@@ -88,8 +88,8 @@ export async function PUT(
       ip: getClientIp(request),
     });
     return Response.json({ success: true, customer });
-  } catch (error: any) {
-    return Response.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return Response.json({ error: error instanceof Error ? error.message : "Error interno" }, { status: 500 });
   }
 }
 
@@ -128,7 +128,7 @@ export async function DELETE(
       ip: getClientIp(request),
     });
     return Response.json({ success: true });
-  } catch (error: any) {
-    return Response.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return Response.json({ error: error instanceof Error ? error.message : "Error interno" }, { status: 500 });
   }
 }

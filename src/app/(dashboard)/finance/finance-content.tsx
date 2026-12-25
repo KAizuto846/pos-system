@@ -1417,7 +1417,7 @@ export default function FinancePage() {
  <DialogHeader>
  <DialogTitle>Administrar gastos fijos</DialogTitle>
  <DialogDescription>
- Se descuentan del "Te queda para gastar" y definen cuánto debes vender al día para no perder.
+ Se descuentan del &ldquo;Te queda para gastar&rdquo; y definen cuánto debes vender al día para no perder.
  </DialogDescription>
  </DialogHeader>
 
