@@ -100,17 +100,24 @@ export const saleSchema = z.object({
       z.object({
         productId: z.number(),
         quantity: z.number().int().min(1),
-        price: z.number().min(0),
+        // El servidor usa el precio del catálogo. `price` se conserva para
+        // compatibilidad con clientes anteriores; solo un ADMIN puede diferir
+        // del catálogo y debe indicar `priceOverrideReason` (D-05).
+        price: z.number().min(0).optional(),
+        priceOverrideReason: z.string().trim().max(200).optional(),
       })
     )
     .min(1, "Agrega al menos un producto"),
   paymentMethodId: z.number(),
-  total: z.number().min(0),
+  total: z.number().min(0).optional(),
   discountTotal: z.number().min(0).default(0),
   couponCode: z.string().max(40).optional(),
   customerId: z.number().nullable().optional(),
   cashReceived: z.number().min(0).nullable().optional(),
   change: z.number().min(0).nullable().optional(),
+  // Clave de idempotencia del checkout (ADR-0001 §2.6): un reintento devuelve
+  // la venta existente en vez de duplicarla.
+  idempotencyKey: z.string().trim().min(8).max(80).optional(),
 });
 
 export const orderSchema = z.object({

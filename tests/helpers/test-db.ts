@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -128,6 +129,13 @@ export async function seedBasicCatalog(prisma: PrismaClient) {
       stock: 5,
       departmentId: department.id,
     },
+  });
+  // Apertura del libro (ADR-0002): sum(delta) === Product.stock.
+  await prisma.stockMovement.createMany({
+    data: [
+      { id: randomUUID(), productId: product.id, delta: 20, reason: "APERTURA", refType: "apertura", idempotencyKey: `apertura-${product.id}` },
+      { id: randomUUID(), productId: product2.id, delta: 5, reason: "APERTURA", refType: "apertura", idempotencyKey: `apertura-${product2.id}` },
+    ],
   });
   return { user, admin, paymentMethod, cardMethod, department, supplier, product, product2 };
 }

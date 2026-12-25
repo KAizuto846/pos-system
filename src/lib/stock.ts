@@ -10,22 +10,51 @@ export function monthYearToEndOfMonth(monthYear: string): Date | null {
   return new Date(year, month, 0, 23, 59, 59, 999);
 }
 
+export interface BatchConsumption {
+  batchId: number;
+  quantity: number;
+}
+
+export interface ConsumeBatchResult {
+  /** Lotes de los que se consumió realmente (para auditoría/sync). */
+  consumed: BatchConsumption[];
+  /** Piezas que no cubrieron los lotes (quedan como stock libre). */
+  remainingFree: number;
+  /** Lotes caducados que se omitieron (política D-04: no se venden caducados). */
+  skippedExpired: number;
+}
+
 // Consume `qty` piezas de los lotes del producto: primero del lote que caduca
 // antes, luego lotes sin caducidad; lo que exceda a los lotes queda como stock
-// libre. No toca el stock total (el caller ya lo descuenta).
+// libre. No toca el stock total (el caller lo registra en su movimiento).
+//
+// D-04 (ADR-0002 §2.3): los lotes con `expiresAt < now` NO se consumen; quedan
+// en inventario hasta un ajuste manual con motivo "caducidad".
 export async function consumeBatch(
   tx: Prisma.TransactionClient,
   productId: number,
-  qty: number
-) {
-  if (qty <= 0) return;
+  qty: number,
+  opts: { now?: Date; allowExpired?: boolean } = {}
+): Promise<ConsumeBatchResult> {
+  const result: ConsumeBatchResult = { consumed: [], remainingFree: 0, skippedExpired: 0 };
+  if (qty <= 0) return result;
+
+  const now = opts.now ?? new Date();
   const batches = await tx.productBatch.findMany({
     where: { productId, quantity: { gt: 0 } },
+    orderBy: { id: "asc" },
   });
-  const withDate = batches
+
+  const expired = opts.allowExpired ? [] : batches.filter((b) => b.expiresAt && b.expiresAt.getTime() < now.getTime());
+  result.skippedExpired = expired.length;
+  const usable = opts.allowExpired
+    ? batches
+    : batches.filter((b) => !b.expiresAt || b.expiresAt.getTime() >= now.getTime());
+
+  const withDate = usable
     .filter((b) => b.expiresAt)
-    .sort((a, b) => a.expiresAt!.getTime() - b.expiresAt!.getTime());
-  const withoutDate = batches.filter((b) => !b.expiresAt);
+    .sort((a, b) => a.expiresAt!.getTime() - b.expiresAt!.getTime() || a.id - b.id);
+  const withoutDate = usable.filter((b) => !b.expiresAt);
 
   let remaining = qty;
   for (const b of [...withDate, ...withoutDate]) {
@@ -36,9 +65,12 @@ export async function consumeBatch(
         where: { id: b.id },
         data: { quantity: { decrement: take } },
       });
+      result.consumed.push({ batchId: b.id, quantity: take });
       remaining -= take;
     }
   }
+  result.remainingFree = remaining;
+  return result;
 }
 
 // Agrega `qty` piezas al stock total y, si `batch` trae datos, las registra en
@@ -75,7 +107,7 @@ export async function addStock(
     // Cancelar de los lotes previos las piezas que no caben junto al lote nuevo.
     const totalAfter = existingBatchSum + batchQty;
     if (totalAfter > finalStock) {
-      await consumeBatch(tx, productId, totalAfter - finalStock);
+    await consumeBatch(tx, productId, totalAfter - finalStock, { allowExpired: true });
     }
     await tx.product.update({
       where: { id: productId },

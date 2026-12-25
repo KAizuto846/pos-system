@@ -2,12 +2,25 @@
 // Mismo protocolo que el sync de electron/main.js: por cada peer descubierto
 // hace pull (cambios del peer -> servidor local) y push (cambios locales -> peer).
 // Corre dentro del proceso Next.js, asi funciona en web y en escritorio.
+//
+// ADR-0001: todas las llamadas llevan x-sync-secret, el cursor avanza solo por
+// eventos confirmados (ACK por eventId) y el pull/push se pagina hasta agotar.
 
 import { getDiscoveredServers, getPersistedPeers, isLocalLanAddress, type DiscoveredServer } from "@/lib/lan-discovery";
 import { getLocalBaseUrl, resolveServerDeviceId } from "@/lib/sync-utils";
 import { prisma } from "@/lib/prisma";
+import type { SyncLogEntry } from "@/lib/sync-engine";
+import {
+  advanceCursorFromAck,
+  ackLocalEventIds,
+  localPullPage,
+  localPushChanges,
+  requireLocalSyncSecret,
+  type PushAck,
+} from "@/lib/sync-transport";
 
 const MAX_CHANGES = 500;
+const MAX_PAGES = 100;
 const SYNC_INTERVAL_MS = 5000;
 
 // Cursors por peer (persistidos en AppSetting para sobrevivir reinicios)
@@ -60,63 +73,82 @@ function isSelf(server: DiscoveredServer, myDeviceId: string): boolean {
   return false;
 }
 
-async function syncWithPeer(peerUrl: string, myDeviceId: string): Promise<LanPeerResult> {
+async function peerPull(
+  peerUrl: string,
+  secret: string,
+  deviceId: string,
+  since: number
+): Promise<{ changes: SyncLogEntry[]; hasMore: boolean; deviceId?: string }> {
+  const res = await fetch(`http://${peerUrl}/api/sync/pull`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-sync-secret": secret },
+    body: JSON.stringify({ deviceId, since, limit: MAX_CHANGES }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(`Pull del peer respondió ${res.status}: ${data?.error || res.statusText}`);
+  }
+  const data = await res.json();
+  const changes = (data?.changes ?? []) as SyncLogEntry[];
+  return { changes, hasMore: Boolean(data?.hasMore ?? changes.length === MAX_CHANGES), deviceId: data?.deviceId };
+}
+
+async function peerPush(
+  peerUrl: string,
+  secret: string,
+  deviceId: string,
+  changes: SyncLogEntry[]
+): Promise<PushAck> {
+  const res = await fetch(`http://${peerUrl}/api/sync/push`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-sync-secret": secret },
+    body: JSON.stringify({ deviceId, changes }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(`Push al peer respondió ${res.status}: ${data?.error || res.statusText}`);
+  }
+  return (await res.json()) as PushAck;
+}
+
+async function syncWithPeer(peerUrl: string, myDeviceId: string, localSecret: string): Promise<LanPeerResult> {
   let pulled = 0;
   let pushed = 0;
   try {
-    // 1) Pull: traer cambios del peer y aplicarlos en el servidor local
-    const pullSince = await getCursor(cursorKey(peerUrl, "pullSince"));
-    const pullRes = await fetch(`http://${peerUrl}/api/sync/pull`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ deviceId: myDeviceId, since: pullSince }),
-    });
-    if (pullRes.ok) {
-      const pullData = await pullRes.json();
-      if (pullData.changes && pullData.changes.length > 0) {
-        const pushRes = await fetch(`${getLocalBaseUrl()}/api/sync/push`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ deviceId: pullData.deviceId, changes: pullData.changes }),
-        });
-        if (pushRes.ok) {
-          pulled = pullData.changes.length;
-          const maxVersion = Math.max(...pullData.changes.map((c: { syncVersion: number }) => Number(c.syncVersion) || 0));
-          await setCursor(cursorKey(peerUrl, "pullSince"), maxVersion);
-        }
-      }
+    // 1) Pull: traer cambios del peer y aplicarlos en el servidor local.
+    let pullCursor = await getCursor(cursorKey(peerUrl, "pullSince"));
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const { changes, hasMore, deviceId } = await peerPull(peerUrl, localSecret, myDeviceId, pullCursor);
+      if (changes.length === 0) break;
+      const normalized = changes.map((c) => ({ ...c, synced: false })) as SyncLogEntry[];
+      const ack = await localPushChanges(normalized, localSecret);
+      const adv = advanceCursorFromAck(normalized, ack);
+      pulled += adv.confirmed;
+      if (adv.confirmed === 0) break;
+      pullCursor = adv.cursor;
+      await setCursor(cursorKey(peerUrl, "pullSince"), pullCursor);
+      if (!hasMore || adv.confirmed < changes.length) break;
+      void deviceId;
     }
 
-    // 2) Push: subir cambios locales al peer
-    const pushSince = await getCursor(cursorKey(peerUrl, "pushSince"));
-    const myRes = await fetch(`${getLocalBaseUrl()}/api/sync/pull`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ deviceId: myDeviceId, since: pushSince }),
-    });
-    if (myRes.ok) {
-      const myData = await myRes.json();
-      if (myData.changes && myData.changes.length > 0) {
-        const changes = myData.changes.slice(0, MAX_CHANGES);
-        const peerPushRes = await fetch(`http://${peerUrl}/api/sync/push`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ deviceId: myDeviceId, changes }),
-        });
-        if (peerPushRes.ok) {
-          pushed = changes.length;
-          // Ack local para no reenviar
-          const ids = changes.map((c: { id: number }) => c.id);
-          await fetch(`${getLocalBaseUrl()}/api/sync/ack`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ deviceId: myDeviceId, ids }),
-          }).catch(() => {});
-          const maxVersion = Math.max(...changes.map((c: { syncVersion: number }) => Number(c.syncVersion) || 0));
-          await setCursor(cursorKey(peerUrl, "pushSince"), maxVersion);
-        }
-      }
+    // 2) Push: subir cambios locales al peer.
+    let pushCursor = await getCursor(cursorKey(peerUrl, "pushSince"));
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const { changes, hasMore } = await localPullPage(pushCursor, localSecret, MAX_CHANGES);
+      if (changes.length === 0) break;
+      const ack = await peerPush(peerUrl, localSecret, myDeviceId, changes);
+      const adv = advanceCursorFromAck(changes, ack);
+      pushed += adv.confirmed;
+      if (adv.confirmed === 0) break;
+      pushCursor = adv.cursor;
+      await setCursor(cursorKey(peerUrl, "pushSince"), pushCursor);
+      await ackLocalEventIds(
+        changes.slice(0, adv.confirmed).map((c) => c.eventId).filter((x): x is string => Boolean(x)),
+        localSecret
+      );
+      if (!hasMore || adv.confirmed < changes.length) break;
     }
+
     return { peer: peerUrl, name: "", ok: true, pulled, pushed, error: null };
   } catch (e) {
     return { peer: peerUrl, name: "", ok: false, pulled, pushed, error: e instanceof Error ? e.message : "Peer offline" };
@@ -129,6 +161,7 @@ export async function runLanSync(): Promise<LanSyncResult> {
   }
   syncInProgress = true;
   try {
+    const localSecret = requireLocalSyncSecret();
     const myDeviceId = await resolveServerDeviceId();
     // En modo standalone el trigger puede correr en un worker separado del
     // proceso que escucha UDP, asi que si la memoria esta vacia se usan los
@@ -141,7 +174,7 @@ export async function runLanSync(): Promise<LanSyncResult> {
     const results: LanPeerResult[] = [];
     for (const server of peers) {
       const peerUrl = `${server.ip}:${server.port}`;
-      const res = await syncWithPeer(peerUrl, myDeviceId);
+      const res = await syncWithPeer(peerUrl, myDeviceId, localSecret);
       res.name = server.name || "";
       results.push(res);
     }

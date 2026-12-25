@@ -55,28 +55,32 @@ describe("caracterización: sync P2P", () => {
     h.client = dbA.prisma;
   });
 
-  it("logChange asigna syncVersion basado en Date.now()", async () => {
-    const before = Date.now();
+  it("logChange asigna syncVersion monotónico por dispositivo (max+1) y eventId único", async () => {
     await logChange("device-a", "CREATE", "product", seedA.product.id, { id: seedA.product.id, name: "X" });
-    const row = await dbA.prisma.syncLog.findFirst();
-    expect(row).not.toBeNull();
-    expect(Number(row!.syncVersion)).toBeGreaterThanOrEqual(before);
-    expect(Number(row!.syncVersion)).toBeLessThanOrEqual(Date.now() + 5);
+    await logChange("device-a", "CREATE", "product", seedA.product2.id, { id: seedA.product2.id, name: "Y" });
+    const rows = await dbA.prisma.syncLog.findMany({ orderBy: { syncVersion: "asc" } });
+    expect(rows).toHaveLength(2);
+    expect(Number(rows[1].syncVersion)).toBe(Number(rows[0].syncVersion) + 1);
+    expect(rows[0].eventId).toBeTruthy();
+    expect(rows[0].eventId).not.toBe(rows[1].eventId);
   });
 
-  it("DEFECTO P0-SYNC-02: logChangesBulk comparte el mismo syncVersion en todas las filas", async () => {
+  it("P0-SYNC-02: logChangesBulk asigna una syncVersion única y creciente por fila", async () => {
     await logChangesBulk("device-a", "UPDATE", "product", [
       { entityId: 1, data: { price: 11 } },
       { entityId: 2, data: { price: 12 } },
       { entityId: 3, data: { price: 13 } },
     ]);
-    const rows = await dbA.prisma.syncLog.findMany({ orderBy: { id: "asc" } });
+    const rows = await dbA.prisma.syncLog.findMany({ orderBy: { syncVersion: "asc" } });
     expect(rows).toHaveLength(3);
-    const versions = new Set(rows.map((r) => r.syncVersion.toString()));
-    expect(versions.size).toBe(1); // todos colisionan en (device_id, sync_version)
+    const versions = rows.map((r) => Number(r.syncVersion));
+    expect(new Set(versions).size).toBe(3);
+    expect(versions[1]).toBe(versions[0] + 1);
+    expect(versions[2]).toBe(versions[1] + 1);
+    expect(new Set(rows.map((r) => r.eventId)).size).toBe(3);
   });
 
-  it("DEFECTO P0-SYNC-01: aplicar una venta crea la venta y sus líneas pero NO stock, lotes ni caja", async () => {
+  it("P0-SYNC-01 (legacy): una venta sin payloadVersion se aplica como antes (solo venta+líneas, marcada legacy)", async () => {
     h.client = dbB.prisma;
     const change: SyncLogEntry = {
       id: 100,
@@ -106,15 +110,22 @@ describe("caracterización: sync P2P", () => {
     expect(result.applied).toBe(1);
     expect(result.errors).toHaveLength(0);
 
-    const sale = await dbB.prisma.sale.findUnique({ where: { id: 100 }, include: { items: true } });
+    const applied = await dbB.prisma.syncAppliedEvent.findUnique({ where: { eventId: result.appliedEventIds[0] } });
+    expect(applied?.result).toBe("legacy");
+    // El receptor crea la venta con id LOCAL y registra el mapa 100 → local.
+    const sale = await dbB.prisma.sale.findFirst({ include: { items: true } });
     expect(sale?.items).toHaveLength(1);
+    const map = await dbB.prisma.syncEntityMap.findUnique({
+      where: { entity_originDeviceId_originId: { entity: "sale", originDeviceId: "device-a", originId: 100 } },
+    });
+    expect(map?.localId).toBe(sale?.id);
     const product = await dbB.prisma.product.findUnique({ where: { id: seedB.product.id } });
-    expect(product?.stock).toBe(20); // el stock del receptor NO cambia
+    expect(product?.stock).toBe(20); // legacy: el stock del receptor NO cambia
     const cash = await dbB.prisma.cashEntry.findMany();
-    expect(cash).toHaveLength(0); // la caja del receptor NO se replica
+    expect(cash).toHaveLength(0); // legacy: la caja del receptor NO se replica
   });
 
-  it("DEFECTO P0-SYNC-03: un evento 'product' con stock sobrescribe el stock local (LWW)", async () => {
+  it("P0-SYNC-03: un evento 'product' actualiza metadatos pero NUNCA el stock local", async () => {
     h.client = dbB.prisma;
     const change: SyncLogEntry = {
       id: 7,
@@ -139,10 +150,10 @@ describe("caracterización: sync P2P", () => {
     expect(res.errors).toEqual([]);
     const product = await dbB.prisma.product.findUnique({ where: { id: seedB.product.id } });
     expect(product?.name).toBe("Renombrado");
-    expect(product?.stock).toBe(999);
+    expect(product?.stock).toBe(20); // el stock solo cambia por venta/movimiento
   });
 
-  it("DEFECTO P1-SYNC-07: marca como synced la fila LOCAL con el mismo id que el evento remoto", async () => {
+  it("P1-SYNC-07: no marca filas locales por coincidencia de id; registra el evento aplicado", async () => {
     h.client = dbB.prisma;
     // Fila local legítima del device-b con id 5 (aún no sincronizada).
     const local = await dbB.prisma.syncLog.create({
@@ -153,12 +164,13 @@ describe("caracterización: sync P2P", () => {
         entityId: 50,
         data: "{}",
         synced: false,
-        syncVersion: 500n,
+        syncVersion: BigInt(500),
       },
     });
     expect(local.id).toBe(1);
     const change: SyncLogEntry = {
       id: 1, // mismo id numérico que la fila local, pero de otro dispositivo
+      eventId: "evt-customer-999",
       deviceId: "device-a",
       operation: "CREATE",
       entity: "customer",
@@ -168,15 +180,19 @@ describe("caracterización: sync P2P", () => {
       synced: false,
       syncVersion: 600,
     };
-    await applyChanges([change], "device-b");
+    const res = await applyChanges([change], "device-b");
     const localAfter = await dbB.prisma.syncLog.findUnique({ where: { id: 1 } });
-    expect(localAfter?.synced).toBe(true); // la fila local quedó marcada por error
+    expect(localAfter?.synced).toBe(false); // la fila local NO se tocó
+    expect(res.errors).toEqual([]);
+    const applied = await dbB.prisma.syncAppliedEvent.findUnique({ where: { eventId: "evt-customer-999" } });
+    expect(applied?.result).toBe("applied");
   });
 
-  it("re-aplicar el mismo evento de venta no duplica, pero no hay identidad de evento", async () => {
+  it("re-aplicar el mismo evento (mismo eventId) se responde skipped y no duplica", async () => {
     h.client = dbB.prisma;
     const change: SyncLogEntry = {
       id: 55,
+      eventId: "evt-sale-200",
       deviceId: "device-a",
       operation: "CREATE",
       entity: "sale",
@@ -193,11 +209,12 @@ describe("caracterización: sync P2P", () => {
       synced: false,
       syncVersion: 3000,
     };
-    await applyChanges([change], "device-b");
+    const first = await applyChanges([change], "device-b");
     const second = await applyChanges([change], "device-b");
-    // El receptor no distingue el duplicado por identidad: lo cuenta como applied.
-    expect(second.applied).toBe(1);
-    expect(await dbB.prisma.sale.count({ where: { id: 200 } })).toBe(1);
+    expect(first.applied).toBe(1);
+    expect(second.applied).toBe(0);
+    expect(second.skipped).toBe(1);
+    expect(await dbB.prisma.sale.count()).toBe(1);
   });
 
   it("getMyUnsyncedChanges devuelve cambios propios posteriores al cursor", async () => {
@@ -212,12 +229,12 @@ describe("caracterización: sync P2P", () => {
     expect(afterCursor[0].entityId).toBe(2);
   });
 
-  it("DEFECTO P0-SYNC-05: sin SYNC_SECRET la sincronización acepta cualquier request", () => {
+  it("P0-SYNC-05: sin SYNC_SECRET la sincronización falla cerrada (401); con secreto válido acepta", () => {
     const prev = process.env.SYNC_SECRET;
     delete process.env.SYNC_SECRET;
     try {
       const req = new Request("http://localhost/api/sync/pull", { method: "POST" });
-      expect(isSyncAuthorized(req)).toBe(true);
+      expect(isSyncAuthorized(req)).toBe(false); // fail-closed
       process.env.SYNC_SECRET = "secreto-de-prueba";
       expect(isSyncAuthorized(req)).toBe(false);
       const ok = new Request("http://localhost/api/sync/pull", {
@@ -225,6 +242,11 @@ describe("caracterización: sync P2P", () => {
         headers: { "x-sync-secret": "secreto-de-prueba" },
       });
       expect(isSyncAuthorized(ok)).toBe(true);
+      const bad = new Request("http://localhost/api/sync/pull", {
+        method: "POST",
+        headers: { "x-sync-secret": "otro" },
+      });
+      expect(isSyncAuthorized(bad)).toBe(false);
     } finally {
       if (prev === undefined) delete process.env.SYNC_SECRET;
       else process.env.SYNC_SECRET = prev;

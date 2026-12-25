@@ -69,6 +69,14 @@ describe("caracterización: POST /api/sales", () => {
     await db.prisma.productBatch.deleteMany();
     await db.prisma.stockAlert.deleteMany();
     await db.prisma.product.updateMany({ data: { stock: 20, active: true } });
+    await db.prisma.product.update({ where: { id: seed.product2.id }, data: { stock: 5 } });
+    // Apertura del libro para que sum(delta) === stock en cada prueba.
+    await db.prisma.stockMovement.createMany({
+      data: [
+        { id: "open-1", productId: seed.product.id, delta: 20, reason: "APERTURA", refType: "apertura", idempotencyKey: `apertura-${seed.product.id}` },
+        { id: "open-2", productId: seed.product2.id, delta: 5, reason: "APERTURA", refType: "apertura", idempotencyKey: `apertura-${seed.product2.id}` },
+      ],
+    });
   });
 
   it("venta simple en efectivo: crea venta, línea, caja y descuenta stock", async () => {
@@ -101,7 +109,7 @@ describe("caracterización: POST /api/sales", () => {
     expect(cash[0].paymentMethodId).toBe(seed.paymentMethod.id);
   });
 
-  it("DEFECTO P0-SALE-02: el evento de sync de la venta se escribe FUERA de la transacción", async () => {
+  it("P0-SALE-02/SYNC-01: el evento sale es durable (mismo commit) y lleva el agregado completo", async () => {
     const res = await POST(
       saleRequest({
         items: [{ productId: seed.product.id, quantity: 1, price: 10 }],
@@ -110,19 +118,16 @@ describe("caracterización: POST /api/sales", () => {
       })
     );
     expect(res.status).toBe(201);
-    // logChange es fire-and-forget (void): el evento puede no existir todavía
-    // cuando la respuesta ya salió. Se espera brevemente para documentarlo.
-    let logs = await db.prisma.syncLog.findMany({ where: { entity: "sale" } });
-    for (let i = 0; i < 20 && logs.length === 0; i++) {
-      await new Promise((r) => setTimeout(r, 25));
-      logs = await db.prisma.syncLog.findMany({ where: { entity: "sale" } });
-    }
+    // Al responder, el evento ya está en el outbox (se escribió en la misma tx).
+    const logs = await db.prisma.syncLog.findMany({ where: { entity: "sale" } });
     expect(logs).toHaveLength(1);
-    // El data del evento no trae el agregado completo (stock/lotes/caja):
+    expect(logs[0].eventId).toBeTruthy();
     const data = JSON.parse(logs[0].data);
-    expect(data.items).toBeDefined();
-    expect(data.stockDeltas).toBeUndefined();
-    expect(data.cashEntry).toBeUndefined();
+    expect(data.payloadVersion).toBe(2);
+    expect(data.sale.items).toHaveLength(1);
+    expect(data.stockDeltas).toEqual([{ productId: seed.product.id, delta: -1 }]);
+    expect(data.cashEntry?.amount).toBe(10);
+    expect(data.batchConsumption).toEqual([{ productId: seed.product.id, quantity: 1 }]);
   });
 
   it("descuento manual dentro del tope (15% por defecto) se aplica", async () => {
@@ -168,7 +173,7 @@ describe("caracterización: POST /api/sales", () => {
     expect(String(body.error)).toContain("dado de baja");
   });
 
-  it("DEFECTO P0-SALE-01: el precio enviado por el cliente manda sobre el catálogo", async () => {
+  it("P0-SALE-01/D-05: un CASHIER no puede alterar el precio del catálogo", async () => {
     const res = await POST(
       saleRequest({
         items: [{ productId: seed.product.id, quantity: 3, price: 1 }],
@@ -176,17 +181,45 @@ describe("caracterización: POST /api/sales", () => {
         total: 3,
       })
     );
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(400);
     const body = await res.json();
-    // Hoy el total se recalcula con el precio del CATÁLOGO (3 × 10 = 30),
-    // pero la LÍNEA guarda el precio que mandó el cliente (1): ticket y
-    // total quedan inconsistentes. Es el defecto P0-SALE-01 + P1-MONEY-01.
-    expect(body.total).toBe(30);
-    const item = await db.prisma.saleItem.findFirst({ where: { saleId: body.id } });
-    expect(item?.price).toBe(1);
+    expect(String(body.error)).toContain("no coincide con el catálogo");
+    expect(await db.prisma.sale.count()).toBe(0);
   });
 
-  it("DEFECTO P1-CASH-01/D-07: pago con tarjeta (affectsCash=false) también genera CashEntry", async () => {
+  it("P0-SALE-01/D-05: un ADMIN puede fijar precio manual con motivo auditado", async () => {
+    h.session = { user: { id: String(seed.admin.id), role: "ADMIN", name: seed.admin.name } };
+    try {
+      // Sin motivo → rechazado.
+      let res = await POST(
+        saleRequest({
+          items: [{ productId: seed.product.id, quantity: 2, price: 8 }],
+          paymentMethodId: seed.paymentMethod.id,
+          total: 16,
+        })
+      );
+      expect(res.status).toBe(400);
+
+      // Con motivo → aceptado, precio y total desde el servidor.
+      res = await POST(
+        saleRequest({
+          items: [{ productId: seed.product.id, quantity: 2, price: 8, priceOverrideReason: "Promoción acordada" }],
+          paymentMethodId: seed.paymentMethod.id,
+          total: 16,
+        })
+      );
+      expect(res.status).toBe(201);
+      const body = await res.json();
+      expect(body.total).toBe(16);
+      expect(body.priceOverrides?.[0]?.reason).toBe("Promoción acordada");
+      const item = await db.prisma.saleItem.findFirst({ where: { saleId: body.id } });
+      expect(item?.price).toBe(8);
+    } finally {
+      h.session = { user: { id: String(seed.user.id), role: "CASHIER", name: seed.user.name } };
+    }
+  });
+
+  it("P1-CASH-01/D-07: pago con tarjeta (affectsCash=false) NO genera CashEntry; efectivo sí", async () => {
     const res = await POST(
       saleRequest({
         items: [{ productId: seed.product.id, quantity: 1, price: 10 }],
@@ -196,9 +229,19 @@ describe("caracterización: POST /api/sales", () => {
     );
     expect(res.status).toBe(201);
     const body = await res.json();
-    const cash = await db.prisma.cashEntry.findMany({ where: { saleId: body.id } });
-    expect(cash).toHaveLength(1);
-    expect(cash[0].paymentMethodId).toBe(seed.cardMethod.id);
+    expect(await db.prisma.cashEntry.count({ where: { saleId: body.id } })).toBe(0);
+
+    const cashRes = await POST(
+      saleRequest({
+        items: [{ productId: seed.product.id, quantity: 1, price: 10 }],
+        paymentMethodId: seed.paymentMethod.id,
+        total: 10,
+        cashReceived: 20,
+      })
+    );
+    expect(cashRes.status).toBe(201);
+    const cashBody = await cashRes.json();
+    expect(await db.prisma.cashEntry.count({ where: { saleId: cashBody.id } })).toBe(1);
   });
 
   it("FEFO: consume primero el lote que caduca antes y luego el lote sin fecha", async () => {
@@ -226,7 +269,7 @@ describe("caracterización: POST /api/sales", () => {
     expect(byExpiry.find((b) => b.days === null)?.qty).toBe(5);
   });
 
-  it("DEFECTO P1-FEFO-01: consume primero un lote ya caducado", async () => {
+  it("P1-FEFO-01/D-04: NO consume lotes caducados; consume el lote vigente", async () => {
     const now = Date.now();
     await db.prisma.productBatch.createMany({
       data: [
@@ -243,8 +286,76 @@ describe("caracterización: POST /api/sales", () => {
     );
     expect(res.status).toBe(201);
     const batches = await db.prisma.productBatch.findMany({ where: { productId: seed.product.id }, orderBy: { id: "asc" } });
-    // Hoy el lote caducado (id menor) baja de 2 a 1.
-    expect(batches[0].quantity).toBe(1);
+    expect(batches[0].quantity).toBe(2); // caducado intacto
+    expect(batches[1].quantity).toBe(4); // vigente consumido
+  });
+
+  it("P0-SALE-02/POS-01: idempotencia del checkout (misma key no duplica venta, stock, caja ni evento)", async () => {
+    const body = {
+      items: [{ productId: seed.product.id, quantity: 2, price: 10 }],
+      paymentMethodId: seed.paymentMethod.id,
+      total: 20,
+      idempotencyKey: "checkout-prueba-0001",
+    };
+    const res1 = await POST(saleRequest(body));
+    expect(res1.status).toBe(201);
+    const sale1 = await res1.json();
+
+    const res2 = await POST(saleRequest(body));
+    expect(res2.status).toBe(200);
+    const sale2 = await res2.json();
+    expect(sale2.id).toBe(sale1.id);
+    expect(sale2.idempotentReplay).toBe(true);
+
+    expect(await db.prisma.sale.count()).toBe(1);
+    expect(await db.prisma.saleItem.count()).toBe(1);
+    expect(await db.prisma.cashEntry.count()).toBe(1);
+    expect(await db.prisma.syncLog.count({ where: { entity: "sale" } })).toBe(1);
+    const product = await db.prisma.product.findUnique({ where: { id: seed.product.id } });
+    expect(product?.stock).toBe(18);
+    const movements = await db.prisma.stockMovement.findMany({ where: { productId: seed.product.id } });
+    expect(movements.reduce((s, m) => s + m.delta, 0)).toBe(18);
+  });
+
+  it("P1-MONEY-01: el servidor recalcula el cambio y rechaza efectivo insuficiente", async () => {
+    const res = await POST(
+      saleRequest({
+        items: [{ productId: seed.product.id, quantity: 2, price: 10 }],
+        paymentMethodId: seed.paymentMethod.id,
+        total: 20,
+        cashReceived: 50,
+        change: 1, // el cliente miente; el servidor manda
+      })
+    );
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.change).toBe(30);
+
+    const bad = await POST(
+      saleRequest({
+        items: [{ productId: seed.product.id, quantity: 2, price: 10 }],
+        paymentMethodId: seed.paymentMethod.id,
+        total: 20,
+        cashReceived: 10,
+      })
+    );
+    expect(bad.status).toBe(400);
+  });
+
+  it("P1-STOCK-02: la venta escribe StockMovement y la caché coincide con el libro", async () => {
+    const res = await POST(
+      saleRequest({
+        items: [{ productId: seed.product.id, quantity: 3, price: 10 }],
+        paymentMethodId: seed.paymentMethod.id,
+        total: 30,
+      })
+    );
+    expect(res.status).toBe(201);
+    const product = await db.prisma.product.findUnique({ where: { id: seed.product.id } });
+    const movements = await db.prisma.stockMovement.findMany({ where: { productId: seed.product.id } });
+    expect(movements.some((m) => m.reason === "VENTA" && m.delta === -3)).toBe(true);
+    expect(movements.reduce((s, m) => s + m.delta, 0)).toBe(product?.stock);
+    expect(product?.stock).toBe(17);
   });
 
   it("DEFECTO D-01 (política actual): venta sin stock se permite, deja stock negativo y alerta", async () => {

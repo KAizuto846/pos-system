@@ -1,7 +1,7 @@
 // POST /api/sync/push - Receive changes from a peer device
 import { NextRequest, NextResponse } from "next/server";
 import { applyChanges, type SyncLogEntry } from "@/lib/sync-engine";
-import { isSyncAuthorized, readLimitedJson, SyncRequestError } from "@/lib/sync-request";
+import { isSyncAuthorized, readLimitedJson, syncAuthError, SyncRequestError } from "@/lib/sync-request";
 import { resolveServerDeviceId } from "@/lib/sync-utils";
 
 interface PushBody {
@@ -20,13 +20,14 @@ function isSyncChange(value: unknown): value is SyncLogEntry {
     && typeof change.data === "string"
     && (typeof change.timestamp === "string" || change.timestamp instanceof Date)
     && typeof change.synced === "boolean"
-    && Number.isSafeInteger(change.syncVersion);
+    && Number.isSafeInteger(change.syncVersion)
+    && (change.eventId === undefined || change.eventId === null || typeof change.eventId === "string");
 }
 
 export async function POST(request: NextRequest) {
   try {
     if (!isSyncAuthorized(request)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized", detail: syncAuthError(request) }, { status: 401 });
     }
 
     const body = await readLimitedJson(request, 1024 * 1024) as PushBody;
@@ -51,11 +52,16 @@ export async function POST(request: NextRequest) {
     const myDeviceId = await resolveServerDeviceId();
     const result = await applyChanges(changes, myDeviceId);
 
+    // ADR-0001 §2.7: ACK por identidad de evento. El emisor avanza su cursor
+    // solo por los eventos aplicados/saltados; los fallidos se reintentan.
     return NextResponse.json({
-      success: true,
+      success: result.errors.length === 0,
       applied: result.applied,
       skipped: result.skipped,
       errors: result.errors.length,
+      appliedEventIds: result.appliedEventIds,
+      skippedEventIds: result.skippedEventIds,
+      failed: result.errors.map((e) => ({ eventId: e.eventId, error: e.error })),
     });
   } catch (error) {
     const status = error instanceof SyncRequestError ? error.status : 500;

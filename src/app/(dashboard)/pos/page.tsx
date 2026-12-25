@@ -110,6 +110,11 @@ function useDebounce<T>(value: T, delay: number): T {
 
 export default function PosPage() {
   const cart = usePosStore((state) => state.cart);
+  // Si el carrito cambia entre intentos, la clave de idempotencia se renueva.
+  const cartCheckoutSig = cart.map((i) => `${i.productId}:${i.quantity}`).join(',');
+  useEffect(() => {
+    checkoutKeyRef.current = null;
+  }, [cartCheckoutSig]);
   const addItem = usePosStore((state) => state.addItem);
   const removeItem = usePosStore((state) => state.removeItem);
   const updateQuantity = usePosStore((state) => state.updateQuantity);
@@ -126,6 +131,9 @@ export default function PosPage() {
   // antes de que la respuesta del buscador (debounce 300 ms) llegue.
   // `source` distingue qué ruta lo añadió (Enter del lector vs. debounce).
   const scanGuardRef = useRef<{ term: string; at: number; source: 'enter' | 'auto' } | null>(null);
+  // Clave de idempotencia del checkout (ADR-0001 §2.6): un reintento por timeout
+  // reutiliza la misma clave y el servidor devuelve la venta ya creada.
+  const checkoutKeyRef = useRef<string | null>(null);
   const { data: session } = useSession();
   const confirm = useConfirm();
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -789,6 +797,14 @@ export default function PosPage() {
 
     setCheckingOut(true);
     try {
+      // La clave se mantiene mientras el carrito no cambie: si el primer intento
+      // se cortó por red, el reintento no duplica la venta.
+      if (!checkoutKeyRef.current) {
+        checkoutKeyRef.current =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `chk-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      }
       const payload = {
         items: cart.map((item) => ({
           productId: item.productId,
@@ -798,10 +814,11 @@ export default function PosPage() {
         paymentMethodId: parseInt(selectedPaymentMethodId, 10),
         total: finalTotal,
         discountTotal: loyaltyDiscount,
- couponCode: couponCode.trim() || undefined,
+        couponCode: couponCode.trim() || undefined,
         customerId: selectedCustomer?.id || null,
         cashReceived: isCashMethod && cashReceived !== null ? cashReceived : null,
         change: isCashMethod && change !== null ? change : null,
+        idempotencyKey: checkoutKeyRef.current,
       };
 
       const res = await fetch('/api/sales', {
@@ -817,6 +834,7 @@ export default function PosPage() {
       }
 
       const sale: SaleTicket = await res.json();
+      checkoutKeyRef.current = null;
       setLastSale(sale);
       toast.success('Venta realizada con exito');
       const stockAlerts = (sale as { stockAlerts?: Array<{ productName: string; quantitySold: number; shortage: number }> }).stockAlerts || [];

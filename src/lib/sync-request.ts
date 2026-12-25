@@ -1,12 +1,38 @@
+import { timingSafeEqual } from "node:crypto";
+
 export class SyncRequestError extends Error {
   constructor(message: string, public status: number) {
     super(message);
   }
 }
 
-export function isSyncAuthorized(request: Request) {
-  const secret = process.env.SYNC_SECRET;
-  return !secret || request.headers.get("x-sync-secret") === secret;
+function secretsEqual(a: string, b: string): boolean {
+  const ba = Buffer.from(a, "utf8");
+  const bb = Buffer.from(b, "utf8");
+  if (ba.length !== bb.length) return false;
+  return timingSafeEqual(ba, bb);
+}
+
+/**
+ * ADR-0001 §2.7: la sincronización falla CERRADA.
+ * Si `SYNC_SECRET` no está configurado en este equipo, ninguna request de sync
+ * se acepta (antes se aceptaban todas: P0-SYNC-05). La comparación es en
+ * tiempo constante.
+ */
+export function isSyncAuthorized(request: Request): boolean {
+  const secret = (process.env.SYNC_SECRET ?? "").trim();
+  if (!secret) return false;
+  const provided = request.headers.get("x-sync-secret") ?? "";
+  if (!provided) return false;
+  return secretsEqual(provided, secret);
+}
+
+/** Motivo del rechazo para respuestas 401 (nunca revela el secreto). */
+export function syncAuthError(request: Request): string {
+  const secret = (process.env.SYNC_SECRET ?? "").trim();
+  if (!secret) return "SYNC_SECRET no configurado en este equipo";
+  if (!request.headers.get("x-sync-secret")) return "Falta header x-sync-secret";
+  return "x-sync-secret inválido";
 }
 
 export async function readLimitedJson(request: Request, maxBytes: number): Promise<unknown> {
