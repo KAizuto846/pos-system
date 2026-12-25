@@ -1,5 +1,5 @@
 import { auth } from "@/lib/auth";
-import { getBackupConfig, saveBackupConfig, runBackup, listBackupFiles, restoreFromBackup } from "@/lib/backup";
+import { getBackupConfig, saveBackupConfig, runBackup, listBackupFiles, previewBackup, restoreFromBackup } from "@/lib/backup";
 import { logAudit, getClientIp } from "@/lib/audit";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -65,42 +65,75 @@ export async function POST(request: Request) {
       return Response.json({ ok: true, file: result.file, files });
     }
 
+    if (action === "preview") {
+      // Paso 1 de la restauración (P0-REC-01): muestra qué se restauraría sin
+      // tocar la base. El cliente debe enviar el checksum en el paso 2.
+      const file = typeof body?.file === "string" ? body.file : "";
+      const config = await getBackupConfig();
+      const safe = path.basename(file || "");
+      if (!safe.startsWith("backup-") || !safe.endsWith(".json")) {
+        return Response.json({ error: "Nombre de archivo de respaldo inválido" }, { status: 400 });
+      }
+      const full = path.join(config.folder || "", safe);
+      const preview = previewBackup(full);
+      if (!preview.ok) return Response.json({ error: preview.error }, { status: 400 });
+      return Response.json({ ok: true, file: safe, preview });
+    }
+
     if (action === "restore") {
- // Restauración completa: requiere confirmación explícita y el nombre
- // exacto del archivo. Todo se borra y se reemplaza por el respaldo.
- const file = typeof body?.file === "string" ? body.file : "";
- const confirm = String(body?.confirm || "");
- if (!file || confirm !== "RESTAURAR") {
- return Response.json(
- { error: "Falta confirmación. Envía confirm: 'RESTAURAR' y el nombre del archivo." },
- { status: 400 }
- );
- }
- const config = await getBackupConfig();
- const folder = config.folder || "";
- // path.basename evita rutas arbitrarias: solo archivos de la carpeta de respaldos
- const safe = path.basename(file);
- if (!safe.startsWith("backup-") || !safe.endsWith(".json")) {
- return Response.json({ error: "Nombre de archivo de respaldo inválido" }, { status: 400 });
- }
- const full = path.join(folder, safe);
- const result = await restoreFromBackup(full);
- void logAudit({
- userId: parseInt(session.user.id, 10),
- userName: session.user.name,
- userRole: session.user.role,
- action: result.ok ? "update" : "delete",
- entity: "backup",
- entityId: null,
- description: result.ok
- ? `Base de datos restaurada desde ${safe}`
- : `Intento de restauración fallido (${safe}): ${result.error}`,
- details: result.ok ? result.restored : result.error,
- ip: getClientIp(request),
- });
- if (!result.ok) return Response.json({ error: result.error }, { status: 500 });
- return Response.json({ ok: true, restored: result.restored });
- }
+      // Paso 2: restauración completa. Requiere confirmación textual, el nombre
+      // exacto y el checksum del preview; antes de borrar se crea un respaldo
+      // de seguridad automático.
+      const file = typeof body?.file === "string" ? body.file : "";
+      const confirm = String(body?.confirm || "");
+      const expectedChecksum = typeof body?.checksum === "string" ? body.checksum : "";
+      if (!file || confirm !== "RESTAURAR") {
+        return Response.json(
+          { error: "Falta confirmación. Envía confirm: 'RESTAURAR' y el nombre del archivo." },
+          { status: 400 }
+        );
+      }
+      const config = await getBackupConfig();
+      const folder = config.folder || "";
+      // path.basename evita rutas arbitrarias: solo archivos de la carpeta de respaldos
+      const safe = path.basename(file);
+      if (!safe.startsWith("backup-") || !safe.endsWith(".json")) {
+        return Response.json({ error: "Nombre de archivo de respaldo inválido" }, { status: 400 });
+      }
+      const full = path.join(folder, safe);
+      const preview = previewBackup(full);
+      if (!preview.ok) {
+        return Response.json({ error: preview.error || "Respaldo inválido" }, { status: 400 });
+      }
+      if (!preview.checksumValid) {
+        return Response.json({ error: "El checksum del respaldo no coincide (archivo alterado)" }, { status: 400 });
+      }
+      // Doble paso: el checksum del preview debe coincidir con el archivo.
+      if (preview.checksum && expectedChecksum !== preview.checksum) {
+        return Response.json(
+          { error: "Falta o no coincide el checksum del preview. Ejecuta action:'preview' y reenvía su checksum." },
+          { status: 400 }
+        );
+      }
+      const result = await restoreFromBackup(full, { preRestoreBackup: true });
+      void logAudit({
+        userId: parseInt(session.user.id, 10),
+        userName: session.user.name,
+        userRole: session.user.role,
+        action: result.ok ? "update" : "delete",
+        entity: "backup",
+        entityId: null,
+        description: result.ok
+          ? `Base de datos restaurada desde ${safe}`
+          : `Intento de restauración fallido (${safe}): ${result.error}`,
+        details: result.ok
+          ? { restored: result.restored, preRestoreFile: result.preRestoreFile, previewCreatedAt: preview.createdAt }
+          : result.error,
+        ip: getClientIp(request),
+      });
+      if (!result.ok) return Response.json({ error: result.error }, { status: 500 });
+      return Response.json({ ok: true, restored: result.restored, preRestoreFile: result.preRestoreFile, preview });
+    }
 
  if (action === "save") {
       const c = body?.config || {};
