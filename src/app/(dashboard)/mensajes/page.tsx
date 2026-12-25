@@ -43,8 +43,8 @@ const KIND_LABEL: Record<string, string> = {
   manual: 'Manual',
 };
 const URGENCY_CLASS: Record<string, string> = {
-  alta: 'bg-danger-600 text-white',
-  media: 'bg-warn-600 text-white',
+  alta: 'bg-danger-700 text-canvas',
+  media: 'bg-warn-700 text-canvas',
   baja: 'bg-surface-2 text-fg-muted',
 };
 const GOAL_BY_KIND: Record<string, string> = {
@@ -485,7 +485,7 @@ export default function MensajesPage() {
       <span className="text-fg-subtle">{new Date(m.createdAt).toLocaleString('es-MX')}</span>
       <span className="text-fg-muted">{m.phoneMasked || '—'}</span>
       <span className="text-fg">{m.text.slice(0, 90)}{m.text.length > 90 ? '…' : ''}</span>
-      <Badge className={m.result === 'ok' ? 'bg-ok-600 text-white' : 'bg-danger-600 text-white'}>{m.result}</Badge>
+      <Badge className={m.result === 'ok' ? 'bg-ok-700 text-canvas' : 'bg-danger-700 text-canvas'}>{m.result}</Badge>
       </button>
       {expandedMsg === m.id && (
       <p className="whitespace-pre-wrap rounded bg-surface-2 p-2 text-fg-muted">{m.text}</p>

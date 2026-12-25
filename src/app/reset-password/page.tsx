@@ -59,7 +59,7 @@ function ResetPasswordForm() {
       />
       <div className="relative w-full max-w-sm">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-brand-strong text-lg font-semibold text-white shadow-card">
+          <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-lg font-semibold text-primary-foreground shadow-card">
             P
           </div>
           <h1 className="text-title font-medium tracking-tight text-fg">Nueva contraseña</h1>
@@ -69,12 +69,12 @@ function ResetPasswordForm() {
         <div className="rounded-2xl border border-line/70 bg-surface-2/40 p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-3 py-2.5 text-small text-danger-300">
+              <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-3 py-2.5 text-small text-danger-700">
                 {error}
               </div>
             )}
             {success && (
-              <div className="rounded-lg border border-brand/25 bg-brand/10 px-3 py-2.5 text-small text-ok-300">
+              <div className="rounded-lg border border-brand/25 bg-brand/10 px-3 py-2.5 text-small text-ok-700">
                 <p>{success}</p>
                 <Link href="/login" className="mt-2 inline-block font-medium text-brand hover:underline">
                   Ir a iniciar sesión →

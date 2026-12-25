@@ -58,7 +58,7 @@ function CollapsibleSection({
  aria-expanded={open}
  >
  <div className="flex min-w-0 items-center gap-3">
- <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-strong/10">
+ <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
  <Icon className="h-4.5 w-4.5 text-brand-strong" />
  </div>
  <div className="min-w-0">
@@ -297,7 +297,7 @@ export default function AdminPage() {
  </div>
 
  <div className="flex items-start gap-2 rounded-lg border border-line bg-canvas p-3 text-small text-fg-muted">
- <Info className="mt-0.5 h-4 w-4 shrink-0 text-info-600" />
+ <Info className="mt-0.5 h-4 w-4 shrink-0 text-info-700" />
  <div className="space-y-1">
  <p>
  Valor actual: <span className="font-semibold text-fg">cada {savedHours} h</span>{' '}
@@ -307,7 +307,7 @@ export default function AdminPage() {
  Tu última apertura:{' '}
  <span className="font-medium text-fg">{formatLastOpening(lastOpening)}</span>
  {required && (
- <span className="ml-2 text-danger-600">
+ <span className="ml-2 text-danger-700">
  (te toca registrar apertura)
  </span>
  )}
@@ -395,7 +395,7 @@ export default function AdminPage() {
  </Button>
 
  <div className="flex items-start gap-2 rounded-lg border border-line bg-canvas p-3 text-small text-fg-muted">
- <Info className="mt-0.5 h-4 w-4 shrink-0 text-info-600" />
+ <Info className="mt-0.5 h-4 w-4 shrink-0 text-info-700" />
  <p>
  Cada uso de la palabra clave queda{' '}
  <span className="font-medium text-fg">registrado en la auditoría</span> con el

@@ -38,7 +38,7 @@ export function PillTabs<T extends string>({
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex w-fit max-w-full flex-wrap items-center gap-1 self-start rounded-2xl border border-line bg-surface-2 p-1 shadow-card',
+        'inline-flex w-fit max-w-full flex-wrap items-center gap-1 self-start rounded-xl border border-line/70 bg-surface-2 p-1',
         className
       )}
     >
@@ -54,7 +54,7 @@ export function PillTabs<T extends string>({
             className={cn(
               'group inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1.5 text-small transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
               on
-                ? 'bg-fg text-canvas shadow-card'
+                ? 'bg-fg text-canvas'
                 : 'text-fg-muted hover:bg-surface hover:text-fg'
             )}
           >
@@ -73,7 +73,7 @@ export function PillTabs<T extends string>({
               <span
                 className={cn(
                   'min-w-6 rounded-full px-1.5 py-0.5 text-center font-mono text-[11px] leading-none tabular-nums',
-                  on ? 'bg-canvas/20 text-canvas' : 'bg-line/60 text-fg-muted'
+                  on ? 'bg-canvas/20 text-canvas' : 'bg-fg/[0.07] text-fg-muted'
                 )}
               >
                 {item.count}

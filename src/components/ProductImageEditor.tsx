@@ -161,7 +161,7 @@ export function ProductImageEditor({
       </Button>
       {localVersion && (
         <Button type="button" variant="ghost" size="icon" onClick={() => void removeImage()} disabled={busy} title="Quitar imagen" aria-label="Quitar imagen">
-          <Trash2 className="h-4 w-4 text-danger-400" />
+          <Trash2 className="h-4 w-4 text-danger-700" />
         </Button>
       )}
     </div>

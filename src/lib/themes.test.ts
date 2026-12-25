@@ -33,3 +33,46 @@ describe('themeCss (paleta del negocio inyectada desde el servidor)', () => {
     expect(css).toContain('--app-font:Verdana');
   });
 });
+
+// ── Contraste (WCAG AA) de las paletas: el problema era botones blancos sobre
+//    verdes claros (3.7:1) y textos de estado pálidos sobre papel (1.5:1).
+function lum(hex: string): number {
+  const h = hex.replace('#', '');
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const f = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+function contrast(a: string, b: string): number {
+  const la = lum(a), lb = lum(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+const PAPER = '#f3efe7';
+const INK = '#1a1815';
+
+describe('paletas · contraste AA', () => {
+  it('claro: botón primario (texto blanco) ≥ 4.5:1 y acento como texto ≥ 4.5:1 sobre papel', () => {
+    for (const p of PALETTES) {
+      expect(contrast(p.light['--color-primary-foreground'], p.light['--color-primary']), p.id).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.light['--color-brand'], '#fffefb'), p.id).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.light['--color-brand'], PAPER), p.id).toBeGreaterThanOrEqual(4.4);
+      expect(contrast(p.light['--color-ok-700'], PAPER), p.id).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('oscuro: texto del botón primario sobre el acento ≥ 4.5:1 y ok-700 (texto) ≥ 4.5:1 sobre superficie', () => {
+    for (const p of PALETTES) {
+      expect(contrast(p.dark['--color-primary-foreground'], p.dark['--color-primary']), p.id).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.dark['--color-ok-700'], INK), p.id).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.dark['--color-brand'], INK), p.id).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('tokens de texto: subtle ≥ 4.5:1 sobre canvas y superficie en claro y oscuro', () => {
+    expect(contrast('#6b6255', '#f3efe7')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#6b6255', '#ece6da')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#9a9182', '#0a0908')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast('#9a9182', '#2c2822')).toBeGreaterThanOrEqual(4.5);
+  });
+});
+

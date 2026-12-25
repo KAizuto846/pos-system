@@ -12,7 +12,7 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
     <div
       ref={ref}
       className={cn(
-        'relative h-1.5 w-full overflow-hidden rounded-full bg-ink-100',
+        'relative h-1.5 w-full overflow-hidden rounded-full bg-surface-3',
         className
       )}
       {...props}

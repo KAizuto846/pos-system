@@ -490,7 +490,7 @@ return (
       </div>
 
       {loadError && (
-        <div className="rounded-md border border-danger-600/50 bg-danger-600/10 px-4 py-3 text-sm text-danger-300">
+        <div className="rounded-md border border-danger-600/50 bg-danger-600/10 px-4 py-3 text-sm text-danger-700">
           {loadError}
         </div>
       )}
@@ -584,7 +584,7 @@ return (
                             size="sm"
                             onClick={() => openRefundDialog(sale)}
                             title="Reembolsar producto de esta venta"
-                            className="text-warn-400 hover:text-warn-300 hover:bg-warn-500/10 gap-1"
+                            className="text-warn-700 hover:text-warn-700 hover:bg-warn-500/10 gap-1"
                           >
                             <RotateCcw className="h-4 w-4" />
                             <span className="text-xs hidden sm:inline">Reemb.</span>
@@ -666,7 +666,7 @@ return (
 
               {selectedSale.refunds && selectedSale.refunds.length > 0 && (
                 <div className="border-t border-line pt-4">
-                  <h4 className="text-sm font-medium text-danger-400 mb-2">Reembolsos</h4>
+                  <h4 className="text-sm font-medium text-danger-700 mb-2">Reembolsos</h4>
                   <div className="space-y-2">
                     {selectedSale.refunds.map((refund) => (
                       <div
@@ -679,7 +679,7 @@ return (
                             {refund.reason ? `- ${refund.reason}` : ''}
                           </span>
                         </div>
-                        <span className="text-danger-400">-${refund.amount.toFixed(2)}</span>
+                        <span className="text-danger-700">-${refund.amount.toFixed(2)}</span>
                       </div>
                     ))}
                   </div>
@@ -693,7 +693,7 @@ return (
               {getTotalRefunded(selectedSale) > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-fg-muted">Reembolsado</span>
-                  <span className="text-danger-400">-${getTotalRefunded(selectedSale).toFixed(2)}</span>
+                  <span className="text-danger-700">-${getTotalRefunded(selectedSale).toFixed(2)}</span>
                 </div>
               )}
             </div>
@@ -713,7 +713,7 @@ return (
             <Button
               onClick={() => selectedSale && handlePrintTicket(selectedSale)}
               disabled={printing}
-              className="bg-brand-strong hover:bg-brand"
+              className="bg-primary hover:bg-primary/90"
             >
               <Printer className="mr-2 h-4 w-4" />
               {printing ? 'Imprimiendo...' : 'Imprimir ticket'}
@@ -737,7 +737,7 @@ return (
                 <div className={`rounded-md p-3 text-sm ${
                   message.includes('exitosamente') || message.includes('éxito')
                     ? 'bg-brand/30 text-brand'
-                    : 'bg-danger-900/30 text-danger-300'
+                    : 'bg-danger-900/30 text-danger-700'
                 }`}>
                   {message}
                 </div>

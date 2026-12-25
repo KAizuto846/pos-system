@@ -19,7 +19,7 @@ import { isWindowAllowed } from '@/lib/window-access';
 function ShellSkeleton() {
  return (
  <div className="flex min-h-screen min-w-0 bg-canvas" aria-busy="true" aria-label="Cargando la aplicación">
- <div className="hidden w-64 shrink-0 border-r border-line bg-surface-2 p-4 lg:block">
+ <div className="hidden w-60 shrink-0 border-r border-line bg-surface-2 p-4 md:block">
  <div className="mb-6 flex items-center gap-3">
  <Skeleton className="h-9 w-9 rounded-lg" />
  <Skeleton className="h-4 w-28" />
@@ -93,7 +93,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
  />
  <main
  className={cn(
- "flex-1 overflow-y-auto p-4 lg:p-6",
+ "flex-1 overflow-y-auto p-3 md:p-4 2xl:p-6",
  cashLocked && "pointer-events-none select-none opacity-40"
  )}
  aria-hidden={cashLocked || undefined}

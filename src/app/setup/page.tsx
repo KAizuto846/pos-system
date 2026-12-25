@@ -152,12 +152,12 @@ export default function SetupPage() {
     <div className="min-h-screen flex items-center justify-center bg-canvas p-4">
       <div className="w-full max-w-md">
         {/* Progress indicator */}
-        <p className="mb-2 text-center text-small font-medium text-fg-muted" role="status" aria-live="polite">
+        <p className="mb-2 text-center text-smallall font-medium text-fg-muted" role="status" aria-live="polite">
          Paso {currentStepIndex + 1} de {steps.length} · {steps[currentStepIndex]?.label}
          </p>
-         <div className="mb-2 h-1.5 w-full overflow-hidden rounded-full bg-ink-700">
+         <div className="mb-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-3">
          <div
-         className="h-full rounded-full bg-ok-600 transition-colors"
+         className="h-full rounded-full bg-ok-700 transition-colors"
          style={{ width: `${((currentStepIndex + 1) / steps.length) * 100}%` }}
          />
          </div>
@@ -166,10 +166,10 @@ export default function SetupPage() {
          <div key={s.key} className="flex items-center" aria-current={i === currentStepIndex ? 'step' : undefined}>
          <div
          aria-label={`Paso ${i + 1}: ${s.label}${i < currentStepIndex ? ' (completado)' : ''}`}
-         className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
+         className={`flex items-center justify-center w-8 h-8 rounded-full text-small font-medium ${
          i <= currentStepIndex
-         ? 'bg-ok-600 text-white'
-         : 'bg-ink-700 text-ink-400'
+         ? 'bg-ok-700 text-canvas'
+         : 'bg-surface-3 text-fg-subtle'
          }`}
          >
                 {i < currentStepIndex ? (
@@ -181,7 +181,7 @@ export default function SetupPage() {
               {i < steps.length - 1 && (
                 <div
                   className={`w-8 h-0.5 mx-1 ${
-                    i < currentStepIndex ? 'bg-ok-600' : 'bg-ink-700'
+                    i < currentStepIndex ? 'bg-ok-700' : 'bg-surface-3'
                   }`}
                 />
               )}
@@ -191,32 +191,32 @@ export default function SetupPage() {
 
         {/* Welcome step */}
         {step === 'welcome' && (
-          <Card className="border-ink-700 bg-ink-800">
+          <Card className="border-line bg-surface">
             <CardHeader className="text-center">
-              <div className="mx-auto w-16 h-16 bg-ok-600 rounded-full flex items-center justify-center mb-4">
-                <Store className="h-8 w-8 text-white" />
+              <div className="mx-auto w-16 h-16 bg-ok-700 rounded-full flex items-center justify-center mb-4">
+                <Store className="h-8 w-8 text-canvas" />
               </div>
-              <CardTitle className="text-2xl text-ink-100">Bienvenido a Helios</CardTitle>
-              <CardDescription className="text-ink-400">
+              <CardTitle className="text-2xl text-fg">Bienvenido a Helios</CardTitle>
+              <CardDescription className="text-fg-subtle">
                 Configura tu sistema de punto de venta en unos simples pasos
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div className="flex items-center gap-2 text-ink-300">
-                  <Monitor className="h-4 w-4 text-ok-500" />
+              <div className="grid grid-cols-2 gap-4 text-small">
+                <div className="flex items-center gap-2 text-fg-muted">
+                  <Monitor className="h-4 w-4 text-ok-700" />
                   Multi-dispositivo
                 </div>
-                <div className="flex items-center gap-2 text-ink-300">
-                  <Server className="h-4 w-4 text-ok-500" />
+                <div className="flex items-center gap-2 text-fg-muted">
+                  <Server className="h-4 w-4 text-ok-700" />
                   Sincronizacion en tiempo real
                 </div>
-                <div className="flex items-center gap-2 text-ink-300">
-                  <Settings className="h-4 w-4 text-ok-500" />
+                <div className="flex items-center gap-2 text-fg-muted">
+                  <Settings className="h-4 w-4 text-ok-700" />
                   Actualizaciones automaticas
                 </div>
-                <div className="flex items-center gap-2 text-ink-300">
-                  <CheckCircle className="h-4 w-4 text-ok-500" />
+                <div className="flex items-center gap-2 text-fg-muted">
+                  <CheckCircle className="h-4 w-4 text-ok-700" />
                   Facil de usar
                 </div>
               </div>
@@ -231,17 +231,17 @@ export default function SetupPage() {
 
         {/* Business info step */}
         {step === 'business' && (
-          <Card className="border-ink-700 bg-ink-800">
+          <Card className="border-line bg-surface">
             <CardHeader>
-              <CardTitle className="text-xl text-ink-100">Informacion del Negocio</CardTitle>
-              <CardDescription className="text-ink-400">
+              <CardTitle className="text-xl text-fg">Informacion del Negocio</CardTitle>
+              <CardDescription className="text-fg-subtle">
                 Configura los datos basicos de tu negocio
               </CardDescription>
             </CardHeader>
             <form onSubmit={handleBusinessSubmit}>
               <CardContent className="space-y-4">
                 {error && (
-                  <div className="rounded-md bg-danger-600/20 border border-danger-600/50 px-4 py-3 text-sm text-danger-400">
+                  <div className="rounded-md bg-danger-600/20 border border-danger-600/50 px-4 py-3 text-small text-danger-700">
                     {error}
                   </div>
                 )}
@@ -265,7 +265,7 @@ export default function SetupPage() {
                     value={deviceName}
                     onChange={(e) => setDeviceName(e.target.value)}
                   />
-                  <p className="text-xs text-ink-500">
+                  <p className="text-caption text-fg-subtle">
                     Identifica este dispositivo en la red (ej: PC-Caja, Terminal-1)
                   </p>
                 </div>
@@ -282,17 +282,17 @@ export default function SetupPage() {
 
         {/* Admin account step */}
         {step === 'admin' && (
-          <Card className="border-ink-700 bg-ink-800">
+          <Card className="border-line bg-surface">
             <CardHeader>
-              <CardTitle className="text-xl text-ink-100">Crear Usuario Administrador</CardTitle>
-              <CardDescription className="text-ink-400">
+              <CardTitle className="text-xl text-fg">Crear Usuario Administrador</CardTitle>
+              <CardDescription className="text-fg-subtle">
                 Este usuario tendra acceso total al sistema
               </CardDescription>
             </CardHeader>
             <form onSubmit={handleAdminSubmit}>
               <CardContent className="space-y-4">
                 {error && (
-                  <div className="rounded-md bg-danger-600/20 border border-danger-600/50 px-4 py-3 text-sm text-danger-400">
+                  <div className="rounded-md bg-danger-600/20 border border-danger-600/50 px-4 py-3 text-small text-danger-700">
                     {error}
                   </div>
                 )}
@@ -356,35 +356,35 @@ export default function SetupPage() {
 
         {/* Network config step */}
         {step === 'network' && (
-          <Card className="border-ink-700 bg-ink-800">
+          <Card className="border-line bg-surface">
             <CardHeader>
-              <CardTitle className="text-xl text-ink-100">Configuracion de Red</CardTitle>
-              <CardDescription className="text-ink-400">
+              <CardTitle className="text-xl text-fg">Configuracion de Red</CardTitle>
+              <CardDescription className="text-fg-subtle">
                 Define como se conectara este dispositivo a la red
               </CardDescription>
             </CardHeader>
             <form onSubmit={handleNetworkSubmit}>
               <CardContent className="space-y-4">
                 {error && (
-                  <div className="rounded-md bg-danger-600/20 border border-danger-600/50 px-4 py-3 text-sm text-danger-400">
+                  <div className="rounded-md bg-danger-600/20 border border-danger-600/50 px-4 py-3 text-small text-danger-700">
                     {error}
                   </div>
                 )}
                 <div className="space-y-3">
                   <Label>Modo de Operacion</Label>
                   <div className="space-y-2">
-                    <label className="flex items-center gap-3 p-3 rounded-lg border border-ink-600 bg-ink-700/50 cursor-pointer hover:bg-ink-700 transition-colors">
+                    <label className="flex items-center gap-3 p-3 rounded-lg border border-line bg-surface-2 cursor-pointer hover:bg-surface-3 transition-colors">
                       <input
                         type="radio"
                         name="mode"
                         value="server"
                         checked={serverMode === 'server'}
                         onChange={() => setServerMode('server')}
-                        className="text-ok-600"
+                        className="text-ok-700"
                       />
                       <div>
-                        <div className="text-sm font-medium text-ink-200">Sincronizacion P2P</div>
-                        <div className="text-xs text-ink-400">
+                        <div className="text-small font-medium text-fg">Sincronizacion P2P</div>
+                        <div className="text-caption text-fg-subtle">
                           Este dispositivo ejecuta su propia base de datos y se sincroniza de igual a igual con los demas equipos en la red.
                         </div>
                       </div>
@@ -406,7 +406,7 @@ export default function SetupPage() {
                 </div>
 
                 {serverMode === 'server' && (
-                  <div className="rounded-md bg-info-b-600/20 border border-info-b-600/50 px-4 py-3 text-sm text-info-b-400">
+                  <div className="rounded-md bg-info-b-600/20 border border-info-b-600/50 px-4 py-3 text-small text-info-b-700">
                     <p>Este dispositivo ejecutara su propia base de datos y se sincronizara automaticamente (P2P) con los demas equipos de la red.</p>
                   </div>
                 )}
@@ -423,35 +423,35 @@ export default function SetupPage() {
 
         {/* Complete step */}
         {step === 'complete' && (
-          <Card className="border-ink-700 bg-ink-800">
+          <Card className="border-line bg-surface">
             <CardHeader className="text-center">
-              <div className="mx-auto w-16 h-16 bg-ok-600 rounded-full flex items-center justify-center mb-4">
-                <CheckCircle className="h-8 w-8 text-white" />
+              <div className="mx-auto w-16 h-16 bg-ok-700 rounded-full flex items-center justify-center mb-4">
+                <CheckCircle className="h-8 w-8 text-canvas" />
               </div>
-              <CardTitle className="text-2xl text-ink-100">Configuracion Completa</CardTitle>
-              <CardDescription className="text-ink-400">
+              <CardTitle className="text-2xl text-fg">Configuracion Completa</CardTitle>
+              <CardDescription className="text-fg-subtle">
                 Tu sistema POS esta listo para usar
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="rounded-lg bg-ink-700/50 p-4 space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-ink-400">Negocio:</span>
-                  <span className="text-ink-200">{businessName}</span>
+              <div className="rounded-lg bg-surface-2 p-4 space-y-2">
+                <div className="flex justify-between text-small">
+                  <span className="text-fg-subtle">Negocio:</span>
+                  <span className="text-fg">{businessName}</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-ink-400">Dispositivo:</span>
-                  <span className="text-ink-200">{deviceName}</span>
+                <div className="flex justify-between text-small">
+                  <span className="text-fg-subtle">Dispositivo:</span>
+                  <span className="text-fg">{deviceName}</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-ink-400">Modo:</span>
-                  <Badge variant="outline" className="text-ok-400 border-ok-500/50">
+                <div className="flex justify-between text-small">
+                  <span className="text-fg-subtle">Modo:</span>
+                  <Badge variant="outline" className="text-ok-700 border-ok-500/50">
                     P2P (Sincronizacion entre equipos)
                   </Badge>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-ink-400">Puerto:</span>
-                  <span className="text-ink-200">{serverPort}</span>
+                <div className="flex justify-between text-small">
+                  <span className="text-fg-subtle">Puerto:</span>
+                  <span className="text-fg">{serverPort}</span>
                 </div>
               </div>
             </CardContent>

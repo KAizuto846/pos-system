@@ -10,15 +10,15 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-brand/12 text-ok-300 ring-1 ring-inset ring-brand/25",
+          "bg-primary/10 text-ok-700 ring-1 ring-inset ring-primary/25",
         secondary:
-          "bg-ink-100 text-fg-muted ring-1 ring-inset ring-line",
+          "bg-surface-3 text-fg-muted",
         destructive:
-          "bg-danger-500/12 text-danger-300 ring-1 ring-inset ring-danger-500/25",
+          "bg-danger-500/10 text-danger-700 ring-1 ring-inset ring-danger-500/25",
         outline:
           "text-fg-muted ring-1 ring-inset ring-line",
         warning:
-          "bg-warn-500/12 text-warn-300 ring-1 ring-inset ring-warn-500/25",
+          "bg-warn-500/10 text-warn-700 ring-1 ring-inset ring-warn-500/25",
       },
     },
     defaultVariants: {

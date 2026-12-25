@@ -71,7 +71,7 @@ export function UserThemeToggle({ initial }: { initial?: Theme }) {
  };
 
  const base = 'flex h-9 w-9 items-center justify-center rounded-lg border transition-colors';
- const active = 'border-brand-strong bg-brand-strong/10 text-brand-strong';
+ const active = 'border-brand-strong bg-primary/10 text-brand-strong';
  const inactive = 'border-line text-fg-muted hover:bg-surface-3';
 
  return (

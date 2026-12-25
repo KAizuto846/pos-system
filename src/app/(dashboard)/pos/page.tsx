@@ -585,7 +585,7 @@ export default function PosPage() {
  <button
  type="button"
  onClick={() => { usePosStore.getState().setCart(snapshot); toast.dismiss(toastObj.id); }}
- className="rounded-md bg-brand-strong px-2 py-1 text-caption font-medium text-white hover:bg-brand"
+ className="rounded-md bg-primary px-2 py-1 text-caption font-medium text-primary-foreground hover:bg-primary/90"
  >
  Deshacer
  </button>
@@ -1004,7 +1004,7 @@ export default function PosPage() {
                     className={cn(
                       'shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                       selectedDepartmentId === null
-                        ? 'border-brand-strong bg-brand-strong text-white'
+                        ? 'border-brand-strong bg-primary text-primary-foreground'
                         : 'border-line-strong bg-surface-2 text-fg-muted hover:bg-line'
                     )}
                   >
@@ -1018,7 +1018,7 @@ export default function PosPage() {
                       className={cn(
                         'shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                         selectedDepartmentId === d.id
-                          ? 'border-brand-strong bg-brand-strong text-white'
+                          ? 'border-brand-strong bg-primary text-primary-foreground'
                           : 'border-line-strong bg-surface-2 text-fg-muted hover:bg-line'
                       )}
                     >
@@ -1095,7 +1095,7 @@ export default function PosPage() {
                             <Button
                               size="sm"
                               onClick={() => handleAddItem(product)}
-                              className="h-8 w-[84px] shrink-0 bg-brand-strong text-xs font-semibold text-brand hover:bg-brand"
+                              className="h-8 w-[84px] shrink-0 bg-primary text-xs font-semibold text-brand hover:bg-primary/90"
                             >
                               <Plus className="mr-1 h-3.5 w-3.5" />
                               Agregar
@@ -1159,7 +1159,7 @@ export default function PosPage() {
  variant="ghost"
  size="sm"
  onClick={() => clearCartWithUndo('Carrito vaciado')}
- className="h-8 text-xs text-fg-muted hover:text-danger-400"
+ className="h-8 text-xs text-fg-muted hover:text-danger-700"
  >
  <Trash2 className="mr-1 h-3.5 w-3.5" />
  Vaciar
@@ -1277,7 +1277,7 @@ export default function PosPage() {
                           updateQuantity(item.productId, item.quantity - 1);
                         }
                       }}
-                      className="h-7 w-7 rounded-full bg-brand-strong text-white hover:bg-brand-strong"
+                      className="h-7 w-7 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                       <Minus className="h-3 w-3" />
                     </Button>
@@ -1323,7 +1323,7 @@ export default function PosPage() {
  aria-label={`Agregar una unidad de ${item.name}`}
                       onClick={() => updateQuantity(item.productId, item.quantity + 1)}
                       disabled={item.quantity >= item.stock && item.stock > 0}
-                      className="h-7 w-7 rounded-full bg-brand-strong text-white hover:bg-brand-strong disabled:opacity-40"
+                      className="h-7 w-7 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
                     >
                       <Plus className="h-3 w-3" />
                     </Button>
@@ -1338,7 +1338,7 @@ export default function PosPage() {
                     size="icon"
  aria-label={`Quitar ${item.name} del carrito`}
                     onClick={() => removeItem(item.productId)}
-                    className="h-7 w-7 shrink-0 text-danger-400 hover:bg-danger-900/50 hover:text-danger-300"
+                    className="h-7 w-7 shrink-0 text-danger-700 hover:bg-danger-900/50 hover:text-danger-700"
                   >
                     <X className="h-3.5 w-3.5" />
                   </Button>
@@ -1362,7 +1362,7 @@ export default function PosPage() {
                       <p className="truncate text-sm font-medium text-brand">{selectedCustomer.name}</p>
                       <p className="text-xs text-brand-strong">{selectedCustomer.tier} - {selectedCustomer.purchaseCount} visitas</p>
                     </div>
-                    <Button variant="ghost" size="sm" onClick={() => setSelectedCustomer(null)} className="h-7 text-xs text-fg-muted hover:text-danger-400">Quitar</Button>
+                    <Button variant="ghost" size="sm" onClick={() => setSelectedCustomer(null)} className="h-7 text-xs text-fg-muted hover:text-danger-700">Quitar</Button>
                   </div>
                 ) : (
                   <div className="space-y-1">
@@ -1525,13 +1525,13 @@ export default function PosPage() {
  <div className="space-y-0.5 py-0.5">
  {activeTaxRules.map((rule) => (
  <div key={rule.id} className="flex items-center justify-between">
- <span className="flex min-w-0 items-center gap-1 text-xs text-warn-700 dark:text-warn-300">
+ <span className="flex min-w-0 items-center gap-1 text-xs text-warn-700 dark:text-warn-700">
        <Percent className="h-3 w-3 shrink-0" />
        <span className="truncate">{rule.name || `Impuesto ${rule.id}`} ({rule.percentage}%)</span>
      </span>
    </div>
  ))}
- <p className="text-right text-xs text-warn-700 dark:text-warn-300">Redondeado al entero</p>
+ <p className="text-right text-xs text-warn-700 dark:text-warn-700">Redondeado al entero</p>
  {taxPreview.taxedTotal !== taxPreview.baseTotal && (
  <div className="flex items-center justify-between text-xs text-fg-subtle">
  <span>Impuestos en esta venta</span>
@@ -1568,7 +1568,7 @@ export default function PosPage() {
                  disabled={count === 0}
                  title={count === 0 ? 'Agrega productos para cobrar' : 'Cobrar (F3)'}
                  onClick={() => { setCashReceived(finalTotal); setCheckoutOpen(true); setTimeout(() => cashInputRef.current?.focus(), 80); }}
- className="w-full bg-brand-strong py-6 text-lg font-semibold text-white hover:bg-brand"
+ className="w-full bg-primary py-6 text-lg font-semibold text-primary-foreground hover:bg-primary/90"
                  >
                  Cobrar — {formatCurrency(finalTotal)}
                  </Button>
@@ -1669,7 +1669,7 @@ export default function PosPage() {
                     className={cn(
                       'text-2xl font-semibold tabular-nums',
                       cashReceived !== null && cashReceived < finalTotal
-                        ? 'text-danger-400'
+                        ? 'text-danger-700'
                         : 'text-brand'
                     )}
                   >
@@ -1746,7 +1746,7 @@ export default function PosPage() {
             <Button
               onClick={handleCheckout}
               disabled={checkingOut || (isCashMethod && !hasEnoughCash)}
-              className="bg-brand-strong hover:bg-brand"
+              className="bg-primary hover:bg-primary/90"
             >
               {checkingOut ? (
                 <span className="flex items-center gap-2">
@@ -1798,7 +1798,7 @@ export default function PosPage() {
               <FileDown className="mr-2 h-4 w-4" />
               Guardar .txt
             </Button>
-            <Button onClick={() => lastSale && handlePrintSale(lastSale)} className="bg-brand-strong hover:bg-brand">
+            <Button onClick={() => lastSale && handlePrintSale(lastSale)} className="bg-primary hover:bg-primary/90">
               <Printer className="mr-2 h-4 w-4" />
               {printingTicket ? 'Imprimiendo...' : 'Imprimir'}
             </Button>

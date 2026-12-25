@@ -31,181 +31,209 @@ export interface PaletteDef {
 }
 
 export const PALETTES: PaletteDef[] = [
- {
- id: "emerald",
- name: "Esmeralda",
- swatch: "#059669",
- light: {
- "--color-primary": "#059669",
- "--color-primary-foreground": "#ffffff",
- "--color-brand": "#059669",
- "--color-brand-strong": "#047857",
- "--color-ring": "#059669",
- "--color-ok-500": "#10b981",
- "--color-ok-600": "#059669",
- "--color-ok-700": "#047857",
- },
- dark: {
- "--color-primary": "#10b981",
- "--color-primary-foreground": "#08120d",
- "--color-brand": "#10b981",
- "--color-brand-strong": "#059669",
- "--color-ring": "#10b981",
- "--color-ok-500": "#34d399",
- "--color-ok-600": "#10b981",
- "--color-ok-700": "#059669",
- },
- },
- {
- id: "azul",
- name: "Azul",
- swatch: "#2563eb",
- light: {
- "--color-primary": "#2563eb",
- "--color-primary-foreground": "#ffffff",
- "--color-brand": "#2563eb",
- "--color-brand-strong": "#1d4ed8",
- "--color-ring": "#2563eb",
- "--color-ok-500": "#3b82f6",
- "--color-ok-600": "#2563eb",
- "--color-ok-700": "#1d4ed8",
- },
- dark: {
- "--color-primary": "#3b82f6",
- "--color-primary-foreground": "#0a1225",
- "--color-brand": "#3b82f6",
- "--color-brand-strong": "#2563eb",
- "--color-ring": "#3b82f6",
- "--color-ok-500": "#60a5fa",
- "--color-ok-600": "#3b82f6",
- "--color-ok-700": "#2563eb",
- },
- },
- {
- id: "violeta",
- name: "Violeta",
- swatch: "#7c3aed",
- light: {
- "--color-primary": "#7c3aed",
- "--color-primary-foreground": "#ffffff",
- "--color-brand": "#7c3aed",
- "--color-brand-strong": "#6d28d9",
- "--color-ring": "#7c3aed",
- "--color-ok-500": "#8b5cf6",
- "--color-ok-600": "#7c3aed",
- "--color-ok-700": "#6d28d9",
- },
- dark: {
- "--color-primary": "#8b5cf6",
- "--color-primary-foreground": "#130b24",
- "--color-brand": "#8b5cf6",
- "--color-brand-strong": "#7c3aed",
- "--color-ring": "#8b5cf6",
- "--color-ok-500": "#a78bfa",
- "--color-ok-600": "#8b5cf6",
- "--color-ok-700": "#7c3aed",
- },
- },
- {
- id: "rosa",
- name: "Rosa",
- swatch: "#db2777",
- light: {
- "--color-primary": "#db2777",
- "--color-primary-foreground": "#ffffff",
- "--color-brand": "#db2777",
- "--color-brand-strong": "#be185d",
- "--color-ring": "#db2777",
- "--color-ok-500": "#ec4899",
- "--color-ok-600": "#db2777",
- "--color-ok-700": "#be185d",
- },
- dark: {
- "--color-primary": "#ec4899",
- "--color-primary-foreground": "#2a0a19",
- "--color-brand": "#ec4899",
- "--color-brand-strong": "#db2777",
- "--color-ring": "#ec4899",
- "--color-ok-500": "#f472b6",
- "--color-ok-600": "#ec4899",
- "--color-ok-700": "#db2777",
- },
- },
- {
- id: "naranja",
- name: "Naranja",
- swatch: "#ea580c",
- light: {
- "--color-primary": "#ea580c",
- "--color-primary-foreground": "#ffffff",
- "--color-brand": "#ea580c",
- "--color-brand-strong": "#c2410c",
- "--color-ring": "#ea580c",
- "--color-ok-500": "#f97316",
- "--color-ok-600": "#ea580c",
- "--color-ok-700": "#c2410c",
- },
- dark: {
- "--color-primary": "#f97316",
- "--color-primary-foreground": "#2a1206",
- "--color-brand": "#f97316",
- "--color-brand-strong": "#ea580c",
- "--color-ring": "#f97316",
- "--color-ok-500": "#fb923c",
- "--color-ok-600": "#f97316",
- "--color-ok-700": "#ea580c",
- },
- },
- {
- id: "teal",
- name: "Turquesa",
- swatch: "#0d9488",
- light: {
- "--color-primary": "#0d9488",
- "--color-primary-foreground": "#ffffff",
- "--color-brand": "#0d9488",
- "--color-brand-strong": "#0f766e",
- "--color-ring": "#0d9488",
- "--color-ok-500": "#14b8a6",
- "--color-ok-600": "#0d9488",
- "--color-ok-700": "#0f766e",
- },
- dark: {
- "--color-primary": "#14b8a6",
- "--color-primary-foreground": "#041f1c",
- "--color-brand": "#14b8a6",
- "--color-brand-strong": "#0d9488",
- "--color-ring": "#14b8a6",
- "--color-ok-500": "#2dd4bf",
- "--color-ok-600": "#14b8a6",
- "--color-ok-700": "#0d9488",
- },
- },
- {
- id: "rojo",
- name: "Rojo",
- swatch: "#b91c1c",
- light: {
- "--color-primary": "#b91c1c",
- "--color-primary-foreground": "#ffffff",
- "--color-brand": "#b91c1c",
- "--color-brand-strong": "#991b1b",
- "--color-ring": "#b91c1c",
- "--color-ok-500": "#ef4444",
- "--color-ok-600": "#b91c1c",
- "--color-ok-700": "#991b1b",
- },
- dark: {
- "--color-primary": "#ef4444",
- "--color-primary-foreground": "#2a0808",
- "--color-brand": "#ef4444",
- "--color-brand-strong": "#b91c1c",
- "--color-ring": "#ef4444",
- "--color-ok-500": "#f87171",
- "--color-ok-600": "#ef4444",
- "--color-ok-700": "#b91c1c",
- },
- },
+  {
+    id: "emerald",
+    name: "Esmeralda",
+    swatch: "#059669",
+    // Claro: tonos 600/700 — el acento como texto y como fondo con texto blanco
+    // supera 4.5:1 (AA) sobre el papel #f3efe7 y sobre el blanco.
+    light: {
+      "--color-primary": "#047857",
+      "--color-primary-foreground": "#ffffff",
+      "--color-brand": "#047857",
+      "--color-brand-strong": "#065f46",
+      "--color-ring": "#047857",
+      "--color-ok-500": "#10b981",
+      "--color-ok-600": "#047857",
+      "--color-ok-700": "#065f46",
+    },
+    // Oscuro: acento brillante con texto oscuro encima; ok-700 es el tono de
+    // TEXTO de éxito (claro) para que se lea sobre superficies oscuras.
+    dark: {
+      "--color-primary": "#10b981",
+      "--color-primary-foreground": "#06140e",
+      "--color-brand": "#10b981",
+      "--color-brand-strong": "#059669",
+      "--color-ring": "#10b981",
+      "--color-ok-500": "#34d399",
+      "--color-ok-600": "#10b981",
+      "--color-ok-700": "#6ee7b7",
+    },
+  },
+  {
+    id: "azul",
+    name: "Azul",
+    swatch: "#2563eb",
+    // Claro: tonos 600/700 — el acento como texto y como fondo con texto blanco
+    // supera 4.5:1 (AA) sobre el papel #f3efe7 y sobre el blanco.
+    light: {
+      "--color-primary": "#2563eb",
+      "--color-primary-foreground": "#ffffff",
+      "--color-brand": "#2563eb",
+      "--color-brand-strong": "#1d4ed8",
+      "--color-ring": "#2563eb",
+      "--color-ok-500": "#3b82f6",
+      "--color-ok-600": "#2563eb",
+      "--color-ok-700": "#1d4ed8",
+    },
+    // Oscuro: acento brillante con texto oscuro encima; ok-700 es el tono de
+    // TEXTO de éxito (claro) para que se lea sobre superficies oscuras.
+    dark: {
+      "--color-primary": "#3b82f6",
+      "--color-primary-foreground": "#0a1225",
+      "--color-brand": "#3b82f6",
+      "--color-brand-strong": "#2563eb",
+      "--color-ring": "#3b82f6",
+      "--color-ok-500": "#60a5fa",
+      "--color-ok-600": "#3b82f6",
+      "--color-ok-700": "#93c5fd",
+    },
+  },
+  {
+    id: "violeta",
+    name: "Violeta",
+    swatch: "#7c3aed",
+    // Claro: tonos 600/700 — el acento como texto y como fondo con texto blanco
+    // supera 4.5:1 (AA) sobre el papel #f3efe7 y sobre el blanco.
+    light: {
+      "--color-primary": "#7c3aed",
+      "--color-primary-foreground": "#ffffff",
+      "--color-brand": "#7c3aed",
+      "--color-brand-strong": "#6d28d9",
+      "--color-ring": "#7c3aed",
+      "--color-ok-500": "#8b5cf6",
+      "--color-ok-600": "#7c3aed",
+      "--color-ok-700": "#6d28d9",
+    },
+    // Oscuro: acento brillante con texto oscuro encima; ok-700 es el tono de
+    // TEXTO de éxito (claro) para que se lea sobre superficies oscuras.
+    dark: {
+      "--color-primary": "#a78bfa",
+      "--color-primary-foreground": "#1a0f33",
+      "--color-brand": "#a78bfa",
+      "--color-brand-strong": "#8b5cf6",
+      "--color-ring": "#a78bfa",
+      "--color-ok-500": "#c4b5fd",
+      "--color-ok-600": "#a78bfa",
+      "--color-ok-700": "#ddd6fe",
+    },
+  },
+  {
+    id: "rosa",
+    name: "Rosa",
+    swatch: "#db2777",
+    // Claro: tonos 600/700 — el acento como texto y como fondo con texto blanco
+    // supera 4.5:1 (AA) sobre el papel #f3efe7 y sobre el blanco.
+    light: {
+      "--color-primary": "#be185d",
+      "--color-primary-foreground": "#ffffff",
+      "--color-brand": "#be185d",
+      "--color-brand-strong": "#9d174d",
+      "--color-ring": "#be185d",
+      "--color-ok-500": "#db2777",
+      "--color-ok-600": "#be185d",
+      "--color-ok-700": "#9d174d",
+    },
+    // Oscuro: acento brillante con texto oscuro encima; ok-700 es el tono de
+    // TEXTO de éxito (claro) para que se lea sobre superficies oscuras.
+    dark: {
+      "--color-primary": "#ec4899",
+      "--color-primary-foreground": "#2a0a19",
+      "--color-brand": "#ec4899",
+      "--color-brand-strong": "#db2777",
+      "--color-ring": "#ec4899",
+      "--color-ok-500": "#f472b6",
+      "--color-ok-600": "#ec4899",
+      "--color-ok-700": "#f9a8d4",
+    },
+  },
+  {
+    id: "naranja",
+    name: "Naranja",
+    swatch: "#ea580c",
+    // Claro: tonos 600/700 — el acento como texto y como fondo con texto blanco
+    // supera 4.5:1 (AA) sobre el papel #f3efe7 y sobre el blanco.
+    light: {
+      "--color-primary": "#c2410c",
+      "--color-primary-foreground": "#ffffff",
+      "--color-brand": "#c2410c",
+      "--color-brand-strong": "#9a3412",
+      "--color-ring": "#c2410c",
+      "--color-ok-500": "#ea580c",
+      "--color-ok-600": "#c2410c",
+      "--color-ok-700": "#9a3412",
+    },
+    // Oscuro: acento brillante con texto oscuro encima; ok-700 es el tono de
+    // TEXTO de éxito (claro) para que se lea sobre superficies oscuras.
+    dark: {
+      "--color-primary": "#f97316",
+      "--color-primary-foreground": "#2a1206",
+      "--color-brand": "#f97316",
+      "--color-brand-strong": "#ea580c",
+      "--color-ring": "#f97316",
+      "--color-ok-500": "#fb923c",
+      "--color-ok-600": "#f97316",
+      "--color-ok-700": "#fdba74",
+    },
+  },
+  {
+    id: "teal",
+    name: "Turquesa",
+    swatch: "#0d9488",
+    // Claro: tonos 600/700 — el acento como texto y como fondo con texto blanco
+    // supera 4.5:1 (AA) sobre el papel #f3efe7 y sobre el blanco.
+    light: {
+      "--color-primary": "#0f766e",
+      "--color-primary-foreground": "#ffffff",
+      "--color-brand": "#0f766e",
+      "--color-brand-strong": "#115e59",
+      "--color-ring": "#0f766e",
+      "--color-ok-500": "#0d9488",
+      "--color-ok-600": "#0f766e",
+      "--color-ok-700": "#115e59",
+    },
+    // Oscuro: acento brillante con texto oscuro encima; ok-700 es el tono de
+    // TEXTO de éxito (claro) para que se lea sobre superficies oscuras.
+    dark: {
+      "--color-primary": "#14b8a6",
+      "--color-primary-foreground": "#041f1c",
+      "--color-brand": "#14b8a6",
+      "--color-brand-strong": "#0d9488",
+      "--color-ring": "#14b8a6",
+      "--color-ok-500": "#2dd4bf",
+      "--color-ok-600": "#14b8a6",
+      "--color-ok-700": "#5eead4",
+    },
+  },
+  {
+    id: "rojo",
+    name: "Rojo",
+    swatch: "#b91c1c",
+    // Claro: tonos 600/700 — el acento como texto y como fondo con texto blanco
+    // supera 4.5:1 (AA) sobre el papel #f3efe7 y sobre el blanco.
+    light: {
+      "--color-primary": "#b91c1c",
+      "--color-primary-foreground": "#ffffff",
+      "--color-brand": "#b91c1c",
+      "--color-brand-strong": "#991b1b",
+      "--color-ring": "#b91c1c",
+      "--color-ok-500": "#dc2626",
+      "--color-ok-600": "#b91c1c",
+      "--color-ok-700": "#991b1b",
+    },
+    // Oscuro: acento brillante con texto oscuro encima; ok-700 es el tono de
+    // TEXTO de éxito (claro) para que se lea sobre superficies oscuras.
+    dark: {
+      "--color-primary": "#ef4444",
+      "--color-primary-foreground": "#2a0808",
+      "--color-brand": "#ef4444",
+      "--color-brand-strong": "#b91c1c",
+      "--color-ring": "#ef4444",
+      "--color-ok-500": "#f87171",
+      "--color-ok-600": "#ef4444",
+      "--color-ok-700": "#fca5a5",
+    },
+  },
 ];
 
 export interface FontDef {

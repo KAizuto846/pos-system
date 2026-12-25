@@ -154,7 +154,7 @@ export function PriceUpdateHistoryDialog({ open, onOpenChange, onUndone }: Props
           {error && (
             <div
               role="alert"
-              className="rounded-xl border border-danger-500/40 bg-danger-500/10 p-3 text-small text-danger-700 dark:text-danger-300"
+              className="rounded-xl border border-danger-500/40 bg-danger-500/10 p-3 text-small text-danger-700 dark:text-danger-700"
             >
               {error}
             </div>
@@ -163,7 +163,7 @@ export function PriceUpdateHistoryDialog({ open, onOpenChange, onUndone }: Props
           {undoError && (
             <div
               role="alert"
-              className="rounded-xl border border-warn-500/40 bg-warn-500/10 p-3 text-small text-warn-700 dark:text-warn-300"
+              className="rounded-xl border border-warn-500/40 bg-warn-500/10 p-3 text-small text-warn-700 dark:text-warn-700"
             >
               <p className="flex items-start gap-1.5 font-semibold">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -207,7 +207,7 @@ export function PriceUpdateHistoryDialog({ open, onOpenChange, onUndone }: Props
                           className={
                             'rounded-full px-2 py-0.5 text-caption font-medium ' +
                             (undone
-                              ? 'bg-warn-500/15 text-warn-700 dark:text-warn-300'
+                              ? 'bg-warn-500/15 text-warn-700 dark:text-warn-700'
                               : 'bg-brand/15 text-brand-strong dark:text-brand')
                           }
                         >
@@ -232,7 +232,7 @@ export function PriceUpdateHistoryDialog({ open, onOpenChange, onUndone }: Props
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="border-danger-500/40 text-danger-600 hover:bg-danger-500/10 dark:text-danger-300"
+                            className="border-danger-500/40 text-danger-700 hover:bg-danger-500/10 dark:text-danger-700"
                             onClick={() => setUndoBatch(b)}
                             disabled={undoing}
                           >
@@ -251,7 +251,7 @@ export function PriceUpdateHistoryDialog({ open, onOpenChange, onUndone }: Props
                       Suma de precios {money(b.totalBefore)} → {money(b.totalAfter)}
                     </p>
                     {undone && (
-                      <p className="mt-1 text-caption text-warn-700 dark:text-warn-300">
+                      <p className="mt-1 text-caption text-warn-700 dark:text-warn-700">
                         Deshecha el {formatDateTime(b.undoneAt as string)}
                         {b.undoneBy ? ` por ${b.undoneBy}` : ''}
                       </p>

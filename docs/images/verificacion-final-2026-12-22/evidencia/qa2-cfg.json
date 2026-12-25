@@ -1,0 +1,1 @@
+{"baseUrl":"http://127.0.0.1:3999/v1","model":"sim-model","temperature":0.2,"maxTokens":800,"maxSteps":4,"enabled":true,"imageModel":"sim-image","apiKeyMasked":"sk-…lada","hasKey":true,"probe":{"ok":true,"status":200,"models":["sim-model"],"message":"Conexión correcta (1 modelos visibles)"}}

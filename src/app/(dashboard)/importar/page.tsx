@@ -475,7 +475,7 @@ export function ImportSection() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -489,7 +489,7 @@ export function ImportSection() {
             <Download className="mr-2 h-4 w-4" />
             {exporting ? 'Exportando...' : 'Exportar inventario (JSON)'}
           </Button>
-          <Button variant="outline" onClick={() => setShowDeleteModal(true)} className="border-danger-800 text-danger-400 hover:bg-danger-900/30">
+          <Button variant="outline" onClick={() => setShowDeleteModal(true)} className="border-danger-800 text-danger-700 hover:bg-danger-900/30">
             <Trash2 className="mr-2 h-4 w-4" />
             Eliminar todo
           </Button>
@@ -506,7 +506,7 @@ export function ImportSection() {
       <Card className="border-line bg-surface-2/50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg text-fg">
-            <Archive className="h-5 w-5 text-warn-400" />
+            <Archive className="h-5 w-5 text-warn-700" />
             Respaldos de datos
           </CardTitle>
           <CardDescription className="text-fg-muted">
@@ -631,7 +631,7 @@ export function ImportSection() {
               <div className="flex items-center gap-1.5">
               <button
               onClick={() => openRestoreConfirm(f.name)}
-              className="flex h-8 items-center gap-1 rounded-md border border-danger-300 px-2 text-xs font-medium text-danger-600 transition-colors hover:bg-danger-50"
+              className="flex h-8 items-center gap-1 rounded-md border border-danger-300 px-2 text-xs font-medium text-danger-700 transition-colors hover:bg-danger-50"
               title="Restaurar la base de datos desde este respaldo (borra los datos actuales)"
               >
               <ArchiveRestore className="h-4 w-4" /> Restaurar
@@ -673,7 +673,7 @@ export function ImportSection() {
  {importBackupFile && (
  <div className="space-y-2">
  <Label htmlFor="import-backup-confirm" className="text-xs text-fg-muted">
- Escribe <span className="font-semibold text-danger-600">RESTAURAR</span> para habilitar el botón
+ Escribe <span className="font-semibold text-danger-700">RESTAURAR</span> para habilitar el botón
  </Label>
  <div className="flex flex-wrap items-center gap-2">
  <Input
@@ -688,7 +688,7 @@ export function ImportSection() {
  size="sm"
  onClick={() => void handleImportBackupJson()}
  disabled={importBackupConfirm !== 'RESTAURAR' || importBackupRunning}
- className="bg-danger-600 text-white hover:bg-danger-500"
+ className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
  >
  {importBackupRunning ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <ArchiveRestore className="mr-1.5 h-4 w-4" />}
  {importBackupRunning ? 'Restaurando…' : 'Importar y restaurar'}
@@ -703,18 +703,18 @@ export function ImportSection() {
           <Dialog open={restoreFile !== null} onOpenChange={(o) => { if (!o) { setRestoreFile(null); setRestoreConfirmText(''); } }}>
           <DialogContent className="border-danger-300 bg-surface-2 text-fg sm:max-w-md">
           <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-danger-600">
+          <DialogTitle className="flex items-center gap-2 text-danger-700">
           <TriangleAlert className="h-5 w-5" /> Restaurar base de datos
           </DialogTitle>
           <DialogDescription className="text-fg-muted">
-          Se <span className="font-semibold text-danger-600">borrarán TODOS los datos actuales</span> (productos,
+          Se <span className="font-semibold text-danger-700">borrarán TODOS los datos actuales</span> (productos,
           ventas, clientes, usuarios, configuración…) y se reemplazarán por el contenido del respaldo
           <span className="font-medium text-fg"> {restoreFile}</span>.
           </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
           <Label htmlFor="restore-confirm" className="text-xs text-fg-muted">
-          Escribe <span className="font-semibold text-danger-600">RESTAURAR</span> para habilitar el botón
+          Escribe <span className="font-semibold text-danger-700">RESTAURAR</span> para habilitar el botón
           </Label>
           <Input
           id="restore-confirm"
@@ -732,7 +732,7 @@ export function ImportSection() {
           <Button
           onClick={handleRestore}
           disabled={restoreConfirmText !== 'RESTAURAR' || restoreRunning}
-          className="bg-danger-600 text-white hover:bg-danger-500"
+          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
           {restoreRunning ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ArchiveRestore className="mr-2 h-4 w-4" />}
           {restoreRunning ? 'Restaurando…' : 'Restaurar todo'}
@@ -746,7 +746,7 @@ export function ImportSection() {
  <Card className="border-line bg-surface-2/50">
  <CardHeader>
  <CardTitle className="flex items-center gap-2 text-lg text-fg">
- <FileSpreadsheet className="h-5 w-5 text-ok-400" />
+ <FileSpreadsheet className="h-5 w-5 text-ok-700" />
  Exportar a CSV (para Excel u otros programas)
  </CardTitle>
  <CardDescription className="text-fg-muted">
@@ -776,7 +776,7 @@ export function ImportSection() {
  {/* Bloque: importar desde otros programas */}
  <div className="flex items-center gap-3 pt-2">
  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warn-500/15">
- <Upload className="h-4.5 w-4.5 text-warn-600" />
+ <Upload className="h-4.5 w-4.5 text-warn-700" />
  </span>
  <div>
  <h2 className="text-body font-semibold text-fg">Importar desde otros programas</h2>
@@ -829,7 +829,7 @@ export function ImportSection() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="mt-2 text-xs text-fg-subtle hover:text-danger-400"
+                      className="mt-2 text-xs text-fg-subtle hover:text-danger-700"
                       onClick={(e) => { e.stopPropagation(); resetAll(); }}
                     >
                       Quitar archivo
@@ -841,7 +841,7 @@ export function ImportSection() {
                     <p className="mt-3 text-sm font-medium text-fg-muted">
                       Arrastra o haz clic para subir
                     </p>
-                        <p className="mt-1 text-xs text-line-strong">Solo .dbf (Aspel SAE/INVENTARIOS) y .csv</p>
+                        <p className="mt-1 text-caption text-fg-subtle">Solo .dbf (Aspel SAE/INVENTARIOS) y .csv</p>
                   </>
                 )}
               </div>
@@ -1035,7 +1035,7 @@ export function ImportSection() {
                     const missingRequired = requiredFields.filter(f => !mappedTargets.includes(f));
                     if (missingRequired.length > 0) {
                       return (
-                        <div className="flex items-center gap-2 rounded-lg border border-warn-700/50 bg-warn-900/20 p-3 text-sm text-warn-400">
+                        <div className="flex items-center gap-2 rounded-lg border border-warn-700/50 bg-warn-900/20 p-3 text-sm text-warn-700">
                           <AlertCircle className="h-4 w-4 flex-shrink-0" />
                           <span>
                             Campos requeridos faltantes:{' '}
@@ -1060,7 +1060,7 @@ export function ImportSection() {
                 <Button
                   onClick={handleImport}
                   disabled={importing || fieldMappings.length === 0}
-                  className="bg-brand-strong text-white hover:bg-brand"
+                  className="bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   {importing ? (
                     <>
@@ -1098,7 +1098,7 @@ export function ImportSection() {
                 <p className="mt-1 text-xs text-fg-muted">Importados</p>
               </div>
               <div className="rounded-lg bg-surface-2/50 p-4 text-center">
-                <p className="text-3xl font-semibold text-info-b-400">{importResult.updated}</p>
+                <p className="text-3xl font-semibold text-info-b-700">{importResult.updated}</p>
                 <p className="mt-1 text-xs text-fg-muted">Actualizados</p>
               </div>
               <div className="rounded-lg bg-surface-2/50 p-4 text-center">
@@ -1106,7 +1106,7 @@ export function ImportSection() {
                 <p className="mt-1 text-xs text-fg-muted">Saltados</p>
               </div>
               <div className="rounded-lg bg-surface-2/50 p-4 text-center">
-                <p className={cn('text-3xl font-semibold', importResult.errors > 0 ? 'text-danger-400' : 'text-fg-muted')}>
+                <p className={cn('text-3xl font-semibold', importResult.errors > 0 ? 'text-danger-700' : 'text-fg-muted')}>
                   {importResult.errors}
                 </p>
                 <p className="mt-1 text-xs text-fg-muted">Errores</p>
@@ -1115,19 +1115,19 @@ export function ImportSection() {
 
             {importResult.errorDetails.length > 0 && (
               <div className="rounded-lg border border-danger-800/50 bg-danger-900/20 p-4">
-                <p className="mb-2 text-sm font-medium text-danger-400">
+                <p className="mb-2 text-sm font-medium text-danger-700">
                   Detalles de errores ({importResult.errorDetails.length})
                 </p>
                 <div className="max-h-40 space-y-1 overflow-y-auto">
                   {importResult.errorDetails.slice(0, 20).map((err, i) => (
-                    <p key={i} className="text-xs text-danger-300">{err}</p>
+                    <p key={i} className="text-xs text-danger-700">{err}</p>
                   ))}
                 </div>
               </div>
             )}
 
             <div className="flex gap-3">
-              <Button onClick={resetAll} className="bg-brand-strong text-white hover:bg-brand">
+              <Button onClick={resetAll} className="bg-primary text-primary-foreground hover:bg-primary/90">
                 <Upload className="mr-2 h-4 w-4" />
                 Importar otro archivo
               </Button>
@@ -1143,7 +1143,7 @@ export function ImportSection() {
       <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
         <DialogContent className="border-line bg-surface-2 text-fg">
           <DialogHeader>
-            <DialogTitle className="text-danger-400 flex items-center gap-2">
+            <DialogTitle className="text-danger-700 flex items-center gap-2">
               <Trash2 className="h-5 w-5" />
               Eliminar todo el inventario
             </DialogTitle>
@@ -1155,7 +1155,7 @@ export function ImportSection() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-4">
-            <div className="rounded-lg border border-danger-800/50 bg-danger-900/20 p-3 text-sm text-danger-400">
+            <div className="rounded-lg border border-danger-800/50 bg-danger-900/20 p-3 text-sm text-danger-700">
               Se requiere la contrasena de un administrador para confirmar.
             </div>
             <div className="space-y-2">
@@ -1175,7 +1175,7 @@ export function ImportSection() {
             <Button variant="outline" onClick={() => { setShowDeleteModal(false); setDeletePassword(''); }} className="border-line-strong text-fg-muted">
               Cancelar
             </Button>
-            <Button onClick={handleDeleteAll} disabled={deleting || !deletePassword} className="bg-danger-600 text-white hover:bg-danger-500">
+            <Button onClick={handleDeleteAll} disabled={deleting || !deletePassword} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               {deleting ? (
                 <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Eliminando...</>
               ) : (

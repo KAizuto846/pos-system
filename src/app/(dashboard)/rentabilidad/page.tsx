@@ -150,7 +150,7 @@ export default function RentabilidadPage() {
                     <span className="ml-2 text-body font-normal text-fg-muted">ventas necesarias al mes</span>
                   </p>
                   <div className="h-3 w-full overflow-hidden rounded-full bg-surface-2">
-                    <div className="h-full rounded-full bg-brand-strong" style={{ width: `${Math.min(100, data.breakEven.progressPct ?? 0)}%` }} />
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, data.breakEven.progressPct ?? 0)}%` }} />
                   </div>
                   <p className="text-small text-fg-muted">
                     Ventas del mes en curso: {money(data.breakEven.monthRevenue)} ({data.breakEven.progressPct ?? 0} %)
@@ -298,7 +298,7 @@ export default function RentabilidadPage() {
               </div>
               <p className="text-body text-fg">
                 Precio {money(sim.newPrice)} · {sim.newUnits} unidades · ingreso {money(sim.revenue)} · margen {money(sim.margin)}{' '}
-                <span className={sim.marginDelta >= 0 ? 'text-ok-600' : 'text-danger-600'}>
+                <span className={sim.marginDelta >= 0 ? 'text-ok-700' : 'text-danger-700'}>
                   ({sim.marginDelta >= 0 ? '+' : ''}{money(sim.marginDelta)} vs. hoy)
                 </span>
               </p>

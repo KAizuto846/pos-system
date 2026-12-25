@@ -690,7 +690,7 @@ export function PriceUpdateDialog({
                 )}
               </div>
               {pickerError && (
-                <p className="mt-2 text-caption text-danger-600 dark:text-danger-300" role="alert">{pickerError}</p>
+                <p className="mt-2 text-caption text-danger-700 dark:text-danger-700" role="alert">{pickerError}</p>
               )}
               {pickerLoading && <p className="mt-2 text-caption text-fg-subtle">Buscando…</p>}
               {pickerResults.length > 0 && (
@@ -751,7 +751,7 @@ export function PriceUpdateDialog({
                       {roundCeil ? ' (redondeado al entero mayor)' : ''}
                     </p>
                   ) : (
-                    <p className="flex items-start gap-1.5 text-small text-danger-600 dark:text-danger-300" role="alert">
+                    <p className="flex items-start gap-1.5 text-small text-danger-700 dark:text-danger-700" role="alert">
                       <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                       {formulaSample.error}
                     </p>
@@ -838,7 +838,7 @@ export function PriceUpdateDialog({
               {previewError && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-danger-500/40 bg-danger-500/10 p-3 text-small text-danger-700 dark:text-danger-300"
+                  className="rounded-xl border border-danger-500/40 bg-danger-500/10 p-3 text-small text-danger-700 dark:text-danger-700"
                 >
                   {previewError}
                 </div>
@@ -886,11 +886,11 @@ export function PriceUpdateDialog({
                       role="alert"
                       className="rounded-xl border border-warn-500/40 bg-warn-500/10 p-3"
                     >
-                      <p className="flex items-center gap-1.5 text-small font-semibold text-warn-700 dark:text-warn-300">
+                      <p className="flex items-center gap-1.5 text-small font-semibold text-warn-700 dark:text-warn-700">
                         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
                         Todavía no se puede aplicar
                       </p>
-                      <ul className="mt-1 list-disc pl-5 text-small text-warn-700 dark:text-warn-300">
+                      <ul className="mt-1 list-disc pl-5 text-small text-warn-700 dark:text-warn-700">
                         {preview.blockReasons.map((reason, i) => (
                           <li key={i}>{reason}</li>
                         ))}
@@ -900,11 +900,11 @@ export function PriceUpdateDialog({
 
                   {preview.errors.length > 0 && (
                     <div className="rounded-xl border border-danger-500/40 bg-danger-500/10 p-3">
-                      <p className="flex items-center gap-1.5 text-small font-semibold text-danger-700 dark:text-danger-300">
+                      <p className="flex items-center gap-1.5 text-small font-semibold text-danger-700 dark:text-danger-700">
                         <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
                         {preview.counts.errors} producto(s) no se pueden calcular con esta fórmula
                       </p>
-                      <ul className="mt-1 max-h-32 list-disc overflow-y-auto pl-5 text-caption text-danger-700 dark:text-danger-300">
+                      <ul className="mt-1 max-h-32 list-disc overflow-y-auto pl-5 text-caption text-danger-700 dark:text-danger-700">
                         {preview.errors.map((err) => (
                           <li key={err.id}>
                             <span className="font-medium">{err.name}:</span> {err.message}
@@ -912,7 +912,7 @@ export function PriceUpdateDialog({
                         ))}
                       </ul>
                       {preview.counts.errors > preview.errors.length && (
-                        <p className="mt-1 text-caption text-danger-700 dark:text-danger-300">
+                        <p className="mt-1 text-caption text-danger-700 dark:text-danger-700">
                           … y {preview.counts.errors - preview.errors.length} más
                         </p>
                       )}
@@ -959,12 +959,12 @@ export function PriceUpdateDialog({
                                 <td className="max-w-[16rem] px-3 py-1.5">
                                   <p className="truncate text-fg" title={c.name}>{c.name}</p>
                                   {c.belowCost && (
-                                    <span className="text-caption text-danger-600 dark:text-danger-300">
+                                    <span className="text-caption text-danger-700 dark:text-danger-700">
                                       Queda bajo el costo
                                     </span>
                                   )}
                                   {c.bigJump && (
-                                    <span className="ml-1 text-caption text-warn-700 dark:text-warn-300">
+                                    <span className="ml-1 text-caption text-warn-700 dark:text-warn-700">
                                       Salto grande
                                     </span>
                                   )}
@@ -987,7 +987,7 @@ export function PriceUpdateDialog({
                                     (c.delta > 0
                                       ? 'text-brand-strong'
                                       : c.delta < 0
-                                        ? 'text-warn-700 dark:text-warn-300'
+                                        ? 'text-warn-700 dark:text-warn-700'
                                         : 'text-fg-subtle')
                                   }
                                 >
@@ -1046,7 +1046,7 @@ export function PriceUpdateDialog({
           {applyError && (
             <p
               role="alert"
-              className="rounded-xl border border-danger-500/40 bg-danger-500/10 p-3 text-small text-danger-700 dark:text-danger-300"
+              className="rounded-xl border border-danger-500/40 bg-danger-500/10 p-3 text-small text-danger-700 dark:text-danger-700"
             >
               {applyError}
             </p>

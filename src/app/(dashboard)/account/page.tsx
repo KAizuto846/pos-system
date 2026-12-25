@@ -218,7 +218,7 @@ export default function AccountPage() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
       <div className="flex items-center gap-3">
         <Button variant="outline" size="icon" onClick={() => router.back()} title="Regresar" aria-label="Regresar" className="h-9 w-9 flex-shrink-0">
           <ArrowLeft className="h-4 w-4" />
@@ -229,9 +229,9 @@ export default function AccountPage() {
         </div>
       </div>
 
-      <Card className="border-line bg-surface shadow-card">
+      <Card className="flex flex-col border-line bg-surface">
         <CardHeader>
-          <CardTitle className="text-lg text-fg">Foto de perfil</CardTitle>
+          <CardTitle className="text-body font-medium text-fg">Foto de perfil</CardTitle>
           <CardDescription>
             Se muestra en la barra lateral junto a tu nombre. Se recorta a un cuadrado automáticamente.
           </CardDescription>
@@ -279,9 +279,9 @@ export default function AccountPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-line bg-surface shadow-card">
+      <Card className="flex flex-col border-line bg-surface">
         <CardHeader>
-          <CardTitle className="text-lg text-fg">Mis datos</CardTitle>
+          <CardTitle className="text-body font-medium text-fg">Mis datos</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <div className="flex items-center justify-between rounded-lg border border-line bg-surface-3/60 px-4 py-2.5">
@@ -297,9 +297,9 @@ export default function AccountPage() {
 
       {/* Ventanas movidas a Mi cuenta (accesos directos) */}
       {hiddenWindows.length > 0 && (
-        <Card className="border-line bg-surface shadow-card">
+        <Card className="flex flex-col border-line bg-surface">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg text-fg">
+            <CardTitle className="flex items-center gap-2 text-body font-medium text-fg">
               <PanelLeft className="h-4 w-4 text-brand-strong" />
               Ventanas en Mi cuenta
             </CardTitle>
@@ -332,9 +332,9 @@ export default function AccountPage() {
 
       {/* Administrador: elegir qué ventanas se ocultan de la barra lateral */}
       {isAdmin && (
-        <Card className="border-line bg-surface shadow-card">
+        <Card className="flex flex-col border-line bg-surface lg:col-span-2">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg text-fg">
+            <CardTitle className="flex items-center gap-2 text-body font-medium text-fg">
               <PanelLeft className="h-4 w-4 text-brand-strong" />
               Barra lateral
             </CardTitle>
@@ -397,9 +397,9 @@ export default function AccountPage() {
 
  {/* Administrador: pestañas (ventanas) que ve el rol CAJERO */}
  {isAdmin && (
- <Card className="border-line bg-surface shadow-card">
+ <Card className="flex flex-col border-line bg-surface">
  <CardHeader>
- <CardTitle className="flex items-center gap-2 text-lg text-fg">
+ <CardTitle className="flex items-center gap-2 text-body font-medium text-fg">
  <Users className="h-4 w-4 text-brand-strong" />
  Ventanas del cajero
  </CardTitle>

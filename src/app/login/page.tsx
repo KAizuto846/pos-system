@@ -89,7 +89,7 @@ export default function LoginPage() {
 
       <main className="relative w-full max-w-[400px] animate-fade-in">
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-strong text-lg font-semibold text-white shadow-card ring-1 ring-brand/20">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-lg font-semibold text-primary-foreground shadow-card ring-1 ring-brand/20">
             P
           </div>
           <h1 className="text-title font-medium tracking-tight text-fg">Iniciar Sesión</h1>
@@ -101,7 +101,7 @@ export default function LoginPage() {
             {error && (
               <div
                role="alert"
-               className="rounded-lg border border-danger-200 bg-danger-50 px-3.5 py-2.5 text-small text-danger-700 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-300"
+               className="rounded-lg border border-danger-200 bg-danger-50 px-3.5 py-2.5 text-small text-danger-700 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-700"
                >
                <p>{error}</p>
                {connectionError && (
@@ -146,7 +146,7 @@ export default function LoginPage() {
                 </Label>
                 <a
                   href="/forgot-password"
-                  className="text-caption text-fg-subtle transition-colors hover:text-ok-400 hover:underline"
+                  className="text-caption text-fg-subtle transition-colors hover:text-ok-700 hover:underline"
                 >
                   ¿Olvidaste tu contraseña?
                 </a>
@@ -170,7 +170,7 @@ export default function LoginPage() {
                   aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   aria-pressed={showPassword}
                   tabIndex={-1}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-fg-subtle transition-colors hover:bg-ink-900/60 hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand/60"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-fg-subtle transition-colors hover:bg-fg/[0.06] hover:text-fg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand/60"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -180,7 +180,7 @@ export default function LoginPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="group mt-1 h-11 w-full bg-brand-strong text-white hover:bg-brand"
+              className="group mt-1 h-11 w-full bg-primary text-primary-foreground hover:bg-primary/90"
             >
               {loading ? (
                 <>
@@ -198,7 +198,7 @@ export default function LoginPage() {
             {hasAdmin === false && (
               <p className="pt-1 text-center text-small text-fg-muted">
                 No se encontró una cuenta de administrador.{' '}
-                <Link href="/setup" className="text-ok-400 hover:underline">
+                <Link href="/setup" className="text-ok-700 hover:underline">
                   Configurar el sistema
                 </Link>
               </p>

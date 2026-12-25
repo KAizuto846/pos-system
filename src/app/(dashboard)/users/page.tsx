@@ -236,7 +236,7 @@ export default function UsersPage() {
             <form onSubmit={handleCreate}>
               <div className="space-y-4 py-4">
                 {formError && (
-                  <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">
+                  <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-700">
                     {formError}
                   </div>
                 )}
@@ -338,13 +338,13 @@ export default function UsersPage() {
                                <TableCell className="text-right">
                                  <div className="flex justify-end gap-1">
                                    <Button variant="ghost" size="icon" onClick={() => toggleActive(user)} title="Activar o desactivar usuario" aria-label={user.active ? `Desactivar usuario ${user.name}` : `Activar usuario ${user.name}`}>
-                                     {user.active ? <PowerOff className="h-4 w-4 text-danger-400" /> : <Power className="h-4 w-4 text-brand" />}
+                                     {user.active ? <PowerOff className="h-4 w-4 text-danger-700" /> : <Power className="h-4 w-4 text-brand" />}
                                    </Button>
                                    <Button variant="ghost" size="icon" aria-label={`Editar usuario ${user.name}`} onClick={() => openEdit(user)}>
                                      <Pencil className="h-4 w-4 text-fg-muted" />
                                    </Button>
                                    <Button variant="ghost" size="icon" aria-label={`Eliminar usuario ${user.name}`} onClick={() => openDelete(user)}>
-                                     <Trash2 className="h-4 w-4 text-danger-400" />
+                                     <Trash2 className="h-4 w-4 text-danger-700" />
                                    </Button>
                                  </div>
                                </TableCell>
@@ -367,7 +367,7 @@ export default function UsersPage() {
           <form onSubmit={handleEdit}>
             <div className="space-y-4 py-4">
               {formError && (
-                <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">
+                <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-700">
                   {formError}
                 </div>
               )}

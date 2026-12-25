@@ -110,7 +110,7 @@ export default function VencimientosPage() {
                      <TableCell className="font-medium text-fg">{item.product.name}</TableCell>
                      <TableCell className="text-fg-muted">{item.product.barcode || '—'}</TableCell>
                      <TableCell className="text-fg-muted">{item.product.stock}</TableCell>
-                     <TableCell className={danger ? 'text-danger-400 font-semibold' : 'text-warn-y-400'}>
+                     <TableCell className={danger ? 'text-danger-700 font-semibold' : 'text-warn-y-700'}>
                        {item.totalQty}
                      </TableCell>
                      <TableCell className="text-fg-muted">
@@ -161,7 +161,7 @@ export default function VencimientosPage() {
       </div>
 
       {error && (
-        <div className="rounded-lg bg-danger-500/10 p-3 text-small text-danger-300">
+        <div className="rounded-lg bg-danger-500/10 p-3 text-small text-danger-700">
           {error}
         </div>
       )}
@@ -170,15 +170,15 @@ export default function VencimientosPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="border-danger-800 bg-danger-950/30">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-danger-400 flex items-center gap-2">
+            <CardTitle className="text-sm font-medium text-danger-700 flex items-center gap-2">
               <XCircle className="h-4 w-4" /> Vencidos
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-semibold text-danger-400">
+            <p className="text-3xl font-semibold text-danger-700">
               {summary?.expired.reduce((s, g) => s + g.totalQty, 0) || 0}
             </p>
-            <p className="text-xs text-danger-500/70 mt-1">
+            <p className="text-xs text-danger-700/70 mt-1">
               {summary?.expired.length || 0} producto(s)
             </p>
           </CardContent>
@@ -186,15 +186,15 @@ export default function VencimientosPage() {
 
         <Card className="border-warn-y-800 bg-warn-y-950/30">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-warn-y-400 flex items-center gap-2">
+            <CardTitle className="text-sm font-medium text-warn-y-700 flex items-center gap-2">
               <AlertTriangle className="h-4 w-4" /> Vencen hoy
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-semibold text-warn-y-400">
+            <p className="text-3xl font-semibold text-warn-y-700">
               {summary?.expiringToday.reduce((s, g) => s + g.totalQty, 0) || 0}
             </p>
-            <p className="text-xs text-warn-y-500/70 mt-1">
+            <p className="text-xs text-warn-y-700/70 mt-1">
               {summary?.expiringToday.length || 0} producto(s)
             </p>
           </CardContent>
@@ -220,10 +220,10 @@ export default function VencimientosPage() {
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <TabsList className="bg-surface-2/50">
-          <TabsTrigger value="expiry" className="text-fg-muted data-[state=active]:bg-brand-strong data-[state=active]:text-white">
+          <TabsTrigger value="expiry" className="text-fg-muted data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
             Vencimientos
           </TabsTrigger>
-          <TabsTrigger value="notifications" className="text-fg-muted data-[state=active]:bg-brand-strong data-[state=active]:text-white">
+          <TabsTrigger value="notifications" className="text-fg-muted data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
             Notificaciones
             {notifications.filter(n => !n.read).length > 0 && (
               <Badge variant="destructive" className="ml-2 px-1.5 py-0 text-xs">
@@ -237,7 +237,7 @@ export default function VencimientosPage() {
           {/* Expired */}
           <Card className="bg-surface-2/50/50">
             <CardHeader>
-              <CardTitle className="text-lg text-danger-400 flex items-center gap-2">
+              <CardTitle className="text-lg text-danger-700 flex items-center gap-2">
                 <XCircle className="h-5 w-5" /> Vencidos ({summary?.expired.length || 0})
               </CardTitle>
             </CardHeader>
@@ -249,7 +249,7 @@ export default function VencimientosPage() {
           {/* Expiring Today */}
           <Card className="bg-surface-2/50/50">
             <CardHeader>
-              <CardTitle className="text-lg text-warn-y-400 flex items-center gap-2">
+              <CardTitle className="text-lg text-warn-y-700 flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5" /> Vencen hoy ({summary?.expiringToday.length || 0})
               </CardTitle>
             </CardHeader>
@@ -278,7 +278,7 @@ export default function VencimientosPage() {
                 <Bell className="h-5 w-5 text-brand" />
                 Notificaciones
               </CardTitle>
-              <Button variant="ghost" size="sm" onClick={markAllRead} className="text-fg-muted hover:text-white">
+              <Button variant="ghost" size="sm" onClick={markAllRead} className="text-fg-muted hover:text-fg">
                 <CheckCircle className="h-4 w-4 mr-1" /> Marcar todas leídas
               </Button>
             </CardHeader>
@@ -300,7 +300,7 @@ export default function VencimientosPage() {
                           : 'border-warn-y-800 bg-warn-y-950/20'
                       }`}
                     >
-                      <div className={`mt-0.5 ${n.severity === 'danger' ? 'text-danger-400' : 'text-warn-y-400'}`}>
+                      <div className={`mt-0.5 ${n.severity === 'danger' ? 'text-danger-700' : 'text-warn-y-700'}`}>
                         {n.severity === 'danger' ? <XCircle className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
                       </div>
                       <div className="flex-1 min-w-0">

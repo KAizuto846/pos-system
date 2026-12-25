@@ -115,7 +115,7 @@ export function UpdateNotification() {
           {status.type === "downloading" && <Download />}
           {status.type === "ready" && <CheckCircle2 />}
           {status.type === "not-available" && <CheckCircle2 />}
-          {status.type === "error" && <AlertTriangle className="text-danger-400" />}
+          {status.type === "error" && <AlertTriangle className="text-danger-700" />}
         </div>
 
         <div className="min-w-0 flex-1">
@@ -131,7 +131,7 @@ export function UpdateNotification() {
             {status.type === "error" && "Error al buscar actualizaciones"}
           </p>
           {status.type === "error" && (
-            <p className="truncate text-xs text-danger-600 dark:text-danger-300">{status.message}</p>
+            <p className="truncate text-xs text-danger-700 dark:text-danger-700">{status.message}</p>
           )}
           {status.type === "downloading" && (
             <Progress className="mt-1.5 h-1.5" value={status.percent ?? 0} />

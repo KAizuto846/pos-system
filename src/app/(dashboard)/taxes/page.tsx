@@ -368,7 +368,7 @@ export default function TaxesPage() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface p-6">
         <div className="max-w-sm rounded-lg border border-line bg-surface p-6 text-center">
-          <ShieldCheck className="mx-auto h-8 w-8 text-danger-600" />
+          <ShieldCheck className="mx-auto h-8 w-8 text-danger-700" />
           <h2 className="mt-3 text-lg font-semibold text-fg">Solo administradores</h2>
           <p className="mt-1 text-sm text-fg-muted">Esta página es exclusiva del rol administrador.</p>
         </div>
@@ -382,7 +382,7 @@ export default function TaxesPage() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 p-6">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-strong/10 text-brand-strong">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-brand-strong">
           <Percent className="h-5 w-5" />
         </div>
         <div>
@@ -393,7 +393,7 @@ export default function TaxesPage() {
           {loading ? (
             <Badge variant="outline" className="border-line text-fg-muted"><Loader2 className="h-3 w-3 animate-spin mr-1" />Cargando</Badge>
           ) : activeNow > 0 ? (
-            <Badge className="bg-warn-600 text-white">{activeNow} activo{activeNow === 1 ? '' : 's'} ahora</Badge>
+            <Badge className="bg-warn-700 text-canvas">{activeNow} activo{activeNow === 1 ? '' : 's'} ahora</Badge>
           ) : (
             <Badge variant="outline" className="border-line text-fg-muted">Ninguno activo ahora</Badge>
           )}
@@ -430,7 +430,7 @@ export default function TaxesPage() {
                     </CardDescription>
                   </div>
                   {rule.liveActive ? (
-                    <Badge className="bg-warn-600 text-white">Activo ahora</Badge>
+                    <Badge className="bg-warn-700 text-canvas">Activo ahora</Badge>
                   ) : rule.active ? (
                     <Badge variant="outline" className="border-line text-fg-muted">En horario</Badge>
                   ) : (
@@ -441,7 +441,7 @@ export default function TaxesPage() {
                       {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                     </Button>
                     {rule.id && (
-                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-danger-600 hover:bg-danger-50" onClick={() => setDeleteTarget(rule)} aria-label="Eliminar impuesto">
+                      <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-danger-700 hover:bg-danger-50" onClick={() => setDeleteTarget(rule)} aria-label="Eliminar impuesto">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     )}
@@ -615,7 +615,7 @@ export default function TaxesPage() {
                               </Select>
                             )}
 
-                            <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-danger-600 hover:bg-danger-50"
+                            <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-danger-700 hover:bg-danger-50"
                               title="Quitar condición" aria-label="Quitar condición"
                               onClick={() => updateRule(index, { conditions: rule.conditions.filter((_, j) => j !== ci) })}>
                               <X className="h-4 w-4" />
@@ -645,7 +645,7 @@ export default function TaxesPage() {
                       Volver a horario
                     </Button>
                     {!rule.id && <span className="self-center text-xs text-fg-subtle">Guarda primero para usar acciones manuales.</span>}
-                    {rule.status === 'forced_on' && <Badge className="bg-warn-600 text-white self-center">Activado manualmente</Badge>}
+                    {rule.status === 'forced_on' && <Badge className="bg-warn-700 text-canvas self-center">Activado manualmente</Badge>}
                     {rule.status === 'forced_off' && <Badge variant="outline" className="border-warn-300 text-warn-700 self-center">Revertido manualmente</Badge>}
                   </div>
                 </CardContent>

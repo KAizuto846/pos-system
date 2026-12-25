@@ -510,7 +510,7 @@ export default function SettingsPage() {
                     <img
                       src={logo}
                       alt="Logo del negocio"
-                      className="h-16 w-16 rounded-lg border border-line-strong bg-[#f7f4ee] object-contain p-1"
+                      className="h-16 w-16 rounded-lg border border-line-strong bg-surface-3 object-contain p-1"
                     />
                   ) : (
                     <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-line-strong bg-surface-2 text-fg-subtle">
@@ -542,7 +542,7 @@ export default function SettingsPage() {
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="text-danger-600 dark:text-danger-300 hover:text-danger-300"
+                        className="text-danger-700 dark:text-danger-700 hover:text-danger-700"
                         onClick={() => {
   setLogo('');
   void handleSaveBusiness('').then(() => toast.success('Logo quitado'));
@@ -616,7 +616,7 @@ export default function SettingsPage() {
                 {saving ? 'Guardando...' : 'Guardar cambios'}
               </Button>
               {(currentPalette !== palette || currentFont !== font) && (
-                <p className="text-xs text-warn-700 dark:text-warn-300">
+                <p className="text-xs text-warn-700 dark:text-warn-700">
                   Tienes cambios sin guardar en el tema.
                 </p>
               )}
@@ -667,7 +667,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-fg-muted">Pendientes de sincronizar:</span>
-                  <span className={`font-mono ${syncStats.pendingSync > 0 ? 'text-warn-700 dark:text-warn-300' : 'text-primary'}`}>
+                  <span className={`font-mono ${syncStats.pendingSync > 0 ? 'text-warn-700 dark:text-warn-700' : 'text-primary'}`}>
                     {syncStats.pendingSync}
                   </span>
                 </div>
@@ -716,7 +716,7 @@ export default function SettingsPage() {
         <Card className="border-line bg-surface shadow-card">
           <CardHeader>
             <CardTitle className="text-lg text-fg flex items-center gap-2">
-              <Printer className="h-5 w-5 text-ok-600 dark:text-ok-400" />
+              <Printer className="h-5 w-5 text-ok-700 dark:text-ok-700" />
               Impresora de Tickets
             </CardTitle>
             <CardDescription>
@@ -843,7 +843,7 @@ export default function SettingsPage() {
         <Card className="border-line bg-surface shadow-card">
           <CardHeader>
             <CardTitle className="text-lg text-fg flex items-center gap-2">
-              <Smartphone className="h-5 w-5 text-info-600 dark:text-info-400" />
+              <Smartphone className="h-5 w-5 text-info-700 dark:text-info-700" />
               Acceso desde el Teléfono
             </CardTitle>
             <CardDescription>Escanea el QR o copia la dirección para entrar desde tu celular (misma red WiFi)</CardDescription>
@@ -856,7 +856,7 @@ export default function SettingsPage() {
                   <img src={qrDataUrl} alt="QR de acceso" className="h-44 w-44 rounded-lg border border-line-strong bg-white p-2" />
                 )}
                 <div className="flex-1 space-y-3">
-                  <div className="rounded-md border border-line bg-surface-2 px-3 py-2 font-mono text-sm text-info-700 dark:text-info-300 break-all">
+                  <div className="rounded-md border border-line bg-surface-2 px-3 py-2 font-mono text-sm text-info-700 dark:text-info-700 break-all">
                     {lanUrl}
                   </div>
                   <Button type="button" variant="outline" size="sm" onClick={() => {
@@ -884,7 +884,7 @@ export default function SettingsPage() {
         <Card className="border-line bg-surface shadow-card">
           <CardHeader>
             <CardTitle className="text-lg text-fg flex items-center gap-2">
-              <Globe className="h-5 w-5 text-info-600 dark:text-info-400" />
+              <Globe className="h-5 w-5 text-info-700 dark:text-info-700" />
               Internet (Relay) — Otras redes WiFi
             </CardTitle>
             <CardDescription>
@@ -929,21 +929,21 @@ export default function SettingsPage() {
               <div className="space-y-1.5 rounded-md border border-line bg-surface-2 px-3 py-2.5 text-xs">
                 <p className="flex items-center gap-2">
                   Configurado:
-                  <span className="font-mono text-info-700 dark:text-info-300 break-all">{relayState.relayUrl}</span>
+                  <span className="font-mono text-info-700 dark:text-info-700 break-all">{relayState.relayUrl}</span>
                 </p>
                 <div className="flex items-center gap-2">
                   Estado:
                   {relayState.connected ? (
-                    <Badge variant="outline" className="border-ok-700/50 text-ok-700 dark:text-ok-300">Conectado</Badge>
+                    <Badge variant="outline" className="border-ok-700/50 text-ok-700 dark:text-ok-700">Conectado</Badge>
                   ) : (
-                    <Badge variant="outline" className="border-warn-700/50 text-warn-300">Sin conexión probada</Badge>
+                    <Badge variant="outline" className="border-warn-700/50 text-warn-700">Sin conexión probada</Badge>
                   )}
                   {typeof relayState.relayStoredChanges === 'number' && (
                     <span className="text-fg-subtle">· {relayState.relayStoredChanges} cambios esperando</span>
                   )}
                 </div>
                 {relayState.lastTestError && (
-                  <p className="text-danger-600 dark:text-danger-300 break-all">{relayState.lastTestError}</p>
+                  <p className="text-danger-700 dark:text-danger-700 break-all">{relayState.lastTestError}</p>
                 )}
               </div>
             )}

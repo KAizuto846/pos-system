@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS System v0.9.62 · Informe de verificación — 22 dic 2026</title>
+<style>
+  :root{
+    --brand:#059669; --brand-2:#10b981; --ink:#16181a; --muted:#5c626b;
+    --line:#e4e6e9; --surface:#ffffff; --canvas:#f6f7f8; --surface-2:#f1f2f4;
+    --warn:#b45309; --danger:#b91c1c; --ok:#047857; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--canvas);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5;font-size:15px}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 64px}
+  header.cover{background:linear-gradient(135deg,#064e3b 0%,#059669 55%,#34d399 100%);color:#fff;border-radius:22px;padding:44px 44px 38px;position:relative;overflow:hidden}
+  header.cover:after{content:"";position:absolute;right:-120px;top:-120px;width:380px;height:380px;border-radius:50%;background:rgba(255,255,255,.10)}
+  header.cover .kicker{text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:700;opacity:.85}
+  header.cover h1{font-size:38px;line-height:1.12;margin:10px 0 8px;letter-spacing:-.02em}
+  header.cover p.sub{margin:0;font-size:17px;max-width:760px;opacity:.95}
+  .cover-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+  .pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0 6px}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:0 1px 3px rgba(22,24,26,.06)}
+  .kpi b{display:block;font-size:26px;letter-spacing:-.02em;color:var(--brand)}
+  .kpi span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+  h2{font-size:24px;letter-spacing:-.02em;margin:38px 0 10px}
+  h2 .num{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;background:var(--brand);color:#fff;font-size:15px;margin-right:10px;vertical-align:2px}
+  h3{font-size:17px;margin:22px 0 8px}
+  p{margin:8px 0}
+  .lead{color:var(--muted);font-size:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:0 1px 3px rgba(22,24,26,.05);margin:12px 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--surface-2);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  tr:last-child td{border-bottom:0}
+  .ok{color:var(--ok);font-weight:700}
+  .bad{color:var(--danger);font-weight:700}
+  .tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700}
+  .tag.ok{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+  .tag.warn{background:#fffbeb;color:#b45309;border:1px solid #fde68a}
+  .tag.info{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+  ul.checks{list-style:none;padding:0;margin:8px 0}
+  ul.checks li{padding:5px 0 5px 26px;position:relative;font-size:14px}
+  ul.checks li:before{content:"✓";position:absolute;left:0;top:4px;width:18px;height:18px;border-radius:50%;background:#ecfdf5;color:#047857;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  code{background:#f1f2f4;border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:12.5px}
+  .callout{border-left:4px solid var(--brand);background:#ecfdf5;border-radius:10px;padding:12px 16px;margin:12px 0;font-size:14px}
+  .callout.warn{border-left-color:#f59e0b;background:#fffbeb}
+  .callout.info{border-left-color:#3b82f6;background:#eff6ff}
+  figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(22,24,26,.05);break-inside:avoid}
+  figure img{display:block;width:100%;height:auto;border-bottom:1px solid var(--line)}
+  figcaption{padding:8px 11px;font-size:12px;color:var(--muted)}
+  figcaption b{color:var(--ink);font-weight:700}
+  .gallery{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+  .gallery .wide{grid-column:1/-1}
+  .small{font-size:12px;color:var(--muted)}
+  .footer{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:12px}
+  @media (max-width:860px){.kpis{grid-template-columns:1fr 1fr}.grid2,.grid3,.gallery{grid-template-columns:1fr}.wrap{padding:16px}header.cover{padding:28px}}
+  @media print{
+    body{background:#fff;font-size:12px}
+    .wrap{max-width:none;padding:0}
+    header.cover{border-radius:14px}
+    .card,figure,.kpi{box-shadow:none}
+    h2{break-after:avoid}
+    .gallery{grid-template-columns:1fr 1fr}
+    @page{size:A4;margin:12mm}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="cover">
+  <div class="kicker">POS System · Informe de verificación</div>
+  <h1>Bloques A–D y G aplicados<br>y probados con datos reales</h1>
+  <p class="sub">Administración como centro de configuración, respaldos con nube e importación JSON, agente global con Markdown y propuestas editables, avisos de llegada y una capa completa de experiencia de uso. Verificado de punta a punta sobre el build standalone.</p>
+  <div class="cover-meta">
+    <span class="pill">v0.9.62 · base 3ec3ec5</span>
+    <span class="pill">22 de diciembre de 2026</span>
+    <span class="pill">Build standalone + SQLite</span>
+    <span class="pill">Respaldo real: 29 MB · 45 603 registros</span>
+    <span class="pill">26 archivos de prueba · 180 pruebas</span>
+  </div>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><b>45 603</b><span>registros restaurados desde el JSON real (22 tablas)</span></div>
+  <div class="kpi"><b>7 078</b><span>productos · 3 071 ventas · 4 952 líneas de venta</span></div>
+  <div class="kpi"><b>180 / 180</b><span>pruebas en verde · <code>tsc</code> y <code>next build</code> limpios</span></div>
+  <div class="kpi"><b>43 / 43</b><span>botones de icono con <code>aria-label</code> · 0 errores de JavaScript</span></div>
+</div>
+
+<div class="callout">
+  <b>Qué se hizo en esta pasada.</b> Se auditó el plan A–D + G contra el código y contra la aplicación levantada, se importó el respaldo real del cliente en una <b>base de QA aislada</b> (<code>/tmp/qa2-pos.db</code>; la base de desarrollo no se tocó), se ejecutaron 20+ comprobaciones de API y navegador real con Chrome headless, y se corrigieron tres huecos encontrados: la respuesta de <code>/api/agent/chat</code> ahora incluye <code>markdown: true</code>, 24 botones que solo tenían icono recibieron <code>aria-label</code> (en 14 archivos) y se corrigió el tipo usado en los nuevos <code>aria-label</code> de Pedidos. Después de los cambios: <code>tsc</code>, <code>vitest</code> y <code>npm run build</code> volvieron a pasar.
+</div>
+
+<h2><span class="num">B</span>Importación del respaldo real</h2>
+<p class="lead">Se usó <code>/media/riz/KINGSTON/backup-2026-12-22T17-09-10.json</code> (29 075 418 bytes, generado el 22 dic 2026 a las 17:09 UTC) a través del propio endpoint nuevo <code>POST /api/backup/import</code>, con confirmación <code>RESTAURAR</code>. Tiempo total de la petición: 5,16 s.</p>
+<div class="grid2">
+  <div class="card">
+    <h3>Resultado de la restauración</h3>
+    <table>
+      <tr><th>Tabla</th><th>Registros</th></tr>
+      <tr><td>user</td><td>11</td></tr>
+      <tr><td>department / supplier</td><td>7 / 48</td></tr>
+      <tr><td>product · productLine · productBatch</td><td>7 078 · 7 293 · 2 392</td></tr>
+      <tr><td>sale · saleItem</td><td>3 071 · 4 952</td></tr>
+      <tr><td>supplierOrder · supplierOrderItem</td><td>288 · 2 910</td></tr>
+      <tr><td>cashEntry · shiftReport · refund</td><td>3 304 · 393 · 27</td></tr>
+      <tr><td>customer · customerWishlistItem</td><td>2 · 2</td></tr>
+      <tr><td>stockAlert · piecesLog · taxLog</td><td>229 · 72 · 37</td></tr>
+      <tr><td>auditLog · appSetting</td><td>13 440 · 43</td></tr>
+      <tr><td><b>Total</b></td><td><b>45 603 en 22 tablas</b></td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Pruebas de rechazo y separación</h3>
+    <table>
+      <tr><th>Caso</th><th>Esperado</th><th>Obtenido</th></tr>
+      <tr><td>JSON con <code>app:"otro"</code> en <code>/api/backup/import</code></td><td>400 y mensaje</td><td class="ok">400 «El archivo no es un respaldo de este sistema»</td></tr>
+      <tr><td><code>.txt</code> con <code>mode=external</code></td><td>400</td><td class="ok">400 «solo se aceptan .dbf y .csv»</td></tr>
+      <tr><td><code>.json</code> con <code>mode=external</code></td><td>400</td><td class="ok">400</td></tr>
+      <tr><td><code>.xlsx</code> renombrado en modo external</td><td>400</td><td class="ok">400</td></tr>
+      <tr><td>CSV real en modo external</td><td>200 + vista previa</td><td class="ok">200 (columnas y 1 fila)</td></tr>
+    </table>
+    <ul class="checks">
+      <li>El respaldo de <code>backupConfig</code> y <code>email_report.*</code> se preserva al restaurar (no se pisa la config del equipo actual).</li>
+      <li>La base de QA se levanta con <code>POS_USER_DATA=/tmp/qa2-posdata</code>; nada se escribe en <code>public/</code>.</li>
+    </ul>
+  </div>
+</div>
+
+<h2><span class="num">A</span>Administración y ventanas del cajero</h2>
+<div class="grid2">
+  <div class="card">
+    <h3>Comprobado</h3>
+    <ul class="checks">
+      <li><b>Agente de IA — proveedor</b> se monta en <code>/admin</code> como sección desplegable; el formulario se ve completo (URL base, modelo, API key enmascarada <code>sk-…lada</code>, temperatura, maxTokens, maxSteps, imageModel, «Agente activado»).</li>
+      <li>«Guardar y probar conexión» contra un proveedor simulado devolvió <code>probe.ok: true</code>, «Conexión correcta (1 modelos visibles)».</li>
+      <li><code>/admin/ia</code>, <code>/niveles</code> y <code>/descuentos</code> terminan en <b>/admin</b> (NEXT_REDIRECT 307 en RSC). El sidebar ADMIN ya no muestra los tres enlaces sueltos.</li>
+      <li><b>Ventanas del cajero:</b> GET devuelve 9 ventanas por defecto (incluye <code>/vencimientos</code>); PUT con <code>["/","/pos","/reports","/departments","/nope"]</code> guarda solo <code>["/","/pos","/reports"]</code> (descarta <code>/nope</code> y <code>/departments</code> por <code>neverCashier</code>).</li>
+      <li>Con esa lista, una sesión <b>CASHIER</b> real ve en el menú solo Dashboard, POS y Reportes &mdash;más Cuenta y Configuración&mdash; y al entrar por URL a <code>/customers</code>, <code>/products</code>, <code>/orders</code> o <code>/admin</code> termina en <code>/</code>.</li>
+      <li>Sesión <b>HELPER</b> real: no ve Productos, Proveedores ni Pedidos, y <code>/products</code> y <code>/orders</code> la regresan a <code>/</code> aunque estén marcados en la lista.</li>
+      <li>ADMIN no se ve afectado (todas las páginas responden 200).</li>
+    </ul>
+  </div>
+  <figure>
+    <img src="images/verificacion-final-2026-12-22/30-admin-ia-completo.png" alt="Sección Agente de IA — proveedor abierta">
+    <figcaption><b>Agente de IA — proveedor</b> dentro de Administración (captura completa de la sección).</figcaption>
+  </figure>
+</div>
+<div class="callout info"><b>Nota de consistencia:</b> el filtro de rutas del menú (<code>Sidebar</code>), el guard del layout, la paleta de comandos y el endpoint <code>/api/window-access</code> usan la misma función pura de <code>src/lib/window-access.ts</code>; las rutas de administración nunca pueden habilitarse para cajero.</div>
+
+<h2><span class="num">B</span>Respaldos, nube, conservar siempre</h2>
+<div class="grid2">
+  <div class="card">
+    <h3>Comprobado sobre <code>/tmp/qa2-backups</code></h3>
+    <ul class="checks">
+      <li>Config guardada con <code>retentionDays: 0</code> y <code>cloud: {provider:"gdrive", path:"/tmp/qa2-cloud"}</code>.</li>
+      <li>«Crear respaldo ahora» generó <b>backup-2026-12-23T04-19-14.json</b> (27,5 MB) en la carpeta local <b>y</b> una copia idéntica en la carpeta de nube.</li>
+      <li><code>lastResult</code> reporta «Respaldo OK (26879 KB) … Limpieza: conservar siempre (sin borrar) · Nube (gdrive): copiado a /tmp/qa2-cloud/…».</li>
+      <li>Con un archivo viejo <code>backup-2026-01-01…</code> presente: retención <b>0</b> no lo borra; retención <b>1</b> sí lo elimina en la siguiente ejecución.</li>
+      <li>El loop de respaldo arranca con revisión inmediata a los 15 s (catch-up) y luego cada 60 s.</li>
+      <li>La UI separa los tres bloques con encabezado, icono y color: <b>datos del propio POS</b>, <b>exportar a CSV</b> e <b>importar desde otros programas</b> (.dbf/.csv).</li>
+    </ul>
+  </div>
+  <figure>
+    <img src="images/verificacion-final-2026-12-22/32-admin-datos-completo.png" alt="Sección de datos, respaldos, exportar CSV e importar">
+    <figcaption><b>Datos: respaldos, importar y exportar</b> — bloque completo con respaldo local, nube, importar respaldo JSON, exportar CSV e importar de otros programas.</figcaption>
+  </figure>
+</div>
+<div class="grid2">
+  <figure>
+    <img src="images/verificacion-final-2026-12-22/31-admin-ventanas-completo.png" alt="Ventanas visibles para el cajero">
+    <figcaption><b>Ventanas visibles para el cajero</b>: 22 rutas, casillas, ruta y etiqueta SOLO ADMIN en las bloqueadas.</figcaption>
+  </figure>
+  <figure>
+    <img src="images/verificacion-final-2026-12-22/11-importar.png" alt="Ventana de importar datos">
+    <figcaption><b>/importar</b> — encabezado «Datos: respaldos, importar y exportar» y jerarquía de bloques.</figcaption>
+  </figure>
+</div>
+
+<h2><span class="num">C</span>Agente global, publicidad y propuestas</h2>
+<div class="grid2">
+  <div class="card">
+    <h3>Comprobado</h3>
+    <ul class="checks">
+      <li><b>Globo global</b> en la esquina inferior derecha; en <code>/pos</code> se reubica a la izquierda del panel (<code>left-4 lg:left-[272px]</code>) y no tapa el botón Cobrar. Abre con campo de pregunta, «Nueva conversación» e historial local.</li>
+      <li>Respuestas con <b>Markdown</b> (negritas, listas, tablas, código) renderizadas por <code>src/lib/markdown.tsx</code>. La respuesta del API ahora incluye <code>markdown: true</code>.</li>
+      <li>El agente simulado por OpenAI-compatible pasó <code>/models</code>, <code>/chat/completions</code> y guardó la conversación en BD; con el agente apagado la propuesta cae a <b>plantilla</b> sin bloquear.</li>
+      <li><b>Propuesta antes de la imagen:</b> <code>POST /api/campaigns/[id]/proposal</code> devolvió <code>source:"agente"</code> con título, texto, prompt y descuento; la UI abre el diálogo editable antes de generar.</li>
+      <li><b>Imagen de campaña:</b> con <code>imageModel</code> se creó el PNG de 512×512 (8 063 bytes) en <code>POS_USER_DATA/campaigns/</code>; <code>GET /api/campaigns/1/image</code> respondió 200 <code>image/png</code> (sin EPERM, fuera de <code>public/</code>). Sin <code>imageModel</code>, <code>POST …/image</code> responde 409 <code>needsCanvas</code>.</li>
+      <li><b>Propuestas editables:</b> <code>GET /api/promotions/suggestions</code> devolvió 540 propuestas; PUT guardó un override (título, motivo, 15 %, texto y audiencia) y el GET siguiente lo marcó <code>edited: true</code>; «Restaurar» borró el override y volvió el cálculo del motor.</li>
+    </ul>
+  </div>
+  <div>
+    <figure>
+      <img src="images/verificacion-final-2026-12-22/26-pos-asistente.png" alt="Asistente del POS abierto">
+      <figcaption><b>Asistente del POS</b> abierto sobre la venta en curso: no tapa «Cobrar — $48.00» ni el sidebar.</figcaption>
+    </figure>
+    <figure style="margin-top:14px">
+      <img src="images/verificacion-final-2026-12-22/27-mensajes-crear-publicidad.png" alt="Diálogo Crear publicidad">
+      <figcaption><b>Mensajes y anuncios → Crear publicidad</b>: nombre, texto del anuncio, objetivo, canal y «Crear y proponer imagen».</figcaption>
+    </figure>
+  </div>
+</div>
+
+<h2><span class="num">D</span>Avisos de llegada, clientes y pedidos</h2>
+<div class="card">
+  <div class="grid3">
+    <div>
+      <h3>Imagen si hay pedido</h3>
+      <p class="small">Cuando la llegada viene de un pedido recibido, <code>notifyDeliveryNotices</code> envía WhatsApp con texto y, si el cliente tiene wishlist con producto, adjunta la imagen vía <code>bridgeSend(phone, text, media)</code>. El puente acepta <code>imageBase64</code> en <code>POST /send</code>.</p>
+    </div>
+    <div>
+      <h3>Aviso al cajero si no hay pedido</h3>
+      <p class="small"><code>DeliveryNotice.orderId</code> es ahora <code>Int?</code> (migración aditiva). El ajuste directo de stock crea el aviso con <code>orderId = null</code>; el banner muestra «Llegada directa» y no se envía WhatsApp al cliente.</p>
+    </div>
+    <div>
+      <h3>Clientes desde WhatsApp</h3>
+      <p class="small">Un número desconocido que pregunta por catálogo crea un <code>Customer</code> con <code>pushName || "Cliente WhatsApp"</code>, teléfono y <code>active = true</code>, <code>marketingOptIn = false</code>, y registra auditoría <code>create customer (whatsapp)</code>. La allowlist conserva su comportamiento.</p>
+    </div>
+  </div>
+  <h3>Nuevo Pedido: un solo camino</h3>
+  <p class="small">El diálogo «Nuevo Pedido» ya no muestra el botón final «Crear Pedido (N prods.)»: queda <b>⏸ Guardar en espera</b> (el pedido nace en <code>on_hold</code>) y se activa después con «Marcar como listo» en el detalle. El alta sigue usando el mismo <code>POST /api/orders</code> y el mismo flujo de recepción.</p>
+</div>
+
+<h2><span class="num">G</span>Experiencia de uso (G1–G6)</h2>
+<div class="grid2">
+  <div class="card">
+    <h3>Medible y verificado</h3>
+    <table>
+      <tr><th>Criterio</th><th>Resultado</th></tr>
+      <tr><td><code>text-[Npx]</code> en <code>.tsx</code></td><td class="ok">0 (escala de 5 pasos <code>text-caption…text-h1</code>)</td></tr>
+      <tr><td><code>window.confirm(</code> en <code>.tsx</code></td><td class="ok">0 (ConfirmDialog en 11 sitios)</td></tr>
+      <tr><td><code>alert(</code> en <code>Sidebar.tsx</code></td><td class="ok">0 (toasts; el corte no se cierra si falla)</td></tr>
+      <tr><td>Encabezados en inglés</td><td class="ok">0 (Historial de ventas, Departamentos, Usuarios, Métodos de pago)</td></tr>
+      <tr><td>Botones <code>size="icon"</code> sin <code>aria-label</code></td><td class="ok">0 de 43</td></tr>
+      <tr><td><code>prefers-reduced-motion</code>, foco visible, <code>pointer: coarse</code> ≥ 40 px</td><td class="ok">presentes en <code>globals.css</code></td></tr>
+      <tr><td><code>tabular-nums</code> global</td><td class="ok">en <code>body</code></td></tr>
+      <tr><td>Pruebas / compilación</td><td class="ok">26 archivos · 180 pruebas · tsc 0 · build OK</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Flujo real en navegador (1440×900)</h3>
+    <ul class="checks">
+      <li><code>h1</code> y <code>document.title</code> correctos por ventana: Dashboard, POS, Productos, Clientes, Historial de ventas, Pedidos a proveedores, Reportes, Finanzas, Administración.</li>
+      <li>POS: búsqueda «paracetamol» + «vitamina», 2 productos al carrito, <b>F5 conserva las 2 líneas</b> (clave <code>pos-cart-21</code>); «N» abre el ConfirmDialog «¿Empezar una venta nueva?»; Esc cancela.</li>
+      <li>Productos: «Más filtros» despliega el panel de rangos (Precio mín, etc.).</li>
+      <li>Pedidos: pestañas con contadores reales — Por recibir 16 · En espera 6 · Historial 3.</li>
+      <li>Clientes: diálogo «Nuevo Cliente» con «Nombre», <b>Teléfono</b> y Correo; botones de icono con <code>aria-label</code>.</li>
+      <li>0 errores de JavaScript en las 11 páginas recorridas; único recurso 404: la imagen de un producto cuyo archivo no viaja en el respaldo (vive en <code>POS_USER_DATA/uploads</code>); modo oscuro capturado en login y POS.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Matriz de aceptación</h2>
+<div class="card" style="padding:8px 12px">
+  <table>
+    <tr><th style="width:38%">Criterio del plan</th><th>Evidencia</th><th style="width:12%">Estado</th></tr>
+    <tr><td>A.1 / A.3: proveedor en /admin, redirecciones, sidebar sin enlaces sueltos</td><td>Captura 30-admin-ia-completo · probe OK · 307 a /admin</td><td><span class="tag ok">Pasa</span></td></tr>
+    <tr><td>A.3: cashierWindows filtra menú, rutas y conserva reglas duras</td><td>Sesión CASHIER real (solo / /pos /reports; /customers→/) y HELPER real (sin productos/pedidos)</td><td><span class="tag ok">Pasa</span></td></tr>
+    <tr><td>B.1 / B.2: respaldo programado con catch-up y nube</td><td>Loop a 15 s; copia en /tmp/qa2-cloud y nota en lastResult</td><td><span class="tag ok">Pasa</span></td></tr>
+    <tr><td>B.3: retentionDays = 0 conserva siempre; 1 borra</td><td>Archivo viejo conservado con 0 y eliminado con 1</td><td><span class="tag ok">Pasa</span></td></tr>
+    <tr><td>B.4: importar respaldo JSON subido; JSON ajeno rechazado</td><td>45 603 registros restaurados · 400 para app:"otro"</td><td><span class="tag ok">Pasa</span></td></tr>
+    <tr><td>B.5: «otros programas» solo .dbf/.csv</td><td>400 a .txt/.json/.xlsx · CSV con vista previa 200</td><td><span class="tag ok">Pasa</span></td></tr>
+    <tr><td>C.1 / C.2: globo, Markdown, retiro de /admin/ia, markdown:true</td><td>Captura 26-pos-asistente · chat con respuesta Markdown · <code>markdown: true</code></td><td><span class="tag ok">Pasa</span></td></tr>
+    <tr><td>C.3 / C.4: imagen en POS_USER_DATA y fallback canvas</td><td>PNG 512×512 generado y GET 200; 409 needsCanvas sin modelo</td><td><span class="tag ok">Pasa</span></td></tr>
+    <tr><td>C.5 / C.6: propuesta editable y ProposalOverride</td><td>source agente/plantilla · PUT override → edited:true · reset</td><td><span class="tag ok">Pasa</span></td></tr>
+    <tr><td>D: orderId nullable, imagen WhatsApp, cliente desde WhatsApp, botón final</td><td>Esquema <code>orderId Int?</code> · <code>bridgeSend(to,text,media)</code> · <code>customer.create</code> en inbound · solo «Guardar en espera»</td><td><span class="tag ok">Pasa</span></td></tr>
+    <tr><td>G.7: greps, a11y, POS persistente, contraste, build</td><td>Tabla G y capturas claro/oscuro</td><td><span class="tag ok">Pasa</span></td></tr>
+    <tr><td>Instalador .exe en Windows y publicación del release</td><td>Fuera de este entorno Linux; el plan lo deja explícitamente para después</td><td><span class="tag warn">Pendiente</span></td></tr>
+  </table>
+</div>
+
+<h2>Galería de capturas</h2>
+<p class="lead">Capturas tomadas con Chrome headless (<code>chrome-headless-shell</code>, 1440×900) contra el standalone con la base de QA restaurada. El usuario de prueba es ADMIN en la copia de QA; los datos de negocio (Farmacia Guadalupana) provienen del respaldo real.</p>
+<div class="gallery">
+  <figure><img src="images/verificacion-final-2026-12-22/01-login-light.png" alt="Login claro"><figcaption><b>Login · tema claro</b> — botón sólido de marca y contraste legible.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/02-login-dark.png" alt="Login oscuro"><figcaption><b>Login · tema oscuro</b> — mismo contraste AA.</figcaption></figure>
+  <figure class="wide"><img src="images/verificacion-final-2026-12-22/03-dashboard.png" alt="Dashboard con datos reales"><figcaption><b>Dashboard</b> con datos reales restaurados: ingresos del día, 7 064 productos, 12 usuarios, stock bajo y por caducar.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/04-pos-light.png" alt="POS claro"><figcaption><b>POS</b> — búsqueda, carrito, totales, atajos y botón Cobrar.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/05-pos-dark.png" alt="POS oscuro"><figcaption><b>POS · tema oscuro</b>.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/22-pos-busqueda.png" alt="Búsqueda en POS"><figcaption><b>POS · búsqueda</b> con miniaturas y sugerencias.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/23-pos-carrito.png" alt="Carrito con dos productos"><figcaption><b>POS · carrito</b> con dos productos agregados por búsqueda.</figcaption></figure>
+  <figure class="wide"><img src="images/verificacion-final-2026-12-22/24-pos-tras-recarga.png" alt="POS tras recargar"><figcaption><b>POS tras F5</b> — las 2 líneas siguen en el carrito (persistencia por usuario).</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/25-pos-confirm-dialog.png" alt="ConfirmDialog"><figcaption><b>ConfirmDialog</b> «¿Empezar una venta nueva?» al pulsar N.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/26-pos-asistente.png" alt="Asistente"><figcaption><b>Asistente del POS</b> abierto sin tapar Cobrar.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/06-products-light.png" alt="Productos"><figcaption><b>Productos</b> con encabezado y tabla densa.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/21-products-filtros.png" alt="Más filtros"><figcaption><b>Productos · «Más filtros»</b> desplegado con rangos de precio/stock.</figcaption></figure>
+  <figure class="wide"><img src="images/verificacion-final-2026-12-22/08-admin-light.png" alt="Administración"><figcaption><b>Administración</b> — índice de secciones con anclas y tarjetas configurables.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/30-admin-ia-completo.png" alt="Agente IA en admin"><figcaption><b>Agente de IA — proveedor</b> (sección desplegada).</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/31-admin-ventanas-completo.png" alt="Ventanas del cajero"><figcaption><b>Ventanas visibles para el cajero</b> — casillas y rutas.</figcaption></figure>
+  <figure class="wide"><img src="images/verificacion-final-2026-12-22/32-admin-datos-completo.png" alt="Datos y respaldos"><figcaption><b>Datos: respaldos, importar y exportar</b> — los tres bloques diferenciados.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/10-mensajes.png" alt="Mensajes y anuncios"><figcaption><b>Mensajes y anuncios</b> — propuestas, campañas y bitácora.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/27-mensajes-crear-publicidad.png" alt="Crear publicidad"><figcaption><b>Crear publicidad</b> — diálogo de campaña nueva.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/12-orders.png" alt="Pedidos"><figcaption><b>Pedidos a proveedores</b> — pestañas Por recibir / En espera / Historial.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/13-customers.png" alt="Clientes"><figcaption><b>Clientes</b> — listado y acciones accesibles.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/29-customers-dialog.png" alt="Nuevo cliente"><figcaption><b>Nuevo Cliente</b> — «Teléfono» con acento y campos de superficie.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/14-sales.png" alt="Ventas"><figcaption><b>Historial de ventas</b> (antes «Sales History»).</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/15-reports.png" alt="Reportes"><figcaption><b>Reportes</b> con datos reales y estado vacío accionable.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/16-finance.png" alt="Finanzas"><figcaption><b>Finanzas</b> con tarjetas y verificador.</figcaption></figure>
+  <figure><img src="images/verificacion-final-2026-12-22/11-importar.png" alt="Importar"><figcaption><b>/importar</b> — encabezado y bloques separados.</figcaption></figure>
+</div>
+
+<h2>Archivos y notas</h2>
+<div class="grid2">
+  <div class="card">
+    <h3>Entregables</h3>
+    <ul class="checks">
+      <li>Código: commits <code>faeb741</code> (A–D), <code>7e7c64b</code>, <code>6eb00aa</code>, <code>57c8053</code> (G1–G6) + los ajustes de esta pasada.</li>
+      <li>Capturas: <code>docs/images/verificacion-final-2026-12-22/</code> (29 imágenes + <code>resultados.json</code>).</li>
+      <li>Evidencia de QA: <code>docs/images/verificacion-final-2026-12-22/evidencia/</code> (import-result, chat, config con probe, salida de tsc, vitest y build).</li>
+      <li>Este informe: <code>docs/INFORME-MEJORAS-2026-12-22.html</code> y su versión PDF.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Para tener en cuenta</h3>
+    <ul class="checks">
+      <li>Las pruebas usaron una copia de la base en <code>/tmp</code> con un usuario ADMIN temporal (<code>qa_verif</code>); la base de desarrollo y el respaldo original de la memoria Kingston no se modificaron.</li>
+      <li>Las capturas y la base de QA contienen datos reales del negocio (nombre, ventas, palabra clave de escape). Tratar la carpeta como material sensible.</li>
+      <li>Queda pendiente, igual que en el plan: probar el instalador <code>.exe</code> en Windows y publicar el release después de esa prueba.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="footer">
+  POS System v0.9.62 · Informe generado el 22 de diciembre de 2026 · Verificación ejecutada con Node + Next.js standalone, Chrome headless (CDP) y SQLite. Las cifras de registros provienen de la respuesta real de <code>POST /api/backup/import</code>; las pruebas automatizadas, de <code>npx vitest run</code>.
+</div>
+</div>
+</body>
+</html>

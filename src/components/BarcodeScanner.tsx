@@ -328,7 +328,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected }: BarcodeScanne
             )}
             {status === 'error' && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-ink-950/85 p-4 text-center">
-                <AlertTriangle className="h-6 w-6 text-warn-400" />
+                <AlertTriangle className="h-6 w-6 text-warn-700" />
                 <p className="max-w-xs text-xs text-ink-300">{error}</p>
                 {hasPhotoMode && (
                   <>
@@ -347,7 +347,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected }: BarcodeScanne
                       variant="outline"
                       onClick={() => fileInputRef.current?.click()}
                       disabled={photoWorking}
-                      className="mt-1 border-ok-600 text-ok-400 hover:bg-ok-950"
+                      className="mt-1 border-ok-600 text-ok-700 hover:bg-ok-950"
                     >
                       {photoWorking ? (
                         <span className="flex items-center gap-2">
@@ -380,7 +380,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected }: BarcodeScanne
           </div>
 
           {lastCode && (
-            <p className="flex items-center gap-2 rounded-md border border-ok-700/50 bg-ok-950/40 px-3 py-2 text-sm text-ok-300">
+            <p className="flex items-center gap-2 rounded-md border border-ok-700/50 bg-ok-950/40 px-3 py-2 text-sm text-ok-700">
               <CheckCircle2 className="h-4 w-4" />
               Último código leído: <span className="font-mono">{lastCode}</span>
             </p>
@@ -402,7 +402,7 @@ export function BarcodeScanner({ open, onOpenChange, onDetected }: BarcodeScanne
             variant="outline"
             onClick={() => fileInputRef.current?.click()}
             disabled={photoWorking}
-            className="w-full border-ok-600 text-ok-400 hover:bg-ok-950"
+            className="w-full border-ok-600 text-ok-700 hover:bg-ok-950"
           >
             {photoWorking ? (
               <span className="flex items-center gap-2">

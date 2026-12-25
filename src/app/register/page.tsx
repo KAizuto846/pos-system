@@ -85,9 +85,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <Card className="border-ink-700 bg-ink-800">
+    <Card className="border-line bg-surface">
       <CardHeader>
-        <CardTitle className="text-xl text-ink-100">Create Admin Account</CardTitle>
+        <CardTitle className="text-xl text-fg">Create Admin Account</CardTitle>
         <CardDescription>
           Register the first administrator account for the system
         </CardDescription>
@@ -95,12 +95,12 @@ export default function RegisterPage() {
       <form onSubmit={handleSubmit}>
         <CardContent className="space-y-4">
           {error && (
-            <div className="rounded-md bg-danger-600/20 border border-danger-600/50 px-4 py-3 text-sm text-danger-400">
+            <div className="rounded-md bg-danger-600/20 border border-danger-600/50 px-4 py-3 text-sm text-danger-700">
               {error}
             </div>
           )}
           {success && (
-            <div className="rounded-md bg-ok-600/20 border border-ok-600/50 px-4 py-3 text-sm text-ok-400">
+            <div className="rounded-md bg-ok-600/20 border border-ok-600/50 px-4 py-3 text-sm text-ok-700">
               {success}
             </div>
           )}

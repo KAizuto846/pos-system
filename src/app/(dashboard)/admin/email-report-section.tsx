@@ -258,7 +258,7 @@ export function EmailReportSection() {
  />
  </div>
  <div className="space-y-1.5">
- <Label htmlFor="smtp-pass">Contraseña de aplicación {cfg.hasPassword && <span className="text-ok-600">(guardada )</span>}</Label>
+ <Label htmlFor="smtp-pass">Contraseña de aplicación {cfg.hasPassword && <span className="text-ok-700">(guardada )</span>}</Label>
  <Input
  id="smtp-pass"
  type="password"
@@ -279,7 +279,7 @@ export function EmailReportSection() {
  <Button
  onClick={() => save({ to: cfg.to, smtpUser: cfg.smtpUser, smtpPass: cfg.smtpPass !== '••••••••' ? cfg.smtpPass : undefined })}
  disabled={saving}
- className="bg-brand-strong hover:bg-brand text-white"
+ className="bg-primary hover:bg-primary/90 text-primary-foreground"
  >
  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Guardar cambios
  </Button>

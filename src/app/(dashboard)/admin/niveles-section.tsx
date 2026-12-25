@@ -166,7 +166,7 @@ export function NivelesSection() {
                 <button
                   type="button"
                   onClick={() => removeTier(index)}
-                  className="rounded-md p-2 text-danger-400 hover:bg-danger-500/10"
+                  className="rounded-md p-2 text-danger-700 hover:bg-danger-500/10"
                   title="Quitar nivel"
                   disabled={tier.isDefault}
                 >

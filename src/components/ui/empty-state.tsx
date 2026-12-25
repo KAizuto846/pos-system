@@ -25,7 +25,7 @@ export function EmptyState({
         className
       )}
     >
-      <Icon className="h-10 w-10 text-line-strong" aria-hidden />
+      <Icon className="h-8 w-8 text-fg-subtle/60" aria-hidden />
       <p className="text-body font-medium text-fg">{title}</p>
       {hint && <p className="max-w-sm text-small text-fg-subtle">{hint}</p>}
       {action && <div className="pt-1">{action}</div>}

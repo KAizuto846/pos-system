@@ -1,0 +1,29 @@
+{
+ "30-admin-ia-completo": {
+  "rect": {
+   "x": 464,
+   "y": 1091.5,
+   "width": 768,
+   "height": 537
+  },
+  "path": "/home/riz/Documents/pos-system-main/docs/images/verificacion-final-2026-12-22/30-admin-ia-completo.png"
+ },
+ "31-admin-ventanas-completo": {
+  "rect": {
+   "x": 464,
+   "y": 1836.5,
+   "width": 768,
+   "height": 733
+  },
+  "path": "/home/riz/Documents/pos-system-main/docs/images/verificacion-final-2026-12-22/31-admin-ventanas-completo.png"
+ },
+ "32-admin-datos-completo": {
+  "rect": {
+   "x": 464,
+   "y": 2593.5,
+   "width": 768,
+   "height": 1899.25
+  },
+  "path": "/home/riz/Documents/pos-system-main/docs/images/verificacion-final-2026-12-22/32-admin-datos-completo.png"
+ }
+}

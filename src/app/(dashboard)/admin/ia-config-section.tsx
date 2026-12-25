@@ -112,7 +112,7 @@ export function AiConfigSection() {
         </Button>
       </div>
       {probe && (
-        <div className={`sm:col-span-2 rounded-md border p-3 text-small ${probe.ok ? 'border-ok-500/50 text-fg' : 'border-danger-500/50 text-danger-400'}`}>
+        <div className={`sm:col-span-2 rounded-md border p-3 text-small ${probe.ok ? 'border-ok-500/50 text-fg' : 'border-danger-500/50 text-danger-700'}`}>
           <p>{probe.message}</p>
           {probe.models && probe.models.length > 0 && (
             <p className="mt-1 text-small text-fg-subtle">Modelos: {probe.models.slice(0, 12).join(', ')}{probe.models.length > 12 ? '…' : ''}</p>

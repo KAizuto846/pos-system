@@ -75,7 +75,7 @@ function CategoryChips({ map, tone }: { map: Record<string, number>; tone: 'up' 
         <Badge
           key={cat}
           variant="outline"
-          className={tone === 'down' ? 'border-danger-700/50 text-danger-300' : 'border-ok-700/50 text-ok-300'}
+          className={tone === 'down' ? 'border-danger-700/50 text-danger-700' : 'border-ok-700/50 text-ok-700'}
         >
           {CATEGORY_LABELS[cat] || cat}: {formatCurrency(v)}
         </Badge>

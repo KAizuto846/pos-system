@@ -1051,7 +1051,7 @@ export default function ProductsPage() {
                       <button
                         type="button"
                         onClick={() => removeProductLine(index)}
-                        className="ml-auto text-danger-400 hover:text-danger-300 transition-colors"
+                        className="ml-auto text-danger-700 hover:text-danger-700 transition-colors"
                         title="Eliminar proveedor"
                       >
                         <X className="h-3.5 w-3.5" />
@@ -1066,7 +1066,7 @@ export default function ProductsPage() {
       )}
 
       {formProductLines.some(pl => pl.supplierId === 'all') && (
-        <p className="text-xs text-warn-400">Selecciona un proveedor para cada línea</p>
+        <p className="text-xs text-warn-700">Selecciona un proveedor para cada línea</p>
       )}
     </div>
   );
@@ -1118,7 +1118,7 @@ export default function ProductsPage() {
  };
  const quickItems: PillTabItem[] = [
  { id: 'all', label: 'Todos', count: counts?.total, dotClassName: 'bg-brand' },
- { id: 'active', label: 'Activos', count: counts?.active, dotClassName: 'bg-brand-strong' },
+ { id: 'active', label: 'Activos', count: counts?.active, dotClassName: 'bg-primary' },
  { id: 'inactive', label: 'Inactivos', count: counts?.inactive, dotClassName: 'bg-fg-subtle' },
  { id: 'low', label: 'Stock bajo', count: counts?.lowStock, dotClassName: 'bg-warn-500' },
  { id: 'out', label: 'Sin stock', count: counts?.outOfStock, dotClassName: 'bg-danger-500' },
@@ -1138,11 +1138,11 @@ export default function ProductsPage() {
  <Archive className="mr-2 h-4 w-4" />
  Sugerencias de retiro
  </Button>
- <Button variant="outline" onClick={handleExportCsv} className="border-brand-strong/50 text-brand hover:bg-brand/10">
+ <Button variant="outline" onClick={handleExportCsv} className="border-brand-strong/50 text-brand hover:bg-primary/90/10">
             <Download className="mr-2 h-4 w-4" />
             Exportar CSV
           </Button>
- <Button variant="outline" onClick={() => setPriceUpdateOpen(true)} className="border-brand-strong/50 text-brand hover:bg-brand/10">
+ <Button variant="outline" onClick={() => setPriceUpdateOpen(true)} className="border-brand-strong/50 text-brand hover:bg-primary/90/10">
  <TrendingUp className="mr-2 h-4 w-4" />
  Subir precios
  </Button>
@@ -1170,7 +1170,7 @@ export default function ProductsPage() {
               <form onSubmit={handleCreate}>
                 <div className="grid gap-4 py-4">
                   {formError && (
-                   <div role="alert" aria-live="polite" className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-small text-danger-700 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-300">
+                   <div role="alert" aria-live="polite" className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-small text-danger-700 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-700">
                    {formError}
                    </div>
                    )}
@@ -1179,7 +1179,7 @@ export default function ProductsPage() {
                       <Label htmlFor="create-name">Nombre</Label>
                       <Input id="create-name" value={formName} onChange={(e) => setFormName(e.target.value)} required />
                       {formName.trim() && /CT\/\(?\d+\)\s*$/i.test(formName.trim()) && (
-                        <p className="text-caption text-info-400">
+                        <p className="text-caption text-info-700">
                           Es una caja: se creará automáticamente su producto &quot;Pieza de ...&quot; (código S+código de la caja).
                         </p>
                       )}
@@ -1249,7 +1249,7 @@ export default function ProductsPage() {
  placeholder="Buscar por nombre o código..."
  value={search}
  onChange={(e) => setSearch(e.target.value)}
- className="h-11 w-full rounded-xl border-line bg-surface pl-10 pr-3 text-body shadow-card"
+ className="h-10 w-full pl-10 pr-3 text-body"
  />
  </div>
 
@@ -1405,20 +1405,19 @@ export default function ProductsPage() {
  </div>
  )}
  </div>
-           {/* Gestión de piezas: solo leyenda informativa, sin acciones manuales */}
-      <Card className="border-line bg-surface-2">
-        <CardHeader className="pb-3">
-          <span className="text-base font-semibold leading-none tracking-tight flex items-center gap-2">
-            <PackageOpen className="h-4 w-4 text-info-400" />
-            Gestión de piezas
-          </span>
-          <p className="text-xs text-fg-subtle">
-            Los productos cuyo nombre termina en <span className="font-mono text-fg-muted">CT/(N)</span> (ej. &quot;Paracetamol CT/10&quot;)
-            se consideran cajas. Abrir una caja consume 1 de stock y genera &quot;Pieza de ...&quot; con código <span className="font-mono text-fg-muted">S+</span>.
-            Al vender piezas sin stock se abre una caja automáticamente.
-          </p>
-        </CardHeader>
-      </Card>
+           {/* Gestión de piezas: leyenda plegable (texto pequeño, sin tarjeta) */}
+           <details className="group text-caption text-fg-subtle">
+           <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 text-caption text-fg-muted transition-colors hover:text-fg [&::-webkit-details-marker]:hidden">
+           <PackageOpen className="h-3.5 w-3.5 text-info-700" />
+           ¿Cómo funciona la gestión de piezas?
+           <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
+           </summary>
+           <p className="mt-1.5 max-w-4xl leading-relaxed">
+           Los productos cuyo nombre termina en <span className="font-mono text-fg-muted">CT/(N)</span> (ej. &quot;Paracetamol CT/10&quot;)
+           se consideran cajas. Abrir una caja consume 1 de stock y genera &quot;Pieza de ...&quot; con código <span className="font-mono text-fg-muted">S+</span>.
+           Al vender piezas sin stock se abre una caja automáticamente.
+           </p>
+           </details>
 
       {/* Gestión de cajas */}
       <Card className="border-line bg-surface-2">
@@ -1481,7 +1480,7 @@ export default function ProductsPage() {
                           </div>
                           <p className="text-xs text-fg-subtle mt-0.5">
                             Piezas por caja: <span className="text-fg-muted">{box.unitsPerBox ?? '—'}</span> · Stock:{' '}
-                            <span className={box.stock < 1 ? 'text-danger-400' : 'text-fg-muted'}>{box.stock}</span> · Sobrante
+                            <span className={box.stock < 1 ? 'text-danger-700' : 'text-fg-muted'}>{box.stock}</span> · Sobrante
                             (próx. pedido): <span className="text-fg-muted">{box.boxRemainder} piezas</span>
                           </p>
                         </div>
@@ -1628,7 +1627,7 @@ export default function ProductsPage() {
                                      onClick={() => { setSelectedProduct(product); setStockAdjust('0'); setStockWithBatches(false); setStockOpen(true); }}
                                      title="Ajustar stock"
                                     aria-label="Ajustar stock">
-                                     <PackageOpen className="h-4 w-4 text-warn-400" />
+                                     <PackageOpen className="h-4 w-4 text-warn-700" />
                                    </Button>
                                    <Button variant="ghost" size="icon" aria-label={`Editar ${product.name}`} onClick={() => openEdit(product)}>
                                    <Pencil className="h-4 w-4 text-fg-muted" />
@@ -1637,17 +1636,17 @@ export default function ProductsPage() {
                                    onClick={() => openMovements({ id: product.id, name: product.name })}
                                    title="Ver movimientos de stock"
                                     aria-label="Ver movimientos de stock">
-                                   <History className="h-4 w-4 text-info-500" />
+                                   <History className="h-4 w-4 text-info-700" />
                                    </Button>
                                    <Button variant="ghost" size="icon"
                                    onClick={() => { setSelectedProduct(product); setRetireReason('unsold'); setRetireNote(''); setRetireOpen(true); }}
                                    title="Retirar (conserva el historial)"
                                    disabled={!product.active}
                                     aria-label="Retirar (conserva el historial)">
-                                   <Archive className="h-4 w-4 text-warn-400" />
+                                   <Archive className="h-4 w-4 text-warn-700" />
                                    </Button>
                                    <Button variant="ghost" size="icon" aria-label={`Eliminar ${product.name}`} onClick={() => { setSelectedProduct(product); setDeleteOpen(true); }}>
-                                     <Trash2 className="h-4 w-4 text-danger-400" />
+                                     <Trash2 className="h-4 w-4 text-danger-700" />
                                    </Button>
                                  </div>
                                </TableCell>
@@ -1737,7 +1736,7 @@ export default function ProductsPage() {
                       variant={p === page ? 'default' : 'outline'}
                       size="icon"
                       aria-label={`Ir a la página ${p}`}
- className={`h-8 w-8 text-xs ${p === page ? 'bg-brand-strong hover:bg-brand' : ''}`}
+ className={`h-8 w-8 text-xs ${p === page ? 'bg-primary hover:bg-primary/90' : ''}`}
                       disabled={busy}
                       onClick={() => goToPage(p)}
                     >
@@ -1767,7 +1766,7 @@ export default function ProductsPage() {
           <form onSubmit={handleEdit}>
             <div className="grid gap-4 py-4">
               {formError && (
-               <div role="alert" aria-live="polite" className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-small text-danger-700 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-300">{formError}</div>
+               <div role="alert" aria-live="polite" className="rounded-lg border border-danger-200 bg-danger-50 px-4 py-3 text-small text-danger-700 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-700">{formError}</div>
                )}
               {selectedProduct && (
               <ProductImageEditor
@@ -1896,7 +1895,7 @@ export default function ProductsPage() {
                             <Input type="number" step="0.01" min="0" value={b.costPrice} onChange={(e) => updateBatchRow(index, 'costPrice', e.target.value)} className="h-7 text-xs" placeholder={formCost || '0.00'} disabled={b.removed} />
                           </div>
                           <div className="sm:col-span-1 flex justify-end">
-                            <button type="button" onClick={() => removeBatchRow(index)} className="text-danger-400 hover:text-danger-300 transition-colors" title={isNew ? 'Quitar lote' : 'Eliminar lote'}>
+                            <button type="button" onClick={() => removeBatchRow(index)} className="text-danger-700 hover:text-danger-700 transition-colors" title={isNew ? 'Quitar lote' : 'Eliminar lote'}>
                               <X className="h-3.5 w-3.5" />
                             </button>
                           </div>
@@ -2050,7 +2049,7 @@ export default function ProductsPage() {
  <div className="min-w-0">
  <p className="truncate text-body font-medium text-fg">
  {s.name}{' '}
- <span className={s.verdict === 'retire' ? 'text-danger-600' : 'text-warn-700'}>
+ <span className={s.verdict === 'retire' ? 'text-danger-700' : 'text-warn-700'}>
  · {s.score} ({s.verdict === 'retire' ? 'retirar' : 'revisar'})
  </span>
  </p>
@@ -2116,7 +2115,7 @@ export default function ProductsPage() {
  <div key={m.id} className="flex items-center justify-between gap-3 px-3 py-2 text-body">
  <div className="min-w-0">
  <p className="text-fg">
- <span className={m.delta > 0 ? 'text-ok-600' : 'text-danger-600'}>{m.delta > 0 ? '+' : ''}{m.delta}</span>{' '}
+ <span className={m.delta > 0 ? 'text-ok-700' : 'text-danger-700'}>{m.delta > 0 ? '+' : ''}{m.delta}</span>{' '}
  <span className="text-fg-muted">{m.reason}{m.refType ? ` · ${m.refType}` : ''}</span>
  </p>
  <p className="truncate text-small text-fg-subtle">

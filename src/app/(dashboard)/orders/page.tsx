@@ -177,7 +177,7 @@ function getStatusBadge(status: string) {
     on_hold: 'En espera', ready: 'Listo',
   };
   if (status === 'on_hold') {
-    return <Badge variant="secondary" className="text-xs border-warn-600/60 text-warn-700 dark:text-warn-300">En espera</Badge>;
+    return <Badge variant="secondary" className="text-xs border-warn-600/60 text-warn-700 dark:text-warn-700">En espera</Badge>;
   }
   return <Badge variant={v[status] || 'secondary'} className="text-xs">{l[status] || status}</Badge>;
 }
@@ -1484,7 +1484,7 @@ export default function OrdersPage() {
             <form onSubmit={(e) => { e.preventDefault(); }}>
               <div className="space-y-5 py-4">
                 {formError && (
-                  <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">{formError}</div>
+                  <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-700">{formError}</div>
                 )}
 
                 {/* Pérdida estimada de piezas extra (solo admin, simbólico) */}
@@ -1498,7 +1498,7 @@ export default function OrdersPage() {
                         <p className="text-caption text-fg-muted">
                           Pérdida estimada si no se venden las piezas extra
                         </p>
-                        <p className="text-xl font-semibold text-danger-400">{formatCurrency(estimatedLoss)}</p>
+                        <p className="text-xl font-semibold text-danger-700">{formatCurrency(estimatedLoss)}</p>
                         {lossBreakdown.length > 0 && (
                           <div className="mt-1 space-y-0.5 border-t border-danger-800/60 pt-1">
                             {lossBreakdown.map((p) => (
@@ -1521,7 +1521,7 @@ export default function OrdersPage() {
                           </div>
                           <div className="flex items-center justify-between gap-3 text-xs font-semibold">
                             <span className="text-fg">Ganancia Neta − Pérdidas Totales</span>
-                            <span className={`font-mono ${netAfterLoss >= 0 ? 'text-brand' : 'text-danger-400'}`}>
+                            <span className={`font-mono ${netAfterLoss >= 0 ? 'text-brand' : 'text-danger-700'}`}>
                               {formatCurrency(netAfterLoss)}
                             </span>
                           </div>
@@ -1572,7 +1572,7 @@ export default function OrdersPage() {
 
                 {/* Botones: Calcular + Pendientes + Notas */}
                 <div className="flex items-end gap-2 flex-wrap">
-                  <Button type="button" className="bg-brand-strong hover:bg-brand-strong" onClick={calculateSales} disabled={calculating || !formSupplierId}>
+                  <Button type="button" className="bg-primary hover:bg-primary/90" onClick={calculateSales} disabled={calculating || !formSupplierId}>
                     <Calculator className="mr-2 h-4 w-4" />{calculating ? 'Calculando...' : 'Calcular Ventas'}
                   </Button>
                   {formSupplierId && (
@@ -1581,7 +1581,7 @@ export default function OrdersPage() {
                     </Button>
                     )}
                     {pendingError && (
-                    <div role="alert" className="flex basis-full items-center gap-2 rounded-lg border border-danger-200 bg-danger-50 px-3 py-2 text-small text-danger-700 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-300">
+                    <div role="alert" className="flex basis-full items-center gap-2 rounded-lg border border-danger-200 bg-danger-50 px-3 py-2 text-small text-danger-700 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-700">
                     <span>{pendingError}</span>
                     <Button type="button" variant="outline" size="sm" className="h-7 text-small" onClick={() => { void loadPendingItems(); }}>
                     Reintentar
@@ -1600,7 +1600,7 @@ export default function OrdersPage() {
                 {/* Clientes pidiendo (§7.3.2) */}
  {formSupplierId && demands.length > 0 && (
  <div className="rounded-md border border-warn-600/40 bg-warn-600/10 px-3 py-2 text-xs">
- <button type="button" className="flex w-full items-center justify-between text-left font-medium text-warn-400" onClick={() => setDemandsOpen((v) => !v)}>
+ <button type="button" className="flex w-full items-center justify-between text-left font-medium text-warn-700" onClick={() => setDemandsOpen((v) => !v)}>
  <span>Clientes pidiendo estos productos ({demands.length})</span>
  <span>{demandsOpen ? 'Ocultar' : 'Ver'}</span>
  </button>
@@ -1628,7 +1628,7 @@ export default function OrdersPage() {
                     <div className="flex items-center gap-4">
                       <span className="text-fg-muted"><Package className="h-3.5 w-3.5 inline mr-1 text-brand" />{salesInfo.totalProducts} productos vendidos</span>
                       <span className="text-fg-muted">{salesInfo.totalUnits} unidades</span>
-                      {pendingItems && <Badge variant="outline" className="text-warn-400 border-warn-600">{pendingItems.length} pendientes</Badge>}
+                      {pendingItems && <Badge variant="outline" className="text-warn-700 border-warn-600">{pendingItems.length} pendientes</Badge>}
                     </div>
                   </div>
                 )}
@@ -1643,7 +1643,7 @@ export default function OrdersPage() {
                       <div className="flex items-center gap-2">
                         <Button type="button" variant="ghost" size="sm" className="text-xs" onClick={() => setHiddenRows(new Set())}>Mostrar todo</Button>
                         <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => { const u: Record<string, number> = {}; soldProducts.forEach(p => { u[String(p.productId)] = p.totalSold; }); setQuantities(u); }}>Restaurar ventas</Button>
-                        <Button type="button" variant="ghost" size="sm" className="text-xs text-info-b-400" onClick={() => setShowAddColumn(!showAddColumn)}><Columns className="h-3 w-3 mr-1" />Columna extra</Button>
+                        <Button type="button" variant="ghost" size="sm" className="text-xs text-info-b-700" onClick={() => setShowAddColumn(!showAddColumn)}><Columns className="h-3 w-3 mr-1" />Columna extra</Button>
                       </div>
                     </div>
 
@@ -1683,7 +1683,7 @@ export default function OrdersPage() {
                               <TableHead key={col.id} className="min-w-[90px] text-right">
                                 <div className="flex items-center gap-1 justify-end">
                                   {col.name}
-                                  <button type="button" onClick={() => removeExtraColumn(col.id)} className="text-danger-400 hover:text-danger-300"><Trash2 className="h-3 w-3" /></button>
+                                  <button type="button" onClick={() => removeExtraColumn(col.id)} className="text-danger-700 hover:text-danger-700"><Trash2 className="h-3 w-3" /></button>
                                 </div>
                               </TableHead>
                             ))}
@@ -1695,7 +1695,7 @@ export default function OrdersPage() {
                             return (
                               <TableRow key={product.productId} className={`${hidden ? 'hidden' : ''} hover:bg-line/40 ${(quantities[String(product.productId)] || 0) > 0 ? 'bg-brand/10' : ''}`}>
                                 <TableCell>
-                                  <button type="button" onClick={() => toggleRow(product.productId)} className="text-danger-400 hover:text-danger-300 opacity-60 hover:opacity-100" title="Eliminar fila">
+                                  <button type="button" onClick={() => toggleRow(product.productId)} className="text-danger-700 hover:text-danger-700 opacity-60 hover:opacity-100" title="Eliminar fila">
                                     <Trash2 className="h-3.5 w-3.5" />
                                   </button>
                                 </TableCell>
@@ -1707,10 +1707,10 @@ export default function OrdersPage() {
                                     <Badge variant="outline" className="ml-2 text-brand border-brand-strong text-caption">x{product.unitsPerBox} por caja</Badge>
                                   )}
                                   {product.ghost && (
-                                    <Badge variant="outline" className="ml-2 text-info-400 border-info-700 text-caption">sin inventario</Badge>
+                                    <Badge variant="outline" className="ml-2 text-info-700 border-info-700 text-caption">sin inventario</Badge>
                                   )}
                                   {product.source === 'pendiente' && (
-                                    <Badge variant="outline" className="ml-2 text-warn-400 border-warn-600 text-caption">pendiente</Badge>
+                                    <Badge variant="outline" className="ml-2 text-warn-700 border-warn-600 text-caption">pendiente</Badge>
                                   )}
                                   {product.soldByBox && product.unitsPerBox && (
                                     <div className="text-caption text-fg-subtle mt-0.5">
@@ -1721,7 +1721,7 @@ export default function OrdersPage() {
                                         return (
                                           <>
                                             Vendidas: {product.totalSoldUnits ?? 0} + sobrante {product.boxRemainder ?? 0}{' '}
-                                            · Sobrante para el próximo pedido: <span className="text-warn-400/90">{projected} piezas</span>
+                                            · Sobrante para el próximo pedido: <span className="text-warn-700/90">{projected} piezas</span>
                                           </>
                                         );
                                       })()}
@@ -1770,7 +1770,7 @@ export default function OrdersPage() {
 
                     {/* Hidden rows summary */}
                     {hiddenRows.size > 0 && (
-                      <div className="text-xs text-warn-400 flex items-center gap-1">
+                      <div className="text-xs text-warn-700 flex items-center gap-1">
                         <AlertCircle className="h-3 w-3" />
                         {hiddenRows.size} producto(s) oculto(s) — no se incluirán en el pedido
                       </div>
@@ -1848,10 +1848,10 @@ export default function OrdersPage() {
                   {/* Producto sin inventario (fantasma) */}
                   <div className="rounded-md border border-dashed border-info-700/60 bg-info-950/20 p-3 space-y-2">
                     <div>
-                      <span className="text-sm font-medium text-info-300 flex items-center gap-2">
+                      <span className="text-sm font-medium text-info-700 flex items-center gap-2">
                         <PlusCircle className="h-4 w-4" /> Producto sin inventario
                       </span>
-                      <p className="text-caption text-info-300/70 mt-0.5">
+                      <p className="text-caption text-info-700/70 mt-0.5">
                         Rellénalo como si lo tuvieras: se guarda en el pedido y al confirmar su recepción se crea solo en el inventario.
                         Busca por nombre o código antes de darlo de alta para no duplicar productos.
                       </p>
@@ -1890,7 +1890,7 @@ export default function OrdersPage() {
                         <Input type="number" step="0.01" min="0" placeholder="Precio de venta" value={ghostPrice} onChange={e => setGhostPrice(e.target.value)} onKeyDown={handleGhostKeyDown} />
                       </div>
                     </div>
-<Button type="button" size="sm" variant="outline" className="text-info-300 border-info-700/60 hover:bg-info-500/10" onClick={addGhostProduct} disabled={!ghostName.trim()}>
+<Button type="button" size="sm" variant="outline" className="text-info-700 border-info-700/60 hover:bg-info-500/10" onClick={addGhostProduct} disabled={!ghostName.trim()}>
                       <PlusCircle className="h-3.5 w-3.5 mr-1" />Agregar al pedido
                     </Button>
                   </div>
@@ -1905,7 +1905,7 @@ export default function OrdersPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="border-warn-600/50 text-warn-400 hover:bg-warn-500/10"
+                  className="border-warn-600/50 text-warn-700 hover:bg-warn-500/10"
                   disabled={formLoading || orderedCount === 0}
                   onClick={(e) => handleCreate(e, 'on_hold')}
                 >
@@ -1920,7 +1920,7 @@ export default function OrdersPage() {
         <Dialog open={!!supplierPrompt} onOpenChange={o => { if (!o) setSupplierPrompt(null); }}>
           <DialogContent className="max-w-md border-line bg-surface-2 text-fg">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-warn-400">
+              <DialogTitle className="flex items-center gap-2 text-warn-700">
                 <AlertTriangle className="h-5 w-5" />
                 El producto no pertenece a este proveedor
               </DialogTitle>
@@ -1999,7 +1999,7 @@ export default function OrdersPage() {
                 <TableRow><TableCell colSpan={10} className="py-8 text-center">
                 {ordersError ? (
                   <div className="space-y-2">
-                    <p className="font-medium text-danger-600">No se pudieron cargar los pedidos</p>
+                    <p className="font-medium text-danger-700">No se pudieron cargar los pedidos</p>
                     <p className="text-xs text-fg-muted">{ordersError} · Revisa la configuración o reinicia la app.</p>
                     <button type="button" className="text-xs font-semibold text-brand underline" onClick={() => fetchOrders(1)}>Reintentar</button>
                   </div>
@@ -2031,7 +2031,7 @@ export default function OrdersPage() {
                         </Badge>
                       ) : <span className="text-fg-subtle">—</span>}
                     </TableCell>
-                    <TableCell className={order.status === 'on_hold' ? 'text-warn-400 font-medium' : 'text-fg-subtle'}>
+                    <TableCell className={order.status === 'on_hold' ? 'text-warn-700 font-medium' : 'text-fg-subtle'}>
                       {approxTotal > 0 ? formatCurrency(approxTotal) : '—'}
                     </TableCell>
                     <TableCell className="text-sm text-fg-muted">{formatDate(order.createdAt)}</TableCell>
@@ -2039,7 +2039,7 @@ export default function OrdersPage() {
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="icon" onClick={() => { setSelectedOrder(order); setDetailOpen(true); setEditMode(false); }} title="Ver detalle" aria-label={`Ver detalle del pedido #${order.id}`}><Eye className="h-4 w-4 text-fg-muted" /></Button>
                         {order.status === 'on_hold' && (
-                          <Button variant="ghost" size="icon" onClick={() => setOrderReady(order)} title="Marcar como listo" aria-label={`Marcar como listo el pedido #${order.id}`}><Clock className="h-4 w-4 text-warn-400" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => setOrderReady(order)} title="Marcar como listo" aria-label={`Marcar como listo el pedido #${order.id}`}><Clock className="h-4 w-4 text-warn-700" /></Button>
                         )}
                         {order.status !== 'received' && order.status !== 'cancelled' && (
                           <Button variant="ghost" size="icon" onClick={() => openReceiveDialog(order)} title="Recibir productos" aria-label={`Recibir productos del pedido #${order.id}`}><CheckCircle className="h-4 w-4 text-brand" /></Button>
@@ -2066,7 +2066,7 @@ export default function OrdersPage() {
  }
  }}
  >
- <Trash2 className="h-4 w-4 text-danger-400" />
+ <Trash2 className="h-4 w-4 text-danger-700" />
  </Button>
                       </div>
                     </TableCell>
@@ -2118,14 +2118,14 @@ export default function OrdersPage() {
           </DialogHeader>
           {draftRestored && selectedOrder && (
             <div className="flex shrink-0 items-center justify-between gap-3 rounded-md border border-info-800/60 bg-info-950/20 px-3 py-2">
-              <span className="text-xs text-info-300">
+              <span className="text-xs text-info-700">
                 Se restauró tu avance guardado. Puedes continuar donde te quedaste o descartarlo.
               </span>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={discardReceiveDraft}
-                className="h-7 border-info-700/50 text-xs text-info-400 hover:bg-info-500/10"
+                className="h-7 border-info-700/50 text-xs text-info-700 hover:bg-info-500/10"
               >
                 Descartar
               </Button>
@@ -2181,7 +2181,7 @@ export default function OrdersPage() {
                             <div className="font-mono text-xs text-fg-subtle">
  <span className="mr-2 text-fg-muted">Producto {idx + 1} de {arr.length}</span>
                               {item.product?.barcode || item.productBarcode || '—'}
-                              {!item.product && <span className="ml-2 rounded bg-info-950/60 px-1.5 py-0.5 text-caption text-info-400 border border-info-700/50">se creará al recibir</span>}
+                              {!item.product && <span className="ml-2 rounded bg-info-950/60 px-1.5 py-0.5 text-caption text-info-700 border border-info-700/50">se creará al recibir</span>}
                               <span className="ml-2 text-fg-muted">Stock actual: {currentStock}</span>
                               {isBox && unit > 0 && <span className="ml-2 text-fg-subtle">= {receivedPieces} piezas</span>}
                             </div>
@@ -2196,7 +2196,7 @@ export default function OrdersPage() {
                             />
                             {(receiveBarcodes[item.id] ?? '') !== '' &&
                              (receiveBarcodes[item.id] ?? '') !== (item.product?.barcode || item.productBarcode || '') && (
-                              <div className="text-caption text-info-400 mt-0.5">se actualizará</div>
+                              <div className="text-caption text-info-700 mt-0.5">se actualizará</div>
                             )}
                           </TableCell>
                           <TableCell className="text-center text-fg-muted">
@@ -2211,7 +2211,7 @@ export default function OrdersPage() {
                               onChange={e => setReceiveQuantities(prev => ({ ...prev, [item.id]: Math.min(item.quantity, Math.max(0, parseInt(e.target.value) || 0)) }))}
                               className="w-20 h-8 text-center mx-auto"
                             />
-                            {pending > 0 && <div className="text-caption text-warn-400 mt-0.5">{pending} cajas faltan</div>}
+                            {pending > 0 && <div className="text-caption text-warn-700 mt-0.5">{pending} cajas faltan</div>}
                           </TableCell>
                           <TableCell className="text-center">
                             <Input
@@ -2258,10 +2258,10 @@ export default function OrdersPage() {
               <div className="rounded-md border border-danger-800/60 bg-danger-950/20 p-3 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-sm font-medium text-danger-300 flex items-center gap-2">
+                    <span className="text-sm font-medium text-danger-700 flex items-center gap-2">
                       <AlertTriangle className="h-4 w-4" /> Piezas extras (no pedidas)
                     </span>
-                    <p className="text-caption text-danger-300/70 mt-0.5">
+                    <p className="text-caption text-danger-700/70 mt-0.5">
                       Estas piezas restan de la ganancia neta. Al confirmar se descuentan en finanzas.
                     </p>
                   </div>
@@ -2275,32 +2275,32 @@ export default function OrdersPage() {
                 {receiveExtras.map(extra => (
                   <div key={extra.key} className="grid grid-cols-2 gap-2 items-end sm:grid-cols-12 rounded-md border border-danger-200 bg-danger-50 p-2">
                     <div className="sm:col-span-3">
-                      <Label className="text-caption text-danger-300/80">Producto</Label>
+                      <Label className="text-caption text-danger-700/80">Producto</Label>
                       <div className="text-sm text-danger-100 font-medium truncate flex items-center gap-1.5">
                         <span className="truncate">{extra.name}</span>
                         {extra.productId === null && (
-                          <span className="shrink-0 rounded bg-info-950/60 px-1.5 py-0.5 text-caption text-info-400 border border-info-700/50">sin inventario</span>
+                          <span className="shrink-0 rounded bg-info-950/60 px-1.5 py-0.5 text-caption text-info-700 border border-info-700/50">sin inventario</span>
                         )}
                       </div>
                     </div>
                     <div className="sm:col-span-2">
-                      <Label className="text-caption text-danger-300/80">Cantidad</Label>
+                      <Label className="text-caption text-danger-700/80">Cantidad</Label>
                       <Input type="number" min="1" value={extra.quantity} onChange={e => updateExtra(extra.key, 'quantity', e.target.value)} className="h-8 text-xs" />
                     </div>
                     <div className="sm:col-span-2">
-                      <Label className="text-caption text-danger-300/80">Caduca (MM/AAAA)</Label>
+                      <Label className="text-caption text-danger-700/80">Caduca (MM/AAAA)</Label>
                       <Input type="text" value={extra.expiresAt} onChange={e => updateExtra(extra.key, 'expiresAt', e.target.value)} placeholder="opcional" className="h-8 text-xs" />
                     </div>
                     <div className="sm:col-span-2">
-                      <Label className="text-caption text-danger-300/80">P. Proveedor</Label>
+                      <Label className="text-caption text-danger-700/80">P. Proveedor</Label>
                       <Input type="number" step="0.01" min="0" value={extra.costPrice} onChange={e => updateExtra(extra.key, 'costPrice', e.target.value)} className="h-8 text-xs" />
                     </div>
                     <div className="sm:col-span-2">
-                      <Label className="text-caption text-danger-300/80">P. Venta</Label>
+                      <Label className="text-caption text-danger-700/80">P. Venta</Label>
                       <Input type="number" step="1" min="0" value={extra.price} onChange={e => updateExtra(extra.key, 'price', e.target.value)} className="h-8 text-xs" />
                     </div>
                     <div className="sm:col-span-1 flex justify-end">
-                      <button type="button" onClick={() => removeExtra(extra.key)} className="text-danger-400 hover:text-danger-300 transition-colors" title="Quitar extra">
+                      <button type="button" onClick={() => removeExtra(extra.key)} className="text-danger-700 hover:text-danger-700 transition-colors" title="Quitar extra">
                         <X className="h-4 w-4" />
                       </button>
                     </div>
@@ -2353,7 +2353,7 @@ export default function OrdersPage() {
                       <Input placeholder="P. venta" type="number" step="0.01" min="0" value={extraGhostPrice} onChange={e => setExtraGhostPrice(e.target.value)} className="h-8 text-xs" />
                     </div>
                   </div>
-                  <Button type="button" size="sm" variant="outline" className="h-8 text-xs border-info-700/50 text-info-400 hover:bg-info-500/10" onClick={addExtraGhost} disabled={!extraGhostName.trim()}>
+                  <Button type="button" size="sm" variant="outline" className="h-8 text-xs border-info-700/50 text-info-700 hover:bg-info-500/10" onClick={addExtraGhost} disabled={!extraGhostName.trim()}>
                     <PlusCircle className="h-3 w-3 mr-1" />Agregar extra
                   </Button>
                 </div>
@@ -2397,7 +2397,7 @@ export default function OrdersPage() {
                   <div className="flex justify-between text-sm px-1">
                     <span className="text-fg-muted">Total pedido: <span className="text-fg font-medium">{totalPedido}</span></span>
                     <span className="text-brand">Recibido: <span className="font-medium">{totalRecibido}</span></span>
-                    {totalPendiente > 0 && <span className="text-warn-400">Pendiente: <span className="font-medium">{totalPendiente}</span></span>}
+                    {totalPendiente > 0 && <span className="text-warn-700">Pendiente: <span className="font-medium">{totalPendiente}</span></span>}
                   </div>
                 );
               })()}
@@ -2405,7 +2405,7 @@ export default function OrdersPage() {
           )}
           <DialogFooter className="shrink-0 border-t border-line pt-3">
             <DialogClose asChild><Button variant="secondary">Cancelar</Button></DialogClose>
-            <Button onClick={handleReceive} disabled={receiveLoading} className="bg-brand-strong hover:bg-brand-strong">
+            <Button onClick={handleReceive} disabled={receiveLoading} className="bg-primary hover:bg-primary/90">
               {receiveLoading ? 'Guardando...' : ' Confirmar Recepción'}
             </Button>
           </DialogFooter>
@@ -2437,7 +2437,7 @@ export default function OrdersPage() {
               <div className="flex flex-col gap-2">
                 <div className="flex gap-2 justify-end">
                   {selectedOrder.status === 'on_hold' && (
-                    <Button variant="outline" size="sm" onClick={() => setOrderReady(selectedOrder)} className="text-xs border-brand-strong/50 text-brand hover:bg-brand/10">
+                    <Button variant="outline" size="sm" onClick={() => setOrderReady(selectedOrder)} className="text-xs border-brand-strong/50 text-brand hover:bg-primary/90/10">
                       <Clock className="h-3.5 w-3.5 mr-1" />Marcar como listo
                     </Button>
                   )}
@@ -2463,7 +2463,7 @@ export default function OrdersPage() {
                             return next;
                           });
                         }}
-                        className="h-3.5 w-3.5 border-line-strong data-[state=checked]:bg-brand-strong data-[state=checked]:border-brand-strong"
+                        className="h-3.5 w-3.5 border-line-strong data-[state=checked]:bg-primary data-[state=checked]:border-brand-strong"
                       />
                       {opt.label}
                     </label>
@@ -2473,7 +2473,7 @@ export default function OrdersPage() {
 
               {selectedOrder.status === 'on_hold' && (
                 <div className="rounded-md border border-warn-700/60 bg-warn-950/20 px-4 py-3 text-sm flex items-center justify-between flex-wrap gap-2">
-                  <span className="flex items-center gap-2 text-warn-300">
+                  <span className="flex items-center gap-2 text-warn-700">
                     <Clock className="h-4 w-4" /> Pedido en espera
                   </span>
                   <span className="text-warn-200/90">
@@ -2514,20 +2514,20 @@ export default function OrdersPage() {
                       return (
                         <TableRow key={item.id} className={isExtra ? 'bg-danger-950/40' : pending > 0 ? 'bg-warn-950/20' : ''}>
                           <TableCell className="text-xs text-fg-muted font-mono">
-                            {isExtra ? <AlertTriangle className="h-3.5 w-3.5 text-danger-400 inline mr-1" /> : `${idx + 1}.`}
+                            {isExtra ? <AlertTriangle className="h-3.5 w-3.5 text-danger-700 inline mr-1" /> : `${idx + 1}.`}
                           </TableCell>
                           <TableCell className="text-xs text-fg-muted font-mono">{item.product?.barcode || item.productBarcode || '—'}</TableCell>
-                          <TableCell className={`text-sm ${isExtra ? 'text-danger-300' : 'text-fg'}`}>
+                          <TableCell className={`text-sm ${isExtra ? 'text-danger-700' : 'text-fg'}`}>
                             {orderItemName(item)}
                             {item.isBox && item.unitsPerBox && (
                               <span className="ml-2 text-caption text-brand">x{item.unitsPerBox} por caja</span>
                             )}
-                            {isExtra && <span className="ml-2 text-caption font-semibold text-danger-400">Extra</span>}
-                            {!item.product && !isExtra && <span className="ml-2 text-caption font-semibold text-info-400">Sin inventario</span>}
+                            {isExtra && <span className="ml-2 text-caption font-semibold text-danger-700">Extra</span>}
+                            {!item.product && !isExtra && <span className="ml-2 text-caption font-semibold text-info-700">Sin inventario</span>}
                           </TableCell>
                           <TableCell className="text-center text-fg">{item.quantity}</TableCell>
                           <TableCell className="text-center text-fg-muted">{item.receivedQuantity}</TableCell>
-                          <TableCell className="text-center">{pending > 0 ? <span className="text-warn-400">{pending}</span> : <span className="text-brand"></span>}</TableCell>
+                          <TableCell className="text-center">{pending > 0 ? <span className="text-warn-700">{pending}</span> : <span className="text-brand"></span>}</TableCell>
                         </TableRow>
                       );
                     })}
@@ -2573,7 +2573,7 @@ export default function OrdersPage() {
                             {item.isBox && item.unitsPerBox && (
                               <span className="ml-2 rounded border border-brand-strong/60 px-1.5 py-0.5 text-caption text-brand">x{item.unitsPerBox} por caja</span>
                             )}
-                            {!item.product && <span className="ml-2 rounded bg-info-950/60 px-1.5 py-0.5 text-caption text-info-400 border border-info-700/50">sin inventario</span>}
+                            {!item.product && <span className="ml-2 rounded bg-info-950/60 px-1.5 py-0.5 text-caption text-info-700 border border-info-700/50">sin inventario</span>}
                           </TableCell>
                           <TableCell className="text-center">
                             {editMode ? (
@@ -2586,7 +2586,7 @@ export default function OrdersPage() {
                             )}
                           </TableCell>
                           <TableCell className="text-center text-fg-muted">{item.receivedQuantity}</TableCell>
-                          <TableCell className="text-center">{pending > 0 ? <span className="text-warn-400">{pending}</span> : <span className="text-brand"></span>}</TableCell>
+                          <TableCell className="text-center">{pending > 0 ? <span className="text-warn-700">{pending}</span> : <span className="text-brand"></span>}</TableCell>
                           <TableCell>
                             {editMode && item.receivedQuantity > 0 ? (
                               <span className="text-xs text-fg-subtle">{item.notes || '—'}</span>
@@ -2600,7 +2600,7 @@ export default function OrdersPage() {
                                 type="button"
                                 onClick={() => removeEditedItem(item.id)}
                                 disabled={item.receivedQuantity > 0}
-                                className="text-danger-400 hover:text-danger-300 disabled:opacity-30 transition-colors"
+                                className="text-danger-700 hover:text-danger-700 disabled:opacity-30 transition-colors"
                                 title={item.receivedQuantity > 0 ? 'No se puede quitar: ya tiene piezas recibidas' : 'Quitar del pedido'}
                               >
                                 <Trash2 className="h-4 w-4" />

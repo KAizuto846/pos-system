@@ -30,19 +30,19 @@ export default function Header({ title, onMenuClick }: HeaderProps) {
   }, [windowTitle, businessName]);
 
   return (
-    <header className="flex h-16 items-center justify-between border-b border-line bg-surface px-4 lg:px-6">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-3 sm:px-4 xl:px-6">
       <div className="flex min-w-0 items-center gap-3">
         <Button
           variant="ghost"
           size="icon"
-          className="text-fg-muted hover:text-fg lg:hidden"
+          className="text-fg-muted hover:text-fg md:hidden"
           onClick={onMenuClick}
           aria-label="Abrir el menú"
         >
           <Menu className="h-5 w-5" />
         </Button>
         <div className="min-w-0">
-          <h1 className="truncate text-title font-semibold tracking-tight text-fg">{windowTitle}</h1>
+          <h1 className="truncate text-body font-semibold tracking-tight text-fg sm:text-title">{windowTitle}</h1>
           {businessName && (
             <p className="hidden truncate text-small text-fg-subtle sm:block">{businessName}</p>
           )}

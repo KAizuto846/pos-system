@@ -233,7 +233,7 @@ export default function GlobalShortcuts({ isAdmin, role }: { isAdmin: boolean; r
                       onMouseEnter={() => setActive(index)}
                       onClick={() => item.href && go(item.href, item.id)}
                       className={`flex w-full items-center justify-between gap-3 px-4 py-2 text-left text-body ${
-                        index === active ? 'bg-brand-strong/15 text-fg' : 'text-fg-muted hover:bg-surface-2'
+                        index === active ? 'bg-primary/15 text-fg' : 'text-fg-muted hover:bg-surface-2'
                       }`}
                     >
                       <span className="truncate">{item.label}</span>

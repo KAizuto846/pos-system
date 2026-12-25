@@ -158,7 +158,7 @@ export default function CashOpeningModal({
  onInteractOutside={(e) => e.preventDefault()}
  >
  <DialogHeader className="items-center text-center sm:text-center">
- <div className="mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-brand-strong/15">
+ <div className="mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-primary/15">
  <Banknote className="h-6 w-6 text-brand-strong" />
  </div>
  <DialogTitle className="text-lg">Inicio de caja</DialogTitle>
@@ -197,7 +197,7 @@ export default function CashOpeningModal({
  />
  </div>
  {error ? (
- <p className="text-center text-xs text-danger-600">{error}</p>
+ <p className="text-center text-xs text-danger-700">{error}</p>
  ) : (
  <p className="flex items-center justify-center gap-1.5 text-center text-caption text-fg-subtle">
  <Lock className="h-3 w-3" />
@@ -266,7 +266,7 @@ export default function CashOpeningModal({
  </Button>
  </div>
  {escapeError ? (
- <p className="text-xs text-danger-600">{escapeError}</p>
+ <p className="text-xs text-danger-700">{escapeError}</p>
  ) : escapeEnabled ? (
  <p className="text-caption text-fg-subtle">
  Continúa sin registrar la apertura. Quedará registrado en la auditoría que usaste la palabra clave.

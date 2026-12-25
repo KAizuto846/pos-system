@@ -63,7 +63,7 @@ export default function ReminderStack() {
           className="pointer-events-auto rounded-lg border border-warn-500/60 bg-surface p-3 shadow-xl"
         >
           <div className="flex items-start gap-2">
-            <Bell className="mt-0.5 h-4 w-4 shrink-0 text-warn-500" />
+            <Bell className="mt-0.5 h-4 w-4 shrink-0 text-warn-700" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-body font-semibold text-fg">{r.event.title}</p>
               {r.event.description ? (
@@ -79,7 +79,7 @@ export default function ReminderStack() {
               type="button"
               disabled={busy === r.id}
               onClick={() => void act(r.id, 'done')}
-              className="inline-flex items-center gap-1 rounded-md bg-ok-600 px-2.5 py-1.5 text-small font-medium text-white hover:bg-ok-500 disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md bg-ok-700 px-2.5 py-1.5 text-small font-medium text-canvas hover:bg-ok-600 disabled:opacity-50"
             >
               <Check className="h-3.5 w-3.5" /> Hecho
             </button>

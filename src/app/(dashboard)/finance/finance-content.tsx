@@ -704,7 +704,7 @@ export default function FinancePage() {
   {compare.revenue.yesterday > 0 ? (
   <>
   ayer {formatCurrency(compare.revenue.yesterday)}{' '}
-  <span className={compare.revenue.today >= compare.revenue.yesterday ? 'text-ok-600 dark:text-ok-300 font-semibold' : 'text-danger-600 dark:text-danger-300 font-semibold'}>
+  <span className={compare.revenue.today >= compare.revenue.yesterday ? 'text-ok-700 dark:text-ok-700 font-semibold' : 'text-danger-700 dark:text-danger-700 font-semibold'}>
   {compare.revenue.today >= compare.revenue.yesterday ? '▲' : '▼'}{' '}
   {Math.abs(Math.round((compare.revenue.today / Math.max(1, compare.revenue.yesterday) - 1) * 100))}%
   </span>
@@ -719,7 +719,7 @@ export default function FinancePage() {
   {compare.profit.yesterday > 0 ? (
   <>
   ayer {formatCurrency(compare.profit.yesterday)}{' '}
-  <span className={compare.profit.today >= compare.profit.yesterday ? 'text-ok-600 dark:text-ok-300 font-semibold' : 'text-danger-600 dark:text-danger-300 font-semibold'}>
+  <span className={compare.profit.today >= compare.profit.yesterday ? 'text-ok-700 dark:text-ok-700 font-semibold' : 'text-danger-700 dark:text-danger-700 font-semibold'}>
   {compare.profit.today >= compare.profit.yesterday ? '▲' : '▼'}{' '}
   {Math.abs(Math.round((compare.profit.today / Math.max(1, compare.profit.yesterday) - 1) * 100))}%
   </span>
@@ -763,7 +763,7 @@ export default function FinancePage() {
               <RotateCcw className="mr-2 h-4 w-4" />
               Reiniciar
             </Button>
-            <Button onClick={() => openCashDialog('INCOME')} className="bg-brand-strong hover:bg-brand-strong/90">
+            <Button onClick={() => openCashDialog('INCOME')} className="bg-primary hover:bg-primary/90/90">
               <ArrowUpFromLine className="mr-2 h-4 w-4" />
               Ingreso
             </Button>
@@ -820,12 +820,12 @@ export default function FinancePage() {
             <p className="text-xs text-fg-subtle mt-1">
             {summary ? `${summary.sales.count} transacciones` : ''}
             {summary?.comparison?.revenue?.pct && (
-            <span className={`ml-2 font-medium ${parseFloat(summary.comparison.revenue.pct) >= 0 ? 'text-brand' : 'text-danger-600'}`}>
+            <span className={`ml-2 font-medium ${parseFloat(summary.comparison.revenue.pct) >= 0 ? 'text-brand' : 'text-danger-700'}`}>
             {parseFloat(summary.comparison.revenue.pct) >= 0 ? '▲' : '▼'} {Math.abs(parseFloat(summary.comparison.revenue.pct))}% vs anterior
             </span>
             )}
             {summary && summary.sales.refunded?.amount > 0 && (
-            <span className="ml-2 text-danger-600">
+            <span className="ml-2 text-danger-700">
             (Reembolsado: {formatCurrency(summary.sales.refunded.amount)})
             </span>
             )}
@@ -845,7 +845,7 @@ export default function FinancePage() {
             <p className="text-xs text-fg-subtle mt-1">
               Margen: {summary ? `${summary.sales.profitMargin}%` : '—'}
               {summary && summary.sales.purchases?.excess > 0 && (
-                <span className="ml-2 text-danger-600">
+                <span className="ml-2 text-danger-700">
                   (Nota excedió el costo: -{formatCurrency(summary.sales.purchases.excess)})
                 </span>
               )}
@@ -861,21 +861,21 @@ export default function FinancePage() {
         <Card className="border-line bg-surface">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-fg-muted">Costo Total</CardTitle>
-            <TrendingDown className="h-4 w-4 text-danger-600" />
+            <TrendingDown className="h-4 w-4 text-danger-700" />
           </CardHeader>
           <CardContent>
-            <div className="text-h1 font-semibold tracking-tight text-danger-600">
+            <div className="text-h1 font-semibold tracking-tight text-danger-700">
               {summary ? formatCurrency(summary.sales.totalCost - (summary.sales.purchases?.fromCost || 0)) : '—'}
             </div>
             <p className="text-xs text-fg-subtle mt-1">
               Costo de productos vendidos
               {summary && summary.sales.purchases?.fromCost > 0 && (
-                <span className="text-danger-600">
+                <span className="text-danger-700">
                   {' '}− nota pagada ({formatCurrency(summary.sales.purchases.fromCost)})
                 </span>
               )}
               {summary && summary.sales.purchases?.excess > 0 && (
-                <span className="text-danger-600">
+                <span className="text-danger-700">
                   {' '}(excedente de la nota: -{formatCurrency(summary.sales.purchases.excess)} en ganancias)
                 </span>
               )}
@@ -889,12 +889,12 @@ export default function FinancePage() {
         <Wallet className="h-4 w-4 text-warn-700" />
         </CardHeader>
         <CardContent>
-        <div className={`text-h1 font-semibold tracking-tight ${(summary?.cash.balance ?? 0) >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
+        <div className={`text-h1 font-semibold tracking-tight ${(summary?.cash.balance ?? 0) >= 0 ? 'text-warn-700' : 'text-danger-700'}`}>
         {summary ? formatCurrency(summary.cash.balance) : '—'}
         </div>
         <div className="flex gap-3 text-xs text-fg-subtle mt-1">
         <span className="text-brand">+{formatCurrency(summary?.cash.incomeTotal || 0)}</span>
-        <span className="text-danger-600">-{formatCurrency(summary?.cash.expenseTotal || 0)}</span>
+        <span className="text-danger-700">-{formatCurrency(summary?.cash.expenseTotal || 0)}</span>
         </div>
         </CardContent>
         </Card>
@@ -905,7 +905,7 @@ export default function FinancePage() {
         <Landmark className="h-4 w-4 text-brand" />
         </CardHeader>
         <CardContent>
-        <div className={`text-h1 font-semibold tracking-tight ${(summary?.freeCash ?? 0) >= 0 ? 'text-brand' : 'text-danger-600'}`}>
+        <div className={`text-h1 font-semibold tracking-tight ${(summary?.freeCash ?? 0) >= 0 ? 'text-brand' : 'text-danger-700'}`}>
         {summary ? formatCurrency(summary.freeCash) : '—'}
         </div>
         <p className="text-xs text-fg-subtle mt-1">
@@ -920,7 +920,7 @@ export default function FinancePage() {
         <Card className="border-line bg-surface">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-fg-muted">Para no perder</CardTitle>
-        <TrendingUp className="h-4 w-4 text-info-600" />
+        <TrendingUp className="h-4 w-4 text-info-700" />
         </CardHeader>
         <CardContent>
         <div className="text-h1 font-semibold tracking-tight text-fg">
@@ -982,7 +982,7 @@ export default function FinancePage() {
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-fg-muted">Costo total</span>
-                    <span className="font-semibold text-danger-600">{formatCurrency(pm.sales.totalCost)}</span>
+                    <span className="font-semibold text-danger-700">{formatCurrency(pm.sales.totalCost)}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-fg-muted">Ganancia neta</span>
@@ -991,7 +991,7 @@ export default function FinancePage() {
                   <Separator className="bg-ink-100" />
                   <div className="flex justify-between items-center">
                     <span className="text-fg-muted">Disponible</span>
-                    <span className={`font-semibold ${pm.available >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
+                    <span className={`font-semibold ${pm.available >= 0 ? 'text-warn-700' : 'text-danger-700'}`}>
                       {formatCurrency(pm.available)}
                     </span>
                   </div>
@@ -1084,7 +1084,7 @@ export default function FinancePage() {
                         <CategoryIcon cat={cat} />
                         <span className="text-fg-muted">{CATEGORY_LABELS[cat] || cat}</span>
                       </span>
-                      <span className="font-semibold text-danger-600">-{formatCurrency(amt)}</span>
+                      <span className="font-semibold text-danger-700">-{formatCurrency(amt)}</span>
                     </div>
                   ))}
                   <Separator className="bg-ink-100" />
@@ -1092,7 +1092,7 @@ export default function FinancePage() {
                     <span className="flex items-center gap-2 text-sm text-warn-700">
                       <Wallet className="h-4 w-4" /> Balance
                     </span>
-                    <span className={`font-semibold text-lg ${summary.cash.balance >= 0 ? 'text-warn-700' : 'text-danger-600'}`}>
+                    <span className={`font-semibold text-lg ${summary.cash.balance >= 0 ? 'text-warn-700' : 'text-danger-700'}`}>
                       {formatCurrency(summary.cash.balance)}
                     </span>
                   </div>
@@ -1111,7 +1111,7 @@ export default function FinancePage() {
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-fg-muted">Costo de productos</span>
-                    <span className="font-semibold text-danger-600">{formatCurrency(summary.sales.totalCost)}</span>
+                    <span className="font-semibold text-danger-700">{formatCurrency(summary.sales.totalCost)}</span>
                   </div>
                   <Separator className="bg-ink-100" />
                   <div className="flex justify-between items-center">
@@ -1231,7 +1231,7 @@ export default function FinancePage() {
                         </div>
                       </div>
                       <span className={`shrink-0 text-sm font-semibold ${
-                        entry.type === 'INCOME' ? 'text-brand' : 'text-danger-600'
+                        entry.type === 'INCOME' ? 'text-brand' : 'text-danger-700'
                       }`}>
                         {entry.type === 'INCOME' ? '+' : '-'}{formatCurrency(entry.amount)}
                       </span>
@@ -1369,8 +1369,8 @@ export default function FinancePage() {
                             {p.barcode && <p className="text-caption text-fg-subtle font-mono">{p.barcode}</p>}
                           </td>
                           <td className="px-3 py-2.5 text-fg font-mono">{formatCurrency(p.publicPrice)}</td>
-                          <td className="px-3 py-2.5 text-danger-600 font-mono">{formatCurrency(p.costPrice)}</td>
-                          <td className={`px-3 py-2.5 font-mono font-semibold ${p.profit >= 0 ? 'text-brand' : 'text-danger-600'}`}>
+                          <td className="px-3 py-2.5 text-danger-700 font-mono">{formatCurrency(p.costPrice)}</td>
+                          <td className={`px-3 py-2.5 font-mono font-semibold ${p.profit >= 0 ? 'text-brand' : 'text-danger-700'}`}>
                             {formatCurrency(p.profit)}
                           </td>
                           <td className="px-3 py-2.5">
@@ -1451,7 +1451,7 @@ export default function FinancePage() {
  Es semanal
  </label>
  </div>
- <Button onClick={saveFixed} disabled={fxSaving} className="w-full bg-brand-strong hover:bg-brand text-white">
+ <Button onClick={saveFixed} disabled={fxSaving} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
  {fxSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Agregar
  </Button>
 
@@ -1468,7 +1468,7 @@ export default function FinancePage() {
  <Button variant="ghost" size="sm" className="h-7 text-xs text-fg-muted" onClick={() => toggleFixed(fx)}>
  {fx.active ? 'Desactivar' : 'Activar'}
  </Button>
- <Button variant="ghost" size="sm" className="h-7 text-xs text-danger-600" onClick={() => deleteFixed(fx)}>
+ <Button variant="ghost" size="sm" className="h-7 text-xs text-danger-700" onClick={() => deleteFixed(fx)}>
  Eliminar
  </Button>
  </div>
@@ -1507,7 +1507,7 @@ export default function FinancePage() {
               <div className="flex gap-2">
                 <Button type="button" variant={cashType === 'INCOME' ? 'default' : 'outline'}
                   onClick={() => { setCashType('INCOME'); setCashCategory('manual_deposit'); }}
-                  className={cashType === 'INCOME' ? 'bg-brand-strong flex-1' : 'border-line-strong text-fg-muted flex-1'}>
+                  className={cashType === 'INCOME' ? 'bg-primary flex-1' : 'border-line-strong text-fg-muted flex-1'}>
                   <ArrowUpFromLine className="mr-2 h-4 w-4" /> Ingreso
                 </Button>
                 <Button type="button" variant={cashType === 'EXPENSE' ? 'default' : 'outline'}
@@ -1567,7 +1567,7 @@ export default function FinancePage() {
               <div className="space-y-2">
                 <Label className="flex items-center gap-1">
                   Método de pago
-                  {cashType === 'EXPENSE' && <span className="text-danger-600">*</span>}
+                  {cashType === 'EXPENSE' && <span className="text-danger-700">*</span>}
                 </Label>
                 <Select
                   value={cashPaymentMethod}

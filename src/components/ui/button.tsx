@@ -6,27 +6,27 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand/60 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 active:scale-[0.98]",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 active:scale-[0.98]",
   {
     variants: {
       variant: {
         default:
-          "bg-brand-strong text-white hover:bg-brand shadow-card",
+          "bg-primary text-primary-foreground hover:bg-primary/90",
         destructive:
-          "bg-danger-600/90 text-white hover:bg-danger-600",
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
-          "border border-line bg-canvas text-fg hover:bg-ink-200/70",
+          "border border-line bg-surface text-fg hover:border-line-strong hover:bg-fg/[0.04]",
         secondary:
-          "bg-ink-100 text-fg hover:bg-ink-200",
+          "bg-surface-3 text-fg hover:bg-fg/[0.08]",
         ghost:
-          "text-fg-muted hover:bg-ink-200/70 hover:text-fg",
+          "text-fg-muted hover:bg-fg/[0.06] hover:text-fg",
         link:
-          "text-brand hover:text-ok-400 underline-offset-4 hover:underline",
+          "text-brand hover:text-brand-strong underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-9 px-4 py-2",
-        sm: "h-8 rounded-lg px-3 text-xs",
-        lg: "h-10 rounded-lg px-6",
+        default: "h-9 px-3.5 py-2",
+        sm: "h-8 rounded-lg px-3 text-small",
+        lg: "h-10 rounded-lg px-5",
         icon: "h-9 w-9",
       },
     },

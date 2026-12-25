@@ -17,15 +17,15 @@ export default function DashboardError({
   }, [error]);
 
   return (
-    <div className="mx-auto max-w-xl space-y-3 rounded-xl border border-danger-600/50 bg-danger-600/15 px-5 py-6 text-sm text-danger-300">
-      <h2 className="text-base font-semibold text-danger-400">Esta pantalla no se pudo cargar</h2>
+    <div className="mx-auto max-w-xl space-y-3 rounded-xl border border-danger-600/50 bg-danger-600/15 px-5 py-6 text-sm text-danger-700">
+      <h2 className="text-base font-semibold text-danger-700">Esta pantalla no se pudo cargar</h2>
       <p className="text-xs break-words">{error.message || "Error desconocido"}</p>
       {error.digest ? <p className="text-caption text-fg-muted">Código: {error.digest}</p> : null}
       <div className="flex gap-3 pt-1">
         <button
           type="button"
           onClick={() => reset()}
-          className="rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white"
+          className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
         >
           Reintentar
         </button>

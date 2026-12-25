@@ -99,7 +99,7 @@ export default function NoticeCenter() {
  >
  <Bell className="h-4 w-4" />
  {count > 0 && (
- <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-600 px-1 text-caption font-semibold text-white">
+ <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger-700 px-1 text-caption font-semibold text-canvas">
  {count}
  </span>
  )}
@@ -125,7 +125,7 @@ export default function NoticeCenter() {
  {visibleAlerts.map((a) => (
  <div key={a.id} className="rounded-lg border border-line bg-surface-2 p-3">
  <div className="flex items-start gap-2">
- <PackageX className="mt-0.5 h-4 w-4 shrink-0 text-danger-500" />
+ <PackageX className="mt-0.5 h-4 w-4 shrink-0 text-danger-700" />
  <div className="min-w-0 flex-1">
  <p className="text-small font-medium text-fg">{a.productName}</p>
  <p className="text-caption text-fg-muted">Venta #{a.saleId} · {a.quantitySold} cobrada(s) · stock {a.stockBefore} → {a.stockAfter}</p>
@@ -149,7 +149,7 @@ export default function NoticeCenter() {
  {visibleNotices.map((n) => (
  <div key={n.id} className="rounded-lg border border-line bg-surface-2 p-3">
  <div className="flex items-start gap-2">
- <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn-500" />
+ <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn-700" />
  <div className="min-w-0 flex-1">
  <p className="text-small font-medium text-fg">Pedido de {n.customerName}</p>
  <p className="text-caption text-fg-muted">{n.orderId ? `Pedido #${n.orderId}` : 'Llegada directa'} · {n.supplierName} · {n.items.map((i) => `${i.name}${i.quantity ? ` ×${i.quantity}` : ''}`).join(', ')}</p>

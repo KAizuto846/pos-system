@@ -11,11 +11,9 @@ import { UserThemeToggle } from '@/components/UserThemeToggle';
 import {
  Users,
  Package,
- DollarSign,
  CalendarClock,
  Download,
  Filter,
- TrendingUp,
  AlertTriangle,
 } from 'lucide-react';
 import {
@@ -243,142 +241,114 @@ export default function DashboardPage() {
  });
 
  return (
- <div className="flex flex-col gap-6">
- {/* ── Error de carga: antes la página quedaba en blanco ── */}
- {statsError && (
- <div className="rounded-xl border border-danger-600/50 bg-danger-600/15 px-4 py-3 text-sm text-danger-300">
- <p className="font-semibold text-danger-400">No se pudieron cargar los datos del tablero</p>
- <p className="mt-1 text-xs">{statsError}</p>
- <button type="button" className="mt-2 text-xs font-semibold underline" onClick={() => window.location.reload()}>
+   <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-6 xl:grid-cols-12">
+     {statsError && (
+ <div className="rounded-xl border border-danger-600/40 bg-danger-600/10 px-4 py-3 text-small text-danger-700 lg:col-span-6 xl:col-span-12">
+ <p className="font-semibold text-danger-700">No se pudieron cargar los datos del tablero</p>
+ <p className="mt-1 text-caption">{statsError}</p>
+ <button type="button" className="mt-2 text-caption font-semibold underline" onClick={() => window.location.reload()}>
  Reintentar
  </button>
  </div>
  )}
- {/* ── Hero: Hoy + tema ── */}
- <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
- <div>
- <h2 className="text-h1 font-semibold tracking-tight text-fg">Hoy</h2>
- <p className="mt-1 text-body text-fg-muted">{today}</p>
- </div>
- <div className="flex items-center gap-3">
+
+ {/* ── Encabezado: Hoy + fecha + selector de tema ── */}
+ <div className="flex flex-wrap items-center justify-between gap-2 lg:col-span-6 xl:col-span-12">
+ <h2 className="text-title font-semibold tracking-tight text-fg">
+ Hoy
+ <span className="ml-2 text-small font-normal text-fg-muted first-letter:uppercase">{today}</span>
+ </h2>
  <UserThemeToggle />
  </div>
- </div>
 
-
- {widgets.includes('wheat') && (<div style={{ order: Math.max(0, widgets.indexOf('wheat')) }}><WheatField /></div>) }
-
- {/* ── Métricas: ingreso protagonista + secundarias ── */}
- {widgets.includes('kpis') && (
- <div style={{ order: Math.max(0, widgets.indexOf('kpis')) }}>
- <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
- {loading ? (
- Array.from({ length: 4 }).map((_, i) => (
- <Card key={i} className="border-line bg-surface lg:col-span-2">
- <CardContent className="pt-6">
- <Skeleton className="h-4 w-24 bg-ink-100" />
- <Skeleton className="mt-3 h-9 w-16 bg-ink-100" />
- </CardContent>
- </Card>
- ))
- ) : (
- <>
- <Card className="border border-line bg-surface shadow-card lg:col-span-2">
- <CardContent className="flex h-full flex-col justify-between gap-6 pt-6">
- <div className="flex items-center justify-between">
- <span className="text-sm font-medium text-fg-muted">Ingresos de hoy</span>
- <DollarSign className="h-5 w-5 text-brand-strong" aria-hidden />
+ {widgets.includes('wheat') && (
+ <div className="lg:col-span-6 xl:col-span-12" style={{ order: Math.max(0, widgets.indexOf('wheat')) }}>
+ <WheatField />
  </div>
- <div className="flex flex-wrap items-end justify-between gap-3 border-t border-dashed border-line pt-4">
- <span className="font-mono text-figure font-semibold tracking-tight text-fg tabular-nums">
- {formatCurrency(stats?.todayRevenue || 0)}
- </span>
- <span className="text-small text-fg-muted">
- {stats?.todaySales ?? 0} {stats?.todaySales === 1 ? 'venta' : 'ventas'}
- </span>
- </div>
- </CardContent>
- </Card>
-
- <Card className="border-line bg-surface">
- <CardContent className="pt-6">
- <div className="flex items-center justify-between">
- <span className="text-sm font-medium text-fg-muted">Productos</span>
- <div className="rounded-lg bg-brand-strong/10 p-2">
- <Package className="h-4 w-4 text-brand-strong" />
- </div>
- </div>
- <div className="mt-3 text-3xl font-semibold tracking-tight text-fg">
- {stats?.totalProducts ?? 0}
- </div>
- <p className="mt-1 text-small text-fg-subtle">en catálogo</p>
- </CardContent>
- </Card>
-
- <Card className="border-line bg-surface">
- <CardContent className="pt-6">
- <div className="flex items-center justify-between">
- <span className="text-sm font-medium text-fg-muted">Usuarios</span>
- <div className="rounded-lg bg-info-b-500/10 p-2">
- <Users className="h-4 w-4 text-info-b-600" />
- </div>
- </div>
- <div className="mt-3 text-3xl font-semibold tracking-tight text-fg">
- {stats?.totalUsers ?? 0}
- </div>
- <p className="mt-1 text-small text-fg-subtle">registrados</p>
- </CardContent>
- </Card>
- </>
  )}
+
+ {/* ── Métricas: una sola superficie, tres cifras separadas por pelos ── */}
+ {widgets.includes('kpis') && (
+ <div className="lg:col-span-6 xl:col-span-12" style={{ order: Math.max(0, widgets.indexOf('kpis')) }}>
+ <Card>
+ {loading ? (
+ <div className="grid grid-cols-1 divide-y divide-line/70 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+ {Array.from({ length: 3 }).map((_, i) => (
+ <div key={i} className="p-4 sm:p-5">
+ <Skeleton className="h-4 w-24" />
+ <Skeleton className="mt-3 h-8 w-28" />
+ <Skeleton className="mt-2 h-3 w-20" />
  </div>
+ ))}
+ </div>
+ ) : (
+ <div className="grid grid-cols-1 divide-y divide-line/70 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+ <div className="p-4 sm:p-5">
+ <p className="text-small text-fg-muted">Ingresos de hoy</p>
+ <p className="mt-1.5 font-mono text-figure font-semibold tracking-tight text-fg tabular-nums">
+ {formatCurrency(stats?.todayRevenue || 0)}
+ </p>
+ <p className="mt-1 text-caption text-fg-subtle">
+ {stats?.todaySales ?? 0} {stats?.todaySales === 1 ? 'venta' : 'ventas'} registradas
+ </p>
+ </div>
+ <div className="p-4 sm:p-5">
+ <p className="text-small text-fg-muted">Productos</p>
+ <p className="mt-1.5 font-mono text-figure font-semibold tracking-tight text-fg tabular-nums">
+ {stats?.totalProducts ?? 0}
+ </p>
+ <p className="mt-1 text-caption text-fg-subtle">en catálogo</p>
+ </div>
+ <div className="p-4 sm:p-5">
+ <p className="text-small text-fg-muted">Usuarios</p>
+ <p className="mt-1.5 font-mono text-figure font-semibold tracking-tight text-fg tabular-nums">
+ {stats?.totalUsers ?? 0}
+ </p>
+ <p className="mt-1 text-caption text-fg-subtle">registrados</p>
+ </div>
+ </div>
+ )}
+ </Card>
  </div>
  )}
 
  {/* ── Calendario y tareas ── */}
  {widgets.includes('calendar') && (
- <div style={{ order: Math.max(0, widgets.indexOf('calendar')) }}>
+ <div className="lg:col-span-3 xl:col-span-4" style={{ order: Math.max(0, widgets.indexOf('calendar')) }}>
  <AgendaWidget />
  </div>
  )}
 
  {/* ── Ventas de los últimos 7 días ── */}
  {widgets.includes('weekSales') && (
- <div style={{ order: Math.max(0, widgets.indexOf('weekSales')) }}>
+ <div className="lg:col-span-3 xl:col-span-5" style={{ order: Math.max(0, widgets.indexOf('weekSales')) }}>
  <WeekSalesWidget />
- </div>
- )}
-
- {/* ── Accesos rápidos ── */}
- {widgets.includes('quickActions') && (
- <div style={{ order: Math.max(0, widgets.indexOf('quickActions')) }}>
- <QuickActionsWidget />
  </div>
  )}
 
  {/* ── Filtros de inventario ── */}
  {widgets.includes('inventoryFilters') && (
- <div style={{ order: Math.max(0, widgets.indexOf('inventoryFilters')) }}>
- <Card className="border-line bg-surface">
- <CardHeader className="flex flex-row items-center justify-between pb-3">
+ <div className="lg:col-span-6 xl:col-span-4" style={{ order: Math.max(0, widgets.indexOf('inventoryFilters')) }}>
+ <Card>
+ <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
  <CardTitle className="flex items-center gap-2 text-body font-medium text-fg">
  <Filter className="h-4 w-4 text-brand-strong" />
  Filtros de inventario
  </CardTitle>
  {(filterSupplier !== 'all' || filterDepartment !== 'all') && (
- <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8 text-fg-muted">
- Limpiar filtros
+ <Button variant="ghost" size="sm" onClick={clearFilters} className="h-7 text-caption text-fg-muted">
+ Limpiar
  </Button>
  )}
  </CardHeader>
- <CardContent className="flex flex-wrap items-end gap-4">
- <div className="min-w-44 flex-1 space-y-1.5 sm:flex-none">
- <Label className="text-small text-fg-muted">Proveedor</Label>
+ <CardContent className="flex flex-wrap items-end gap-3">
+ <div className="min-w-36 flex-1 space-y-1">
+ <Label className="text-caption text-fg-subtle">Proveedor</Label>
  <Select value={filterSupplier} onValueChange={changeSupplierFilter}>
- <SelectTrigger className="w-full border-line bg-canvas text-fg sm:w-56">
+ <SelectTrigger className="w-full">
  <SelectValue placeholder="Todos los proveedores" />
  </SelectTrigger>
- <SelectContent className="border-line bg-surface text-fg">
+ <SelectContent>
  <SelectItem value="all">Todos los proveedores</SelectItem>
  {suppliers.map((s) => (
  <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>
@@ -386,13 +356,13 @@ export default function DashboardPage() {
  </SelectContent>
  </Select>
  </div>
- <div className="min-w-44 flex-1 space-y-1.5 sm:flex-none">
- <Label className="text-small text-fg-muted">Departamento</Label>
+ <div className="min-w-36 flex-1 space-y-1">
+ <Label className="text-caption text-fg-subtle">Departamento</Label>
  <Select value={filterDepartment} onValueChange={changeDepartmentFilter}>
- <SelectTrigger className="w-full border-line bg-canvas text-fg sm:w-56">
+ <SelectTrigger className="w-full">
  <SelectValue placeholder="Todos los departamentos" />
  </SelectTrigger>
- <SelectContent className="border-line bg-surface text-fg">
+ <SelectContent>
  <SelectItem value="all">Todos los departamentos</SelectItem>
  {departments.map((d) => (
  <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>
@@ -405,122 +375,110 @@ export default function DashboardPage() {
  </div>
  )}
 
- {/* ── Alertas de inventario (pestañas) ── */}
+ {/* ── Alertas de inventario ── */}
  {widgets.includes('alerts') && (
- <div style={{ order: Math.max(0, widgets.indexOf('alerts')) }}>
- <Card className="border-line bg-surface">
- <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 pt-4">
+ <div className="lg:col-span-6 xl:col-span-8" style={{ order: Math.max(0, widgets.indexOf('alerts')) }}>
+ <Card>
+ <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 pt-2 sm:px-5">
  <div className="flex gap-1">
  <button
  type="button"
  onClick={() => setAlertTab('stock')}
- className={`flex items-center gap-2 rounded-t-lg border-b-2 px-3 pb-2.5 pt-1 text-sm font-medium transition-colors ${
+ className={`flex items-center gap-2 border-b-2 px-2.5 pb-2 pt-1.5 text-small font-medium transition-colors ${
  alertTab === 'stock'
- ? 'border-brand-strong text-brand-strong'
+ ? 'border-primary text-fg'
  : 'border-transparent text-fg-muted hover:text-fg'
  }`}
  >
  <AlertTriangle className="h-4 w-4" />
  Stock bajo
- <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
- alertTab === 'stock' ? 'bg-brand-strong/10 text-brand-strong' : 'bg-ink-100 text-fg-muted'
- }`}>
- {filteredLowStock.length}
- </span>
+ <span className="font-mono text-caption text-fg-subtle tabular-nums">{filteredLowStock.length}</span>
  </button>
  <button
  type="button"
  onClick={() => setAlertTab('expiring')}
- className={`flex items-center gap-2 rounded-t-lg border-b-2 px-3 pb-2.5 pt-1 text-sm font-medium transition-colors ${
+ className={`flex items-center gap-2 border-b-2 px-2.5 pb-2 pt-1.5 text-small font-medium transition-colors ${
  alertTab === 'expiring'
- ? 'border-brand-strong text-brand-strong'
+ ? 'border-primary text-fg'
  : 'border-transparent text-fg-muted hover:text-fg'
  }`}
  >
  <CalendarClock className="h-4 w-4" />
  Por caducar
- <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
- alertTab === 'expiring' ? 'bg-brand-strong/10 text-brand-strong' : 'bg-ink-100 text-fg-muted'
- }`}>
- {filteredExpiring.length}
- </span>
+ <span className="font-mono text-caption text-fg-subtle tabular-nums">{filteredExpiring.length}</span>
  </button>
  </div>
  {((alertTab === 'stock' && filteredLowStock.length > 0) ||
  (alertTab === 'expiring' && filteredExpiring.length > 0)) && (
- <Button variant="outline" size="sm" onClick={alertTab === 'stock' ? exportLowStock : exportExpiring} className="h-8">
- <Download className="mr-2 h-3.5 w-3.5" />
- Exportar .txt
+ <Button variant="ghost" size="sm" onClick={alertTab === 'stock' ? exportLowStock : exportExpiring} className="h-7 text-caption text-fg-muted">
+ <Download className="h-3.5 w-3.5" />
+ .txt
  </Button>
  )}
  </div>
 
- <CardContent className="pt-4">
+ <CardContent className="p-0">
  {alertTab === 'stock' ? (
  filteredLowStock.length === 0 ? (
- <div className="py-10 text-center">
- <Package className="mx-auto h-10 w-10 text-ok-600" />
- <p className="mt-3 text-body font-medium text-fg">Inventario saludable</p>
- <p className="mt-1 text-sm text-fg-muted">No hay productos bajos de stock con los filtros actuales.</p>
+ <div className="flex flex-col items-center px-4 py-10 text-center">
+ <Package className="h-7 w-7 text-ok-700" />
+ <p className="mt-2 text-body font-medium text-fg">Inventario saludable</p>
+ <p className="mt-0.5 text-small text-fg-muted">No hay productos bajos de stock con los filtros actuales.</p>
  </div>
  ) : (
- <div className="space-y-2">
+ <div>
+ <ul className="divide-y divide-line/60">
  {filteredLowStock.slice(0, 12).map((product) => (
- <div
- key={product.id}
- className="flex items-center justify-between gap-3 rounded-lg bg-canvas px-4 py-2.5 ring-1 ring-line/70"
- >
- <span className="min-w-0 truncate text-body text-fg" title={product.name}>{product.name}</span>
- <span className={`shrink-0 text-sm font-semibold ${
- product.stock === 0 ? 'text-danger-600' : 'text-warn-600'
+ <li key={product.id} className="flex items-center justify-between gap-3 px-4 py-2 sm:px-5">
+ <span className="min-w-0 truncate text-small text-fg" title={product.name}>{product.name}</span>
+ <span className={`shrink-0 font-mono text-small font-medium tabular-nums ${
+ product.stock === 0 ? 'text-danger-700' : 'text-warn-700'
  }`}>
  {product.stock} / {product.minStock} mín
  </span>
- </div>
+ </li>
  ))}
+ </ul>
  {filteredLowStock.length > 12 && (
- <p className="pt-1 text-center text-small text-fg-subtle">
+ <p className="border-t border-line/60 px-4 py-2 text-center text-caption text-fg-subtle sm:px-5">
  y {filteredLowStock.length - 12} más…
  </p>
  )}
  </div>
  )
  ) : filteredExpiring.length === 0 ? (
- <div className="py-10 text-center">
- <CalendarClock className="mx-auto h-10 w-10 text-ok-600" />
- <p className="mt-3 text-body font-medium text-fg">Sin caducidades próximas</p>
- <p className="mt-1 text-sm text-fg-muted">Nada por caducar en los próximos 60 días.</p>
+ <div className="flex flex-col items-center px-4 py-10 text-center">
+ <CalendarClock className="h-7 w-7 text-ok-700" />
+ <p className="mt-2 text-body font-medium text-fg">Sin caducidades próximas</p>
+ <p className="mt-0.5 text-small text-fg-muted">Nada por caducar en los próximos 60 días.</p>
  </div>
  ) : (
- <div className="space-y-2">
+ <div>
+ <ul className="divide-y divide-line/60">
  {filteredExpiring.slice(0, 12).map((b) => {
  const daysLeft = Math.ceil((new Date(b.expiresAt).getTime() - now) / (24 * 60 * 60 * 1000));
  const critical = daysLeft <= 30;
  return (
- <div
- key={`${b.productId}-${b.expiresAt}`}
- className={`flex flex-wrap items-center justify-between gap-2 rounded-lg px-4 py-2.5 ring-1 ${
- critical
- ? 'bg-danger-50 ring-danger-200'
- : 'bg-warn-100/60 ring-warn-200'
- }`}
- >
- <div className="flex min-w-0 items-center gap-3">
- <span className="min-w-0 truncate text-body text-fg" title={b.name}>{b.name}</span>
- <span className="shrink-0 text-xs text-fg-muted">
- {b.quantity} pzs · vence {new Date(b.expiresAt).toLocaleDateString('es-MX', { month: '2-digit', year: 'numeric' })}
+ <li key={`${b.productId}-${b.expiresAt}`} className="flex items-center justify-between gap-3 px-4 py-2 sm:px-5">
+ <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+ <span className="min-w-0 truncate text-small text-fg" title={b.name}>{b.name}</span>
+ <span className="shrink-0 font-mono text-caption text-fg-subtle tabular-nums">
+ {b.quantity} pzs · {new Date(b.expiresAt).toLocaleDateString('es-MX', { month: '2-digit', year: 'numeric' })}
  </span>
  </div>
- <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-small font-semibold ${
- critical ? 'bg-danger-100 text-danger-700' : 'bg-warn-200/70 text-warn-700'
+ <span className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-caption font-medium tabular-nums ${
+ critical
+ ? 'bg-danger-500/10 text-danger-700 ring-1 ring-inset ring-danger-500/25'
+ : 'bg-warn-500/10 text-warn-700 ring-1 ring-inset ring-warn-500/25'
  }`}>
  {daysLeft <= 0 ? 'VENCIDO' : `${daysLeft} días`}
  </span>
- </div>
+ </li>
  );
  })}
+ </ul>
  {filteredExpiring.length > 12 && (
- <p className="pt-1 text-center text-small text-fg-subtle">
+ <p className="border-t border-line/60 px-4 py-2 text-center text-caption text-fg-subtle sm:px-5">
  y {filteredExpiring.length - 12} más…
  </p>
  )}
@@ -528,6 +486,13 @@ export default function DashboardPage() {
  )}
  </CardContent>
  </Card>
+ </div>
+ )}
+
+ {/* ── Accesos rápidos ── */}
+ {widgets.includes('quickActions') && (
+ <div className="lg:col-span-6 xl:col-span-3" style={{ order: Math.max(0, widgets.indexOf('quickActions')) }}>
+ <QuickActionsWidget />
  </div>
  )}
  </div>

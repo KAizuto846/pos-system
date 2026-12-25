@@ -359,7 +359,7 @@ export default function SuppliersContent() {
  <form onSubmit={handleCreate}>
  <div className="space-y-4 py-4">
  {formError && (
- <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">
+ <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-700">
  {formError}
  </div>
  )}
@@ -450,7 +450,7 @@ export default function SuppliersContent() {
  <Pencil className="h-4 w-4 text-fg-muted" />
  </Button>
  <Button variant="ghost" size="icon" aria-label={`Eliminar proveedor ${supplier.name}`} onClick={() => openDelete(supplier)}>
- <Trash2 className="h-4 w-4 text-danger-400" />
+ <Trash2 className="h-4 w-4 text-danger-700" />
  </Button>
  </div>
  </TableCell>
@@ -473,7 +473,7 @@ export default function SuppliersContent() {
  <form onSubmit={handleEdit}>
  <div className="space-y-4 py-4">
  {formError && (
- <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-400">
+ <div className="rounded-lg border border-danger-500/25 bg-danger-500/10 px-4 py-3 text-sm text-danger-700">
  {formError}
  </div>
  )}

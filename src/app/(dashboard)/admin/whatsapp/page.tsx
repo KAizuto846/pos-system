@@ -176,14 +176,14 @@ export default function WhatsAppPage() {
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             {connected ? (
-              <Badge className="bg-ok-600 text-white">Conectado</Badge>
+              <Badge className="bg-ok-700 text-canvas">Conectado</Badge>
             ) : status?.hasQr ? (
-              <Badge className="bg-warn-600 text-white">Esperando escaneo del QR</Badge>
+              <Badge className="bg-warn-700 text-canvas">Esperando escaneo del QR</Badge>
             ) : (
               <Badge>Desconectado</Badge>
             )}
             {connected && status?.user && <span className="text-small text-fg-muted">Número vinculado: {String(status.user).split(':')[0].replace(/@.*/, '')}</span>}
-            {status && "error" in status && status.error && <span className="text-small text-danger-400">{status.error}</span>}
+            {status && "error" in status && status.error && <span className="text-small text-danger-700">{status.error}</span>}
             {!connected && status?.lastError && <span className="text-small text-fg-subtle">Último error: {status.lastError}</span>}
           </div>
 
@@ -196,7 +196,7 @@ export default function WhatsAppPage() {
  <div className="flex h-[240px] w-[240px] flex-col items-center justify-center gap-2 p-3 text-center text-small text-fg-subtle">
  {status && "error" in status && status.error ? (
  <>
- <span className="text-danger-600 dark:text-danger-300">No se pudo iniciar el puente de WhatsApp</span>
+ <span className="text-danger-700 dark:text-danger-700">No se pudo iniciar el puente de WhatsApp</span>
  <span className="text-caption">{status.error}</span>
  </>
  ) : (

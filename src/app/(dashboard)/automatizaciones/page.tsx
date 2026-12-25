@@ -331,12 +331,12 @@ export default function AutomatizacionesPage() {
                     <Button size="sm" variant="secondary" disabled={busy === a.id} onClick={() => void test(a)}><Eye className="mr-1 h-3.5 w-3.5" /> Probar</Button>
                     <Button size="sm" disabled={busy === a.id} onClick={() => void runNow(a)}><Play className="mr-1 h-3.5 w-3.5" /> Ejecutar ahora</Button>
                     <Button size="sm" variant="outline" onClick={() => void toggle(a)}>{a.active ? 'Pausar' : 'Activar'}</Button>
-                    <Button size="sm" variant="ghost" onClick={() => void remove(a)}><Trash2 className="h-4 w-4 text-danger-400" /></Button>
+                    <Button size="sm" variant="ghost" onClick={() => void remove(a)}><Trash2 className="h-4 w-4 text-danger-700" /></Button>
                   </div>
                   {plan && plan.autoId === a.id && (
                     <div className="mt-2 rounded-md border border-line p-3">
                       <p className="mb-1 text-small font-medium text-fg">Propuesta (no se ha creado nada)</p>
-                      {plan.warnings.map((w) => <p key={w} className="text-small text-warn-500">{w}</p>)}
+                      {plan.warnings.map((w) => <p key={w} className="text-small text-warn-700">{w}</p>)}
                       {plan.plans.length === 0 ? (
                         <p className="text-small text-fg-muted">Nada que pedir con los datos de hoy.</p>
                       ) : plan.plans.map((p) => (

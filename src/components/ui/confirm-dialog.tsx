@@ -49,7 +49,7 @@ export function ConfirmDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            {destructive && <AlertTriangle className="h-4 w-4 shrink-0 text-danger-500" />}
+            {destructive && <AlertTriangle className="h-4 w-4 shrink-0 text-danger-700" />}
             {title}
           </DialogTitle>
           {body && <DialogDescription>{body}</DialogDescription>}

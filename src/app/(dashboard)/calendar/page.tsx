@@ -307,7 +307,7 @@ export default function CalendarPage() {
  k === 'moved' ? 'Movida' : k === 'cancelled' ? 'Cancelada' : k === 'extra' ? 'Extra' : k === 'moved-out' ? 'Movida fuera del mes' : '';
 
  return (
- <div className="mx-auto max-w-6xl space-y-4">
+ <div className="space-y-4">
  <div className="flex flex-wrap items-center justify-between gap-3">
  <div>
  <h1 className="text-h1 font-semibold tracking-tight text-fg">Calendario</h1>
@@ -518,16 +518,16 @@ export default function CalendarPage() {
  type="button"
  onClick={() => toggleDone(ev)}
  title={ev.done ? 'Marcar como pendiente' : 'Marcar como hecho'}
- className="rounded p-1 text-fg-subtle hover:bg-surface-3 hover:text-ok-600"
+ className="rounded p-1 text-fg-subtle hover:bg-surface-3 hover:text-ok-700"
  >
- {ev.done ? <CheckCircle2 className="h-4 w-4 text-ok-600" /> : <Circle className="h-4 w-4" />}
+ {ev.done ? <CheckCircle2 className="h-4 w-4 text-ok-700" /> : <Circle className="h-4 w-4" />}
  </button>
  {(ev.createdById === Number(session?.user?.id) || session?.user?.role === 'ADMIN') && (
  <button
  type="button"
  onClick={() => deleteEvent(ev)}
  title="Eliminar"
- className="rounded p-1 text-fg-subtle hover:bg-surface-3 hover:text-danger-600"
+ className="rounded p-1 text-fg-subtle hover:bg-surface-3 hover:text-danger-700"
  >
  <Trash2 className="h-4 w-4" />
  </button>
