@@ -293,10 +293,32 @@ export async function POST(
               ? item.finalStock
               : undefined;
           if (deltaPieces > 0) {
+            const stockBefore = await tx.product.findUnique({ where: { id: productId }, select: { stock: true } });
             await addStock(tx, productId, deltaPieces, {
               expiresAt,
               costPrice: finalCost,
             }, finalStock);
+            const stockAfter = await tx.product.findUnique({ where: { id: productId }, select: { stock: true } });
+            const appliedDelta = (stockAfter?.stock ?? 0) - (stockBefore?.stock ?? 0);
+            if (appliedDelta !== 0) {
+              // ADR-0002: la recepción entra al libro como movimiento idempotente.
+              await logChange(
+                getDeviceId(),
+                "CREATE",
+                "stockmovement",
+                productId,
+                {
+                  productId,
+                  delta: appliedDelta,
+                  reason: "RECEPCION",
+                  refType: "order",
+                  refId: String(orderId),
+                  deviceId: getDeviceId(),
+                  idempotencyKey: `receive:${orderId}:${orderItem.id ?? productId}:${receivedQuantity}`,
+                },
+                { tx }
+              );
+            }
           }
           purchaseCost += Math.max(0, deltaPieces) * finalCost;
         }
@@ -417,6 +439,22 @@ export async function POST(
 
         const expiresAt = extra.expiresAt ? monthYearToEndOfMonth(extra.expiresAt) : null;
         await addStock(tx, productId, quantity, { expiresAt, costPrice: finalCost });
+        await logChange(
+          getDeviceId(),
+          "CREATE",
+          "stockmovement",
+          productId,
+          {
+            productId,
+            delta: quantity,
+            reason: "RECEPCION",
+            refType: "order-extra",
+            refId: String(orderId),
+            deviceId: getDeviceId(),
+            idempotencyKey: `receive-extra:${orderId}:${productId}:${quantity}:${Date.now()}`,
+          },
+          { tx }
+        );
         extraCost += quantity * finalCost;
       }
 

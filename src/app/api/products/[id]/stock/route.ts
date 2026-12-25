@@ -113,18 +113,38 @@ export async function POST(
       // real (después del recorte a 0). Se crea la fila directamente porque la
       // caché ya la movió el UPDATE condicional de arriba; applyStockMovements
       // volvería a sumar el delta.
-      await tx.stockMovement.create({
-      data: {
-      id: newMovementId(),
-      productId,
-      delta,
-      reason: adjustReason,
-      refType: "adjust",
-      actorId: parseInt(session.user.id, 10),
-      deviceId: getDeviceId(),
-      idempotencyKey: `adjust:${productId}:${Date.now()}:${Math.random().toString(36).slice(2, 10)}`,
-      },
+      const movement = await tx.stockMovement.create({
+        data: {
+          id: newMovementId(),
+          productId,
+          delta,
+          reason: adjustReason,
+          refType: "adjust",
+          actorId: parseInt(session.user.id, 10),
+          deviceId: getDeviceId(),
+          idempotencyKey: `adjust:${productId}:${Date.now()}:${Math.random().toString(36).slice(2, 10)}`,
+        },
       });
+      // ADR-0001/0002: el ajuste viaja como movimiento idempotente, no como
+      // sobrescritura LWW del stock del producto.
+      await logChange(
+        getDeviceId(),
+        "CREATE",
+        "stockmovement",
+        productId,
+        {
+          id: movement.id,
+          productId,
+          delta,
+          reason: adjustReason,
+          refType: "adjust",
+          actorId: parseInt(session.user.id, 10),
+          deviceId: getDeviceId(),
+          idempotencyKey: movement.idempotencyKey,
+          createdAt: movement.createdAt.toISOString(),
+        },
+        { tx, eventId: `stockmovement:${movement.id}` }
+      );
       // La nota libre va en el registro de auditoría (más abajo), no en el libro.
 
       const updated = await tx.product.findUnique({
@@ -161,7 +181,6 @@ export async function POST(
  }
 
     broadcast("product:stock", { id: productId, stock: result.updated.stock });
-    void logChange(getDeviceId(), "UPDATE", "product", productId, { stock: result.updated.stock });
     const ajusteReal = typeof result.delta === "number" ? result.delta : quantity;
     void logAudit({
       userId: parseInt(session.user.id, 10),

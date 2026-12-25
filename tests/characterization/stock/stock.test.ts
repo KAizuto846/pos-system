@@ -42,22 +42,22 @@ describe("caracterización: stock, lotes y FEFO", () => {
     expect(batches.map((b) => b.quantity)).toEqual([0, 0, 3]);
   });
 
-  it("DEFECTO P1-FEFO-01: un lote caducado se consume antes que uno vigente", async () => {
+  it("P1-FEFO-01/D-04: omite lotes caducados y reporta cuántos saltó", async () => {
     await db.prisma.productBatch.createMany({
       data: [
         { productId: seed.product.id, quantity: 2, expiresAt: days(-1) },
         { productId: seed.product.id, quantity: 5, expiresAt: days(30) },
       ],
     });
-    await db.prisma.$transaction(async (tx) => {
-      await consumeBatch(tx, seed.product.id, 1);
-    });
+    const res = await db.prisma.$transaction(async (tx) => consumeBatch(tx, seed.product.id, 1));
     const [expired, valid] = await db.prisma.productBatch.findMany({
       where: { productId: seed.product.id },
       orderBy: { id: "asc" },
     });
-    expect(expired.quantity).toBe(1);
-    expect(valid.quantity).toBe(5);
+    expect(expired.quantity).toBe(2);
+    expect(valid.quantity).toBe(4);
+    expect(res.skippedExpired).toBe(1);
+    expect(res.consumed).toEqual([{ batchId: valid.id, quantity: 1 }]);
   });
 
   it("consume parcialmente y no toca lotes sin existencia suficiente (deja stock libre)", async () => {

@@ -215,6 +215,11 @@ export function taxMatchesScope(rule: { scope: string; scopeValue: number | null
 
 let ruleCache: { at: number; data: TaxRuleData[] } | null = null;
 
+/** Invalida la caché de reglas (pruebas y cambios administrativos). */
+export function clearTaxRulesCache() {
+  ruleCache = null;
+}
+
 export async function getTaxRules(): Promise<TaxRuleData[]> {
  const now = Date.now();
  if (ruleCache && now - ruleCache.at < 2000) return ruleCache.data;

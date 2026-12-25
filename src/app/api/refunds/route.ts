@@ -3,6 +3,7 @@ import { initializePrisma, prisma } from "@/lib/db";
 import { refundSchema } from "@/lib/validations";
 import { broadcast } from "@/lib/broadcast";
 import { logChange } from "@/lib/sync-engine";
+import { applyStockMovements, newMovementId } from "@/lib/stock-movements";
 import { getDeviceId } from "@/lib/sync-utils";
 import { logAudit, getClientIp } from "@/lib/audit";
 import type { Prisma } from "@prisma/client";
@@ -54,6 +55,10 @@ export async function POST(request: Request) {
       }
 
       const salePaymentMethodId = sale.paymentMethodId ?? null;
+    const salePm = salePaymentMethodId
+      ? await tx.paymentMethod.findUnique({ where: { id: salePaymentMethodId }, select: { affectsCash: true } })
+      : null;
+    const affectsCash = salePm?.affectsCash ?? true;
 
       // Calculate already refunded quantity using atomic SQL
       // This prevents race conditions between concurrent refunds
@@ -106,40 +111,69 @@ export async function POST(request: Request) {
         },
       });
 
-      // Restore product stock atomically
-      await tx.$executeRaw`
-        UPDATE products SET stock = stock + ${data.quantity}
-        WHERE id = ${data.productId}
-      `;
-
-      // Create cash entry for the refund (expense)
-      // Se asigna el método de pago de la venta original para que el reembolso
-      // revierta el apartado correspondiente y la caja.
-      await tx.cashEntry.create({
-        data: {
-          type: "EXPENSE",
-          category: "refund",
-          amount: data.amount,
-          description: `Reembolso Venta #${data.saleId} - ${product.name} x${data.quantity}`,
-          saleId: data.saleId,
-          paymentMethodId: salePaymentMethodId,
-          userId,
+      // Restaurar stock vía libro de movimientos (ADR-0002: único escritor).
+      await applyStockMovements(tx, [
+        {
+          id: newMovementId(),
+          productId: data.productId,
+          delta: data.quantity,
+          reason: "DEVOLUCION",
+          refType: "refund",
+          refId: String(newRefund.id),
+          actorId: userId,
+          deviceId: getDeviceId(),
+          idempotencyKey: `refund:${newRefund.id}:${data.productId}`,
         },
-      });
+      ]);
+
+      // Caja: solo si el método original afecta efectivo (D-07).
+      let cashEntryPayload: Record<string, unknown> | null = null;
+      if (affectsCash) {
+        const ce = await tx.cashEntry.create({
+          data: {
+            type: "EXPENSE",
+            category: "refund",
+            amount: data.amount,
+            description: `Reembolso Venta #${data.saleId} - ${product.name} x${data.quantity}`,
+            saleId: data.saleId,
+            paymentMethodId: salePaymentMethodId,
+            userId,
+          },
+        });
+        cashEntryPayload = {
+          id: ce.id,
+          type: ce.type,
+          category: ce.category,
+          amount: ce.amount,
+          paymentMethodId: ce.paymentMethodId,
+          userId: ce.userId,
+        };
+      }
+
+      // Outbox en la misma transacción: el reembolso viaja con stock y caja.
+      await logChange(
+        getDeviceId(),
+        "CREATE",
+        "refund",
+        newRefund.id,
+        {
+          id: newRefund.id,
+          saleId: data.saleId,
+          productId: data.productId,
+          quantity: data.quantity,
+          amount: data.amount,
+          reason: data.reason,
+          userId,
+          stockDelta: data.quantity,
+          cashEntry: cashEntryPayload,
+        },
+        { tx, eventId: `refund:${newRefund.id}` }
+      );
 
       return newRefund;
     });
 
     broadcast("refund:create", { id: refund.id, saleId: refund.saleId });
-    void logChange(getDeviceId(), "CREATE", "refund", refund.id, {
-      id: refund.id,
-      saleId: refund.saleId,
-      productId: refund.productId,
-      quantity: refund.quantity,
-      amount: refund.amount,
-      reason: refund.reason,
-      userId: refund.userId,
-    });
     void logAudit({
       userId,
       userName: session.user.name,

@@ -5,6 +5,8 @@ import { broadcast } from "@/lib/broadcast";
 import { logChange } from "@/lib/sync-engine";
 import { getDeviceId } from "@/lib/sync-utils";
 import { consumeBatch } from "@/lib/stock";
+import { applyStockMovements, newMovementId } from "@/lib/stock-movements";
+import { fromCents, round2, toCents } from "@/lib/money";
 import { logAudit, getClientIp } from "@/lib/audit";
 import { parseLocalDate } from "@/lib/date-range";
 import { emitDomainEvent } from "@/lib/domain-events";
@@ -124,541 +126,646 @@ export async function POST(request: Request) {
 
     const data = parsed.data;
     const userId = parseInt(session.user.id, 10);
+    const isAdmin = session.user.role === "ADMIN";
 
     await initializePrisma();
-    const openedPieces: Array<{
-      boxId: number;
-      pieceId: number;
-      pieces: number;
-      logId: number;
-      createdAt: Date;
-    }> = [];
 
-    // Desglose del impuesto para el ticket (se llenan dentro de la transacción)
-    let taxBase = 0;
-    let taxAmount = 0;
-    let taxPercentage = 0;
- let taxesApplied: { ruleId: number; name: string; percentage: number; amount: number }[] = [];
-
-    // Cobros realizados sin stock suficiente: se permite la venta pero se
-    // registra cada producto que no tenia existencia para notificarlo.
-    const stockShortages: Array<{
-      productId: number;
-      productName: string;
-      quantitySold: number;
-      stockBefore: number;
-      stockAfter: number;
-      shortage: number;
-    }> = [];
-
-    // Un producto dado de baja no se cobra, aunque llegue su id (caso típico:
-    // duplicado con el mismo código de barras que quedó inactivo).
-    const sellable = await prisma.product.findMany({
-      where: { id: { in: data.items.map((i: { productId: number }) => i.productId) } },
-      select: { id: true, name: true, active: true },
-    });
-    const inactiveItem = sellable.find((prod) => !prod.active);
-    if (inactiveItem) {
-      return Response.json(
-        { error: `"${inactiveItem.name}" está dado de baja y no se puede cobrar.` },
-        { status: 400 }
-      );
+    // ── Idempotencia del checkout (ADR-0001 §2.6) ─────────────────────────
+    // Un reintento con la misma idempotencyKey devuelve la venta existente.
+    if (data.idempotencyKey) {
+      const existing = await prisma.sale.findUnique({
+        where: { idempotencyKey: data.idempotencyKey },
+        include: {
+          items: { include: { product: true } },
+          paymentMethod: true,
+          user: { select: { name: true } },
+        },
+      });
+      if (existing) {
+        return Response.json({ ...existing, idempotentReplay: true, stockAlerts: [], taxesApplied: [] }, { status: 200 });
+      }
     }
 
-    const sale = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-      // Atomic stock check + decrement using raw SQL
-      // This prevents race conditions between concurrent sales
-      for (const item of data.items) {
-        let result = await tx.$executeRaw`
-          UPDATE products SET stock = stock - ${item.quantity}
-          WHERE id = ${item.productId} AND stock >= ${item.quantity}
-        `;
+    // ── Catálogo: el precio del servidor es la fuente de verdad (D-05) ────
+    const productIds = Array.from(new Set(data.items.map((i) => i.productId)));
+    const catalog = await prisma.product.findMany({
+      where: { id: { in: productIds } },
+      select: {
+        id: true,
+        name: true,
+        barcode: true,
+        price: true,
+        cost: true,
+        stock: true,
+        active: true,
+        departmentId: true,
+        supplierId: true,
+        pieceOfProductId: true,
+        piecesPerUnit: true,
+      },
+    });
+    const catalogMap = new Map(catalog.map((prod) => [prod.id, prod]));
 
-        if (result === 0 && Number.isInteger(item.productId)) {
-          // Pieza con stock agotado: abrir cajas automáticamente (una por una)
-          // hasta cubrir la venta o quedarse sin cajas. La pieza recuerda su N
-          // (piecesPerUnit) incluso si la caja cambia.
-          const product = await tx.product.findUnique({
-            where: { id: item.productId },
-            select: {
-              id: true,
-              name: true,
-              stock: true,
-              pieceOfProductId: true,
-              piecesPerUnit: true,
+    for (const item of data.items) {
+      const prod = catalogMap.get(item.productId);
+      if (!prod) {
+        return Response.json({ error: `Producto con ID ${item.productId} no encontrado` }, { status: 400 });
+      }
+      if (!prod.active) {
+        return Response.json(
+          { error: `"${prod.name}" está dado de baja y no se puede cobrar.` },
+          { status: 400 }
+        );
+      }
+    }
+
+    interface SaleLine {
+      productId: number;
+      quantity: number;
+      baseCents: number;
+      overrideReason: string | null;
+    }
+
+    // Un renglón por producto (cantidades sumadas). Un precio distinto al del
+    // catálogo solo se acepta para ADMIN, con motivo auditado y dentro de rango.
+    const lineMap = new Map<number, SaleLine>();
+    for (const item of data.items) {
+      const prod = catalogMap.get(item.productId)!;
+      const catalogCents = toCents(prod.price);
+      let baseCents = catalogCents;
+      let overrideReason: string | null = null;
+
+      if (item.price !== undefined && toCents(item.price) !== catalogCents) {
+        if (!isAdmin) {
+          return Response.json(
+            { error: `El precio de "${prod.name}" no coincide con el catálogo y tu rol no puede modificarlo.` },
+            { status: 400 }
+          );
+        }
+        if (!item.priceOverrideReason) {
+          return Response.json(
+            { error: `Indica el motivo del cambio de precio de "${prod.name}".` },
+            { status: 400 }
+          );
+        }
+        if (item.price < 0 || toCents(item.price) > catalogCents * 10) {
+          return Response.json(
+            { error: `Precio manual fuera de rango para "${prod.name}".` },
+            { status: 400 }
+          );
+        }
+        baseCents = toCents(item.price);
+        overrideReason = item.priceOverrideReason;
+      }
+
+      const prev = lineMap.get(item.productId);
+      if (prev) {
+        if (prev.baseCents !== baseCents) {
+          return Response.json(
+            { error: `El producto "${prod.name}" aparece con precios distintos en la venta.` },
+            { status: 400 }
+          );
+        }
+        prev.quantity += item.quantity;
+        prev.overrideReason = prev.overrideReason ?? overrideReason;
+      } else {
+        lineMap.set(item.productId, { productId: item.productId, quantity: item.quantity, baseCents, overrideReason });
+      }
+    }
+    const lines = Array.from(lineMap.values());
+    const overrideAudit = lines
+      .filter((l) => l.overrideReason)
+      .map((l) => ({
+        productId: l.productId,
+        productName: catalogMap.get(l.productId)?.name ?? "",
+        catalogPrice: catalogMap.get(l.productId)?.price ?? 0,
+        soldPrice: fromCents(l.baseCents),
+        reason: l.overrideReason,
+      }));
+
+    const result = await prisma.$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        // Re-chequeo de idempotencia dentro de la transacción (carrera).
+        if (data.idempotencyKey) {
+          const existing = await tx.sale.findUnique({
+            where: { idempotencyKey: data.idempotencyKey },
+            include: {
+              items: { include: { product: true } },
+              paymentMethod: true,
+              user: { select: { name: true } },
             },
           });
+          if (existing) {
+            return {
+              sale: existing,
+              cashEntry: null,
+              stockAlerts: [] as Array<{ id: number; productName: string; quantitySold: number; shortage: number }>,
+              openedPieces: [],
+              taxesApplied: [] as { ruleId: number; name: string; percentage: number; amount: number }[],
+              taxAmount: 0,
+              taxBase: 0,
+              taxPercentage: 0,
+              stockShortages: [],
+              overrideAudit: [],
+              idempotentReplay: true,
+            };
+          }
+        }
 
-          if (product?.pieceOfProductId) {
-            // Límite de seguridad: nunca más de 100 cajas por renglón.
-            for (let guard = 0; guard < 100 && result === 0; guard++) {
+        const deviceId = getDeviceId();
+        const now = new Date();
+
+        const productsInTx = await tx.product.findMany({
+          where: { id: { in: productIds } },
+          select: {
+            id: true,
+            name: true,
+            barcode: true,
+            price: true,
+            cost: true,
+            stock: true,
+            active: true,
+            departmentId: true,
+            supplierId: true,
+            pieceOfProductId: true,
+            piecesPerUnit: true,
+          },
+        });
+        const productMap = new Map(productsInTx.map((prod) => [prod.id, prod]));
+
+        // ── Stock: deltas netos por producto + libro de movimientos ────────
+        const stockDeltas = new Map<number, number>();
+        const addDelta = (productId: number, delta: number) =>
+          stockDeltas.set(productId, (stockDeltas.get(productId) ?? 0) + delta);
+        const openedBoxes = new Map<number, number>();
+        const openedPieces: Array<{ boxId: number; pieceId: number; pieces: number; logId: number; createdAt: Date }> = [];
+        const stockShortages: Array<{
+          productId: number;
+          productName: string;
+          quantitySold: number;
+          stockBefore: number;
+          stockAfter: number;
+          shortage: number;
+        }> = [];
+        const batchConsumption: Array<{ productId: number; quantity: number }> = [];
+
+        for (const line of lines) {
+          const prod = productMap.get(line.productId)!;
+          let available = prod.stock;
+
+          // Pieza sin stock: abrir cajas (una por una) como en 0.9.74.
+          if (available < line.quantity && prod.pieceOfProductId) {
+            for (let guard = 0; guard < 100 && available < line.quantity; guard++) {
               const box = await tx.product.findUnique({
-                where: { id: product.pieceOfProductId },
+                where: { id: prod.pieceOfProductId },
                 select: { id: true, stock: true, piecesPerUnit: true },
               });
-              if (!box || box.stock < 1) break;
-
-              // Prioridad: N de la caja; si no tiene, el N que la pieza
-              // recuerda desde su creación.
-              const pieces = box.piecesPerUnit ?? product.piecesPerUnit ?? 0;
+              const alreadyOpened = box ? openedBoxes.get(box.id) ?? 0 : 0;
+              if (!box || box.stock - alreadyOpened < 1) break;
+              const pieces = box.piecesPerUnit ?? prod.piecesPerUnit ?? 0;
               if (pieces < 1) break;
 
-              const consumed = await tx.$executeRaw`
-                UPDATE products SET stock = stock - 1
-                WHERE id = ${box.id} AND stock >= 1
-              `;
-              if (consumed !== 1) break;
-
-              await tx.$executeRaw`
-                UPDATE products SET stock = stock + ${pieces}
-                WHERE id = ${item.productId}
-              `;
-
               const log = await tx.piecesLog.create({
-                data: {
-                  boxProductId: box.id,
-                  pieces,
-                  source: "sale",
-                },
+                data: { boxProductId: box.id, pieces, source: "sale" },
               });
+              openedBoxes.set(box.id, alreadyOpened + 1);
               openedPieces.push({
                 boxId: box.id,
-                pieceId: item.productId,
+                pieceId: line.productId,
                 pieces,
                 logId: log.id,
                 createdAt: log.createdAt,
               });
-
-              // Reintentar el descuento con el stock recién abierto
-              result = await tx.$executeRaw`
-                UPDATE products SET stock = stock - ${item.quantity}
-                WHERE id = ${item.productId} AND stock >= ${item.quantity}
-              `;
+              addDelta(box.id, -1);
+              addDelta(line.productId, pieces);
+              available += pieces;
             }
           }
-        }
 
-        if (result === 0) {
-          // Sin stock suficiente: SE PERMITE el cobro (el stock queda negativo o
-          // en cero) pero se registra la alerta para notificarlo.
-          const product = await tx.product.findUnique({
-            where: { id: item.productId },
-            select: { name: true, stock: true },
-          });
-
-          if (!product) {
-            throw new Error(`Producto con ID ${item.productId} no encontrado`);
+          if (available < line.quantity) {
+            // Política vigente D-01: se permite la venta y se alerta el faltante.
+            stockShortages.push({
+              productId: line.productId,
+              productName: prod.name,
+              quantitySold: line.quantity,
+              stockBefore: available,
+              stockAfter: available - line.quantity,
+              shortage: Math.max(line.quantity - Math.max(available, 0), 0),
+            });
           }
 
-          const stockBefore = product.stock;
-          await tx.$executeRaw`
-            UPDATE products SET stock = stock - ${item.quantity}
-            WHERE id = ${item.productId}
-          `;
-          stockShortages.push({
-            productId: item.productId,
-            productName: product.name,
-            quantitySold: item.quantity,
-            stockBefore,
-            stockAfter: stockBefore - item.quantity,
-            shortage: Math.max(item.quantity - Math.max(stockBefore, 0), 0),
+          addDelta(line.productId, -line.quantity);
+          batchConsumption.push({ productId: line.productId, quantity: line.quantity });
+          await consumeBatch(tx, line.productId, line.quantity, { now });
+        }
+
+        // ── Impuestos (servidor = fuente de verdad) ────────────────────────
+        const { getTaxRules, applyTaxToPrice, taxMatchesScope, isTaxActive, parseTaxConditions } = await import("@/lib/tax-rule");
+        const { conditionsMet } = await import("@/lib/tax-pricing");
+        const taxRules = await getTaxRules();
+
+        const taxBaseCents = lines.reduce((sum, l) => sum + l.baseCents * l.quantity, 0);
+        const cartTotalForTax = fromCents(taxBaseCents);
+        const taxedCents = new Map<number, number>(lines.map((l) => [l.productId, l.baseCents]));
+        const taxesApplied: { ruleId: number; name: string; percentage: number; amount: number }[] = [];
+        let taxAmountCents = 0;
+        const hourMinutes = now.getHours() * 60 + now.getMinutes();
+
+        for (const rule of taxRules) {
+          if (!isTaxActive(rule, now) || rule.percentage <= 0) continue;
+          const ctx = { paymentMethodId: data.paymentMethodId, hourMinutes, isRuleActiveNow: () => true };
+          const pricingLines = lines.map((l) => {
+            const prod = productMap.get(l.productId)!;
+            return {
+              productId: l.productId,
+              quantity: l.quantity,
+              basePrice: fromCents(l.baseCents),
+              supplierId: prod.supplierId,
+              departmentId: prod.departmentId,
+            };
+          });
+          if (!conditionsMet({ ...rule, conditions: parseTaxConditions(rule.taxConditions) }, pricingLines, ctx, cartTotalForTax)) continue;
+
+          let ruleAmountCents = 0;
+          const next = new Map(taxedCents);
+          for (const l of lines) {
+            const prod = productMap.get(l.productId)!;
+            if (!taxMatchesScope(rule, { supplierId: prod.supplierId, departmentId: prod.departmentId, price: prod.price })) continue;
+            const currentCents = taxedCents.get(l.productId) ?? l.baseCents;
+            const finalCents = toCents(applyTaxToPrice(rule, fromCents(currentCents)));
+            next.set(l.productId, finalCents);
+            ruleAmountCents += (finalCents - currentCents) * l.quantity;
+          }
+          if (ruleAmountCents > 0) {
+            for (const [productId, cents] of next) taxedCents.set(productId, cents);
+            taxesApplied.push({
+              ruleId: rule.id,
+              name: rule.name || `Impuesto ${rule.id}`,
+              percentage: rule.percentage,
+              amount: fromCents(ruleAmountCents),
+            });
+            taxAmountCents += ruleAmountCents;
+          }
+        }
+        const taxActive = taxesApplied.length > 0;
+        const taxPercentage = taxesApplied.reduce((sum, t) => sum + t.percentage, 0);
+
+        // ── Descuentos: motor único (servidor) + tope manual por rol ───────
+        const { priceCart } = await import("@/lib/pricing");
+        const { loadRulesForPricing } = await import("@/lib/discount-rules");
+        const [discountRules, saleCustomer, salePm] = await Promise.all([
+          loadRulesForPricing(),
+          data.customerId
+            ? tx.customer.findUnique({ where: { id: data.customerId }, select: { tier: true, purchaseCount: true } })
+            : Promise.resolve(null),
+          tx.paymentMethod.findUnique({ where: { id: data.paymentMethodId }, select: { name: true, affectsCash: true } }),
+        ]);
+        if (!salePm) throw new Error("Método de pago no encontrado");
+
+        const cartLines = lines.map((l) => {
+          const prod = productMap.get(l.productId)!;
+          return {
+            productId: l.productId,
+            departmentId: prod.departmentId,
+            supplierId: prod.supplierId,
+            price: fromCents(taxedCents.get(l.productId) ?? l.baseCents),
+            cost: prod.cost,
+            quantity: l.quantity,
+          };
+        });
+        const priced = priceCart(cartLines, discountRules, {
+          now,
+          customerTier: saleCustomer?.tier ?? null,
+          paymentMethodName: salePm.name ?? null,
+          couponCode: data.couponCode && data.couponCode.trim() ? data.couponCode.trim().toUpperCase() : null,
+          firstPurchase: Boolean(saleCustomer) && (saleCustomer?.purchaseCount ?? 0) === 0,
+          role: session.user.role === "ADMIN" ? "ADMIN" : session.user.role === "CASHIER" ? "CASHIER" : "HELPER",
+        });
+
+        const subtotalCents = lines.reduce((sum, l) => sum + (taxedCents.get(l.productId) ?? l.baseCents) * l.quantity, 0);
+        const engineDiscountCents = priced.discounts.length > 0 ? toCents(priced.discountTotal) : 0;
+        const clientDiscountCents = toCents(data.discountTotal || 0);
+        const discountCents = Math.max(0, Math.min(engineDiscountCents > 0 ? engineDiscountCents : clientDiscountCents, subtotalCents));
+
+        if (!isAdmin && engineDiscountCents === 0 && clientDiscountCents > 0) {
+          const capRow = await tx.appSetting.findUnique({ where: { key: "pos.maxManualDiscountPercent" } });
+          const capPct = Math.min(100, Math.max(0, Number(capRow?.value ?? 15)));
+          const capAmountCents = Math.round((subtotalCents * capPct) / 100);
+          if (clientDiscountCents > capAmountCents + 1) {
+            throw new Error(
+              `descuento manual de $${fromCents(clientDiscountCents).toFixed(2)} supera el tope de ${capPct}% ($${fromCents(capAmountCents).toFixed(2)}) para tu rol; pide autorización a un administrador`
+            );
+          }
+        }
+
+        const totalCents = subtotalCents - discountCents;
+
+        // ── Efectivo recibido y cambio (recalculado en el servidor) ────────
+        let cashReceived: number | null = data.cashReceived ?? null;
+        let change: number | null = null;
+        if (salePm.affectsCash && cashReceived != null) {
+          const receivedCents = toCents(cashReceived);
+          if (receivedCents < totalCents) throw new Error("Efectivo recibido insuficiente");
+          change = fromCents(receivedCents - totalCents);
+        } else if (!salePm.affectsCash) {
+          cashReceived = data.cashReceived ?? null;
+          change = null;
+        }
+
+        // ── Venta (agregado con snapshot de líneas) ────────────────────────
+        const newSale = await tx.sale.create({
+          data: {
+            total: fromCents(totalCents),
+            discountTotal: fromCents(discountCents),
+            couponCode: data.couponCode && data.couponCode.trim() ? data.couponCode.trim().toUpperCase() : null,
+            discounts: {
+              create: priced.discounts.map((d) => ({
+                ruleId: d.ruleId,
+                name: d.name,
+                kind: d.kind,
+                amount: round2(d.amount),
+                base: round2(d.base),
+                scopeRef: d.scopeRef || "",
+              })),
+            },
+            taxAmount: fromCents(taxAmountCents),
+            taxPercentage: taxActive ? taxPercentage : 0,
+            cashReceived,
+            change,
+            paymentMethodId: data.paymentMethodId,
+            userId,
+            customerId: data.customerId || null,
+            customerTier: saleCustomer?.tier ?? null,
+            idempotencyKey: data.idempotencyKey ?? null,
+            items: {
+              create: lines.map((l) => {
+                const prod = productMap.get(l.productId)!;
+                const unitCents = taxedCents.get(l.productId) ?? l.baseCents;
+                return {
+                  productId: l.productId,
+                  quantity: l.quantity,
+                  price: fromCents(unitCents),
+                  unitCost: prod.cost,
+                  productName: prod.name,
+                  productBarcode: prod.barcode,
+                };
+              }),
+            },
+          },
+          include: {
+            items: { include: { product: true } },
+            paymentMethod: true,
+            user: { select: { name: true } },
+          },
+        });
+
+        // ── Lealtad del cliente ────────────────────────────────────────────
+        if (data.customerId) {
+          const customer = await tx.customer.update({
+            where: { id: data.customerId },
+            data: {
+              purchaseCount: { increment: 1 },
+              totalSpent: { increment: newSale.total },
+              lastPurchaseAt: now,
+            },
+          });
+          const { getLoyaltyTiers, resolveTierKey } = await import("@/lib/loyalty");
+          const loyaltyTiers = await getLoyaltyTiers();
+          const newTier = resolveTierKey(loyaltyTiers, {
+            purchaseCount: customer.purchaseCount,
+            totalSpent: customer.totalSpent,
+            tierOverride: customer.tierOverride,
+          });
+          if (newTier !== customer.tier) {
+            await tx.customer.update({
+              where: { id: data.customerId },
+              data: { tier: newTier, tierSince: now },
+            });
+          }
+        }
+
+        // ── Caja: solo métodos que afectan efectivo (D-07) ─────────────────
+        let cashEntry: { id: number; type: string; category: string; amount: number; paymentMethodId: number | null; userId: number } | null = null;
+        if (salePm.affectsCash) {
+          const ce = await tx.cashEntry.create({
+            data: {
+              type: "INCOME",
+              category: "sales",
+              amount: newSale.total,
+              description: `Venta #${newSale.id}`,
+              saleId: newSale.id,
+              paymentMethodId: data.paymentMethodId,
+              userId,
+            },
+          });
+          cashEntry = {
+            id: ce.id,
+            type: ce.type,
+            category: ce.category,
+            amount: ce.amount,
+            paymentMethodId: ce.paymentMethodId,
+            userId: ce.userId,
+          };
+        }
+
+        // ── Libro de movimientos de stock (ADR-0002) ───────────────────────
+        const movementInputs = [];
+        let movementSeq = 0;
+        for (const [productId, delta] of Array.from(stockDeltas.entries())) {
+          if (delta === 0) continue;
+          movementSeq++;
+          movementInputs.push({
+            id: newMovementId(),
+            productId,
+            delta,
+            reason: "VENTA",
+            refType: "sale",
+            refId: String(newSale.id),
+            actorId: userId,
+            deviceId,
+            idempotencyKey: `sale:${data.idempotencyKey ?? newSale.id}:${productId}:${movementSeq}`,
+          });
+        }
+        if (movementInputs.length > 0) {
+          await applyStockMovements(tx, movementInputs);
+        }
+
+        // ── Alertas de faltante ────────────────────────────────────────────
+        const createdStockAlerts = [];
+        for (const s of stockShortages) {
+          const alert = await tx.stockAlert.create({
+            data: {
+              saleId: newSale.id,
+              productId: s.productId,
+              productName: s.productName,
+              quantitySold: s.quantitySold,
+              stockBefore: s.stockBefore,
+              stockAfter: s.stockAfter,
+              shortage: s.shortage,
+              status: "pending",
+            },
+          });
+          createdStockAlerts.push({
+            id: alert.id,
+            productId: alert.productId,
+            productName: alert.productName,
+            quantitySold: alert.quantitySold,
+            stockBefore: alert.stockBefore,
+            stockAfter: alert.stockAfter,
+            shortage: alert.shortage,
+            status: alert.status,
           });
         }
 
-        // Consume batches FIFO by expiration (stock total already decremented above)
-        await consumeBatch(tx, item.productId, item.quantity);
-      }
-
-      // Impuesto/recargo por horario: el servidor es la fuente de verdad.
-      // Si esta activo, cobra ceil(precio * (1 + pct/100)) y recalcula el total.
-      // Condiciones (taxConditions): se evalúan contra la VENTA COMPLETA —
-      // MIN_TOTAL (total >= monto), PAYMENT (método), HOUR_RANGE (ventana extra),
-      // DEPARTMENT/SUPPLIER (algún ítem del dpto/proveedor). Si alguna no se
-      // cumple, el impuesto no se cobra en esta venta.
-      const { getTaxRules, applyTaxToPrice, taxMatchesScope, isTaxActive, parseTaxConditions } = await import("@/lib/tax-rule");
- const { conditionsMet } = await import("@/lib/tax-pricing");
- const taxRules = await getTaxRules();
-
- // Precalcular lo que las condiciones necesitan del carrito. Las condiciones
- // de venta (total, método y hora) usan los precios base del cliente.
- const dataTotalBeforeDiscount = data.items.reduce(
- (s: number, i: { price: number; quantity: number }) => s + i.price * i.quantity, 0
- );
- const saleProducts = await tx.product.findMany({
- where: { id: { in: data.items.map((i: { productId: number }) => i.productId) } },
- select: { id: true, supplierId: true, departmentId: true, price: true, cost: true, name: true, barcode: true },
-});
-const saleProductMap = new Map(saleProducts.map((prod) => [prod.id, prod]));
- const productCosts: Record<number, number> = {};
- for (const prod of saleProducts) productCosts[prod.id] = prod.cost;
- // Snapshot de identidad para que el ticket se pueda reimprimir aunque el
- // producto cambie de nombre o se retire (DISENO-MEJORAS-13 §1.5).
- const productNames: Record<number, string> = {};
- const productBarcodes: Record<number, string> = {};
- for (const prod of saleProducts) {
-   productNames[prod.id] = prod.name;
-   productBarcodes[prod.id] = prod.barcode;
- }
-
- taxesApplied = [];
- taxBase = 0;
- taxAmount = 0;
- taxPercentage = 0;
- const taxedPrices: Record<number, number> = {};
- for (const item of data.items) {
- taxedPrices[item.productId] = saleProductMap.get(item.productId)?.price ?? item.price;
- }
-
- for (const rule of taxRules) {
- if (!isTaxActive(rule) || rule.percentage <= 0) continue;
-    const ctx = { paymentMethodId: data.paymentMethodId, hourMinutes: new Date().getHours() * 60 + new Date().getMinutes(), isRuleActiveNow: () => true };
-    const pricingLines = data.items.map((i: { productId: number; quantity: number; price: number }) => ({
-      productId: i.productId, quantity: i.quantity, basePrice: i.price,
-      supplierId: saleProductMap.get(i.productId)?.supplierId ?? null,
-      departmentId: saleProductMap.get(i.productId)?.departmentId ?? null,
-    }));
-    if (!conditionsMet({ ...rule, conditions: parseTaxConditions(rule.taxConditions) }, pricingLines, ctx, dataTotalBeforeDiscount)) continue;
-
- let ruleAmount = 0;
- const nextPrices = { ...taxedPrices };
- for (const item of data.items) {
- const prod = saleProductMap.get(item.productId);
- const matches = prod ? taxMatchesScope(rule, { supplierId: prod.supplierId, departmentId: prod.departmentId, price: prod.price }) : false;
- if (!matches) continue;
- const currentPrice = taxedPrices[item.productId] ?? item.price;
- const finalPrice = applyTaxToPrice(rule, currentPrice);
- nextPrices[item.productId] = finalPrice;
- ruleAmount += (finalPrice - currentPrice) * item.quantity;
- }
- if (ruleAmount > 0) {
- Object.assign(taxedPrices, nextPrices);
- taxesApplied.push({ ruleId: rule.id, name: rule.name || `Impuesto ${rule.id}`, percentage: rule.percentage, amount: ruleAmount });
- taxAmount += ruleAmount;
- }
- }
-
- const taxActive = taxesApplied.length > 0;
- taxBase = data.items.reduce((sum: number, i: { price: number; quantity: number }) => sum + i.price * i.quantity, 0);
- taxPercentage = taxesApplied.reduce((sum, t) => sum + t.percentage, 0);
-
- // Motor de descuentos (§9): el servidor recalcula con priceCart. Si hay
- // reglas aplicadas, su descuento manda sobre el discountTotal del cliente y
- // se guardan las filas de SaleDiscount; si no, se respeta lo que mandó el POS.
- const { priceCart } = await import("@/lib/pricing");
- const { loadRulesForPricing } = await import("@/lib/discount-rules");
- const [discountRules, saleCustomer, salePm] = await Promise.all([
- loadRulesForPricing(),
- data.customerId ? tx.customer.findUnique({ where: { id: data.customerId }, select: { tier: true, purchaseCount: true } }) : Promise.resolve(null),
- tx.paymentMethod.findUnique({ where: { id: data.paymentMethodId }, select: { name: true } }),
- ]);
- const cartLines = data.items.map((i: { productId: number; quantity: number; price: number }) => {
- const p = saleProductMap.get(i.productId);
- return {
- productId: i.productId,
- departmentId: p?.departmentId ?? null,
- supplierId: p?.supplierId ?? null,
- price: taxActive ? (taxedPrices[i.productId] ?? i.price) : i.price,
- cost: p?.cost ?? 0,
- quantity: i.quantity,
- };
- });
- const priced = priceCart(cartLines, discountRules, {
- now: new Date(),
- customerTier: saleCustomer?.tier ?? null,
- paymentMethodName: salePm?.name ?? null,
- couponCode: data.couponCode && data.couponCode.trim() ? data.couponCode.trim().toUpperCase() : null,
- firstPurchase: Boolean(saleCustomer) && (saleCustomer?.purchaseCount ?? 0) === 0,
- role: session.user.role === "ADMIN" ? "ADMIN" : session.user.role === "CASHIER" ? "CASHIER" : "HELPER",
- });
- const engineDiscount = priced.discounts.length > 0 ? priced.discountTotal : 0;
- const discountToUse = engineDiscount > 0 ? engineDiscount : (data.discountTotal || 0);
-
- // Tope de descuento manual (§9): un no administrador no puede regalar más del
- // porcentaje configurado (AppSetting pos.maxManualDiscountPercent, 15 % por
- // defecto). Las reglas ya aplicadas por el motor no cuentan para este tope.
- if (session.user.role !== "ADMIN" && engineDiscount === 0 && (data.discountTotal || 0) > 0) {
- const capRow = await tx.appSetting.findUnique({ where: { key: "pos.maxManualDiscountPercent" } });
- const capPct = Math.min(100, Math.max(0, Number(capRow?.value ?? 15)));
- const beforeDiscount = data.items.reduce(
- (sum: number, i: { productId: number; quantity: number; price: number }) => sum + (taxedPrices[i.productId] ?? i.price) * i.quantity,
- 0
- );
- const capAmount = Math.round(beforeDiscount * capPct * 100) / 10000;
- if (data.discountTotal > capAmount + 0.009) {
- throw new Error(`descuento manual de $${data.discountTotal.toFixed(2)} supera el tope de ${capPct}% ($${capAmount.toFixed(2)}) para tu rol; pide autorización a un administrador`);
- }
- }
-
- const recomputedTotal = data.items.reduce(
- (sum: number, i: { productId: number; quantity: number; price: number }) => sum + (taxedPrices[i.productId] ?? i.price) * i.quantity,
- 0
- ) - discountToUse;
-
- // Create the sale
- const newSale = await tx.sale.create({
- data: {
- total: Math.max(0, Math.round((recomputedTotal + Number.EPSILON) * 100) / 100),
- discountTotal: Math.round((discountToUse + Number.EPSILON) * 100) / 100,
- couponCode: data.couponCode && data.couponCode.trim() ? data.couponCode.trim().toUpperCase() : null,
- discounts: {
- create: priced.discounts.map((d) => ({
- ruleId: d.ruleId,
- name: d.name,
- kind: d.kind,
- amount: d.amount,
- base: d.base,
- scopeRef: d.scopeRef || "",
- })),
- },
-      // Impuesto cobrado en esta venta (para el total de impuestos del turno)
-      taxAmount: taxActive ? taxAmount : 0,
-      taxPercentage: taxActive ? taxPercentage : 0,
-      cashReceived: data.cashReceived ?? null,
-      change: data.change ?? null,
-      paymentMethodId: data.paymentMethodId,
-      userId,
-      customerId: data.customerId || null,
-          items: {
-          create: data.items.map((item) => ({
-          productId: item.productId,
-          quantity: item.quantity,
-          price: taxActive ? (taxedPrices[item.productId] ?? item.price) : item.price,
-          // Congelar el costo al momento de la venta: la ganancia histórica
-          // no debe cambiar cuando se actualice Product.cost después.
-          unitCost: productCosts[item.productId] ?? 0,
-          // Nombre/código congelados (§1.5): el ticket reimpreso no depende
-          // de que el producto siga igual.
-          productName: productNames[item.productId] ?? "",
-          productBarcode: productBarcodes[item.productId] ?? "",
-          })),
+        // ── Outbox durable: mismo commit que la venta (P0-SALE-02) ─────────
+        const eventId = data.idempotencyKey ? `sale:${data.idempotencyKey}` : undefined;
+        const saleEventPayload = {
+          payloadVersion: 2,
+          sale: {
+            id: newSale.id,
+            total: newSale.total,
+            discountTotal: newSale.discountTotal,
+            couponCode: newSale.couponCode,
+            taxAmount: newSale.taxAmount,
+            taxPercentage: newSale.taxPercentage,
+            cashReceived: newSale.cashReceived,
+            change: newSale.change,
+            paymentMethodId: newSale.paymentMethodId,
+            userId: newSale.userId,
+            customerId: newSale.customerId,
+            customerTier: newSale.customerTier,
+            idempotencyKey: data.idempotencyKey ?? null,
+            createdAt: newSale.createdAt.toISOString(),
+            items: newSale.items.map((it) => ({
+              productId: it.productId,
+              quantity: it.quantity,
+              price: it.price,
+              unitCost: it.unitCost,
+              productName: it.productName,
+              productBarcode: it.productBarcode,
+              discountAmount: it.discountAmount,
+            })),
           },
-        },
-        include: {
-          items: {
-            include: { product: true },
-          },
-          paymentMethod: true,
-          user: {
-            select: { name: true },
-          },
-        },
-      });
+          stockDeltas: Array.from(stockDeltas.entries()).map(([productId, delta]) => ({ productId, delta })),
+          batchConsumption,
+          cashEntry,
+          stockAlerts: createdStockAlerts,
+          openedPieces: openedPieces.map((o) => ({ boxId: o.boxId, pieceId: o.pieceId, pieces: o.pieces })),
+        };
+        await logChange(deviceId, "CREATE", "sale", newSale.id, saleEventPayload, { tx, eventId });
 
-      // Update customer loyalty stats
-      if (data.customerId) {
-        const customer = await tx.customer.update({
-          where: { id: data.customerId },
-          data: {
-            purchaseCount: { increment: 1 },
-            totalSpent: { increment: data.total },
-            lastPurchaseAt: new Date(),
-          },
-        });
-
-        // Update tier based on new purchase count
-        // Niveles configurables (§10): el umbral sale de loyalty_tiers, no de
-        // umbrales escritos a mano aquí.
-        const { getLoyaltyTiers, resolveTierKey } = await import("@/lib/loyalty");
-        const loyaltyTiers = await getLoyaltyTiers();
-        const newTier = resolveTierKey(loyaltyTiers, {
-          purchaseCount: customer.purchaseCount,
-          totalSpent: customer.totalSpent,
-          tierOverride: customer.tierOverride,
-        });
-
-        if (newTier !== customer.tier) {
-        await tx.customer.update({
-        where: { id: data.customerId },
-        data: { tier: newTier, tierSince: new Date() },
-        });
-        }
-        // Nivel con el que se cobró la venta (el que tenía antes de esta compra).
-        await tx.sale.update({
-        where: { id: newSale.id },
-        data: { customerTier: customer.tier },
-        });
-        }
-
-      // Auto-create cash entry for this sale
-      // OJO: amount debe ser el total REAL cobrado de la venta (newSale.total,
-      // ya con impuesto); usar data.total deja la caja corta cuando hubo recargo.
-      await tx.cashEntry.create({
-      data: {
-      type: "INCOME",
-      category: "sales",
-      amount: newSale.total,
-          description: `Venta #${newSale.id}`,
-          saleId: newSale.id,
-          paymentMethodId: data.paymentMethodId,
-          userId,
-        },
-      });
-
-      return newSale;
-    });
-
-    broadcast("sale:create", { id: sale.id, total: sale.total });
- // Bus de dominio (§0.2): alimenta avisos, reportes y automatizaciones sin
- // acoplar la venta a sus consumidores. Si el bus falla, la venta ya está hecha.
- void emitDomainEvent("sale.created", {
-   saleId: sale.id,
-   total: sale.total,
-   userId,
-   customerId: data.customerId ?? null,
-   items: sale.items.map((i) => ({
-     productId: i.productId,
-     quantity: i.quantity,
-     price: i.price,
-   })),
- });
-    void logAudit({
-      userId,
-      userName: session.user.name,
-      userRole: session.user.role,
-      action: "create",
-      entity: "sale",
-      entityId: sale.id,
-      description: `Venta registrada #${sale.id} por ${sale.total}`,
-      details: {
-        total: sale.total,
-        descuento: data.discountTotal || 0,
-        ...(data.cashReceived != null ? { recibido: data.cashReceived, cambio: data.change } : {}),
-        ...(data.customerId ? { clienteId: data.customerId } : {}),
-        productos: sale.items.map((i) => ({
-          producto: i.product.name,
-          codigo: i.product.barcode || null,
-          cantidad: i.quantity,
-          precio: i.price,
-          stockRestante: i.product.stock,
-        })),
-        ...(openedPieces.length > 0
-          ? { cajasAbiertas: openedPieces.map((o) => ({ cajaId: o.boxId, piezas: o.pieces })) }
-          : {}),
-        ...(stockShortages.length > 0
-          ? { cobrosSinStock: stockShortages.map((s) => ({ producto: s.productName, stockAntes: s.stockBefore, stockDespues: s.stockAfter, faltante: s.shortage })) }
-          : {}),
+        return {
+          sale: newSale,
+          cashEntry,
+          stockAlerts: createdStockAlerts,
+          openedPieces,
+          taxesApplied,
+          taxAmount: fromCents(taxAmountCents),
+          taxBase: fromCents(taxBaseCents),
+          taxPercentage: taxActive ? taxPercentage : 0,
+          stockShortages,
+          overrideAudit,
+          idempotentReplay: false,
+        };
       },
-      after: { total: sale.total, items: sale.items.map((i) => ({ producto: i.product.name, cantidad: i.quantity, precio: i.price })) },
-      ip: getClientIp(request),
-    });
-    void logChange(getDeviceId(), "CREATE", "sale", sale.id, {
-      id: sale.id,
-      total: sale.total,
-      discountTotal: sale.discountTotal,
-      cashReceived: sale.cashReceived,
-      change: sale.change,
-      paymentMethodId: sale.paymentMethodId,
-      userId: sale.userId,
-      customerId: sale.customerId,
-      items: data.items,
-      createdAt: sale.createdAt,
-    });
+      { timeout: 30000 }
+    );
 
-    // Registrar los cobros sin existencia (la venta se permitio igualmente)
-    const createdStockAlerts = [];
-    for (const s of stockShortages) {
-      const alert = await prisma.stockAlert.create({
-        data: {
-          saleId: sale.id,
-          productId: s.productId,
-          productName: s.productName,
-          quantitySold: s.quantitySold,
-          stockBefore: s.stockBefore,
-          stockAfter: s.stockAfter,
-          shortage: s.shortage,
-          status: "pending",
-        },
-      });
-      createdStockAlerts.push(alert);
-      void logChange(getDeviceId(), "CREATE", "stockalert", alert.id, {
+    if (!result.idempotentReplay) {
+      const { sale } = result;
+      broadcast("sale:create", { id: sale.id, total: sale.total });
+      // Bus de dominio (§0.2): alimenta avisos, reportes y automatizaciones sin
+      // acoplar la venta a sus consumidores. Si el bus falla, la venta ya está hecha.
+      void emitDomainEvent("sale.created", {
         saleId: sale.id,
-        productId: s.productId,
-        productName: s.productName,
-        quantitySold: s.quantitySold,
-        stockBefore: s.stockBefore,
-        stockAfter: s.stockAfter,
-        shortage: s.shortage,
-        status: "pending",
+        total: sale.total,
+        userId,
+        customerId: data.customerId ?? null,
+        items: sale.items.map((i) => ({
+          productId: i.productId,
+          quantity: i.quantity,
+          price: i.price,
+        })),
       });
-    }
-    if (createdStockAlerts.length > 0) {
-      broadcast("stock-alert:change", { count: createdStockAlerts.length });
+      void logAudit({
+        userId,
+        userName: session.user.name,
+        userRole: session.user.role,
+        action: "create",
+        entity: "sale",
+        entityId: sale.id,
+        description: `Venta registrada #${sale.id} por ${sale.total}`,
+        details: {
+          total: sale.total,
+          descuento: sale.discountTotal,
+          ...(sale.cashReceived != null ? { recibido: sale.cashReceived, cambio: sale.change } : {}),
+          ...(data.customerId ? { clienteId: data.customerId } : {}),
+          productos: sale.items.map((i) => ({
+            producto: i.product.name,
+            codigo: i.product.barcode || null,
+            cantidad: i.quantity,
+            precio: i.price,
+            stockRestante: i.product.stock,
+          })),
+          ...(result.openedPieces.length > 0
+            ? { cajasAbiertas: result.openedPieces.map((o) => ({ cajaId: o.boxId, piezas: o.pieces })) }
+            : {}),
+          ...(result.stockShortages.length > 0
+            ? {
+                cobrosSinStock: result.stockShortages.map((s) => ({
+                  producto: s.productName,
+                  stockAntes: s.stockBefore,
+                  stockDespues: s.stockAfter,
+                  faltante: s.shortage,
+                })),
+              }
+            : {}),
+          ...(result.overrideAudit.length > 0 ? { preciosManuales: result.overrideAudit } : {}),
+        },
+        after: { total: sale.total, items: sale.items.map((i) => ({ producto: i.product.name, cantidad: i.quantity, precio: i.price })) },
+        ip: getClientIp(request),
+      });
+      if (result.stockAlerts.length > 0) {
+        broadcast("stock-alert:change", { count: result.stockAlerts.length });
+      }
+      for (const opened of result.openedPieces) {
+        broadcast("product:stock", { id: opened.boxId, stock: undefined });
+      }
     }
 
-    for (const opened of openedPieces) {
-      const freshBox = await prisma.product.findUnique({
-        where: { id: opened.boxId },
-        select: {
-          id: true,
-          name: true,
-          barcode: true,
-          price: true,
-          cost: true,
-          stock: true,
-          minStock: true,
-          active: true,
-          departmentId: true,
-          supplierId: true,
-          piecesPerUnit: true,
-          piecesTracked: true,
-        },
-      });
-      const freshPiece = await prisma.product.findUnique({
-        where: { id: opened.pieceId },
-        select: {
-          id: true,
-          name: true,
-          barcode: true,
-          price: true,
-          cost: true,
-          stock: true,
-          minStock: true,
-          active: true,
-          departmentId: true,
-          supplierId: true,
-          pieceOfProductId: true,
-        },
-      });
-      broadcast("product:stock", { id: opened.boxId, stock: freshBox?.stock });
-      if (freshBox) {
-        const boxPatch = { ...freshBox } as Partial<typeof freshBox>;
-        delete boxPatch.id;
-        void logChange(getDeviceId(), "UPDATE", "product", opened.boxId, boxPatch);
-      }
-      if (freshPiece) {
-        const piecePatch = { ...freshPiece } as Partial<typeof freshPiece>;
-        delete piecePatch.id;
-        void logChange(getDeviceId(), "UPDATE", "product", opened.pieceId, piecePatch);
-      }
-      void logChange(getDeviceId(), "CREATE", "pieceslog", opened.logId, {
-        id: opened.logId,
-        boxProductId: opened.boxId,
-        pieces: opened.pieces,
-        source: "sale",
-        createdAt: opened.createdAt.toISOString(),
-      });
-    }
+    const { sale, ...meta } = result;
     return Response.json(
       {
         ...sale,
-        taxBase,
-        taxAmount,
-        taxPercentage,
-        taxesApplied,
-        stockAlerts: createdStockAlerts.map((a) => ({
+        taxBase: meta.taxBase,
+        taxAmount: meta.taxAmount,
+        taxPercentage: meta.taxPercentage,
+        taxesApplied: meta.taxesApplied,
+        stockAlerts: meta.stockAlerts.map((a) => ({
           id: a.id,
           productName: a.productName,
           quantitySold: a.quantitySold,
           shortage: a.shortage,
         })),
+        ...(meta.overrideAudit.length > 0 ? { priceOverrides: meta.overrideAudit } : {}),
+        ...(meta.idempotentReplay ? { idempotentReplay: true } : {}),
       },
-      { status: 201 }
+      { status: meta.idempotentReplay ? 200 : 201 }
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : "Error al crear venta";
     console.error("Error creating sale:", error);
 
-    if (message.includes("no encontrado") || message.includes("insuficiente") || message.includes("descuento manual")) {
+    const clientError =
+      message.includes("no encontrado") ||
+      message.includes("insuficiente") ||
+      message.includes("descuento manual") ||
+      message.includes("no coincide con el catálogo") ||
+      message.includes("motivo del cambio") ||
+      message.includes("fuera de rango") ||
+      message.includes("dado de baja") ||
+      message.includes("precios distintos");
+    if (clientError) {
       return Response.json({ error: message }, { status: 400 });
     }
 

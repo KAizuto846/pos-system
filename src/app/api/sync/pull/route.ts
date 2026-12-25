@@ -1,7 +1,7 @@
 // POST /api/sync/pull - Send unsynced changes to a requesting peer
 import { NextRequest, NextResponse } from "next/server";
 import { getMyUnsyncedChanges } from "@/lib/sync-engine";
-import { isSyncAuthorized, readLimitedJson, SyncRequestError } from "@/lib/sync-request";
+import { isSyncAuthorized, readLimitedJson, syncAuthError, SyncRequestError } from "@/lib/sync-request";
 import { resolveServerDeviceId } from "@/lib/sync-utils";
 
 interface PullBody {
@@ -13,7 +13,7 @@ interface PullBody {
 export async function POST(request: NextRequest) {
   try {
     if (!isSyncAuthorized(request)) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized", detail: syncAuthError(request) }, { status: 401 });
     }
 
     const body = await readLimitedJson(request, 16 * 1024) as PullBody;
@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
       deviceId: myDeviceId,
       changes,
       count: changes.length,
+      hasMore: changes.length === limit,
     });
   } catch (error) {
     const status = error instanceof SyncRequestError ? error.status : 500;

@@ -3,6 +3,7 @@
 // Stock de producto = suma de StockMovement.delta; la columna es caché.
 
 import { randomUUID } from "crypto";
+import type { Prisma } from "@prisma/client";
 
 export interface StockMovementInput {
   id?: string;
@@ -45,16 +46,7 @@ export function newMovementId(): string {
 // Llamar dentro de prisma.$transaction. Idempotente: un idempotencyKey ya
 // registrado no vuelve a aplicarse. Devuelve cuántos movimientos se aplicaron.
 export async function applyStockMovements(
-  tx: {
-    stockMovement: {
-      findMany: (a: unknown) => Promise<{ idempotencyKey: string }[]>;
-      createMany: (a: unknown) => Promise<unknown>;
-      aggregate: (a: unknown) => Promise<{ _sum: { delta: number | null } }>;
-    };
-    product: {
-      update: (a: unknown) => Promise<unknown>;
-    };
-  },
+  tx: Prisma.TransactionClient,
   movements: StockMovementInput[]
 ): Promise<number> {
   for (const m of movements) {
