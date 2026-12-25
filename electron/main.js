@@ -5,6 +5,7 @@ const dgram = require('dgram');
 const os = require('os');
 const fs = require('fs');
 const http = require('http');
+const security = require('./security');
 
 // Icono de Helios (logo invertido): ventana, barra de tareas y notificaciones.
 // En el exe empaquetado tambien queda incrustado via electron-builder (win.icon).
@@ -15,8 +16,10 @@ try { app.setAppUserModelId('com.possystem.app'); } catch (e) {}
 // segunda se queda reintentando (EADDRINUSE) mientras la ventana muestra la
 // interfaz de la otra copia.
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
+// ELECTRON-01: sandbox para todos los renderers.
+try { app.enableSandbox(); } catch (e) {}
 if (!gotSingleInstanceLock) {
-  app.quit();
+ app.quit();
 } else {
   app.on('second-instance', () => {
     try {
@@ -41,6 +44,42 @@ function saveConfig() {
 }
 loadConfig();
 
+// ELECTRON-01: puertos locales permitidos para navegar dentro de la app.
+function localPorts() {
+ const ports = [3000, 3001];
+ const configured = Number(config.serverPort);
+ if (Number.isInteger(configured) && configured > 0) ports.push(configured);
+ return Array.from(new Set(ports));
+}
+
+// Endurece una ventana: navegación restringida, ventanas nuevas denegadas
+// (solo se abre el enlace en el navegador del sistema si es http/https),
+// webviews bloqueados y DevTools deshabilitadas empaquetado.
+function hardenWindow(win, allowed) {
+ try {
+ win.webContents.setWindowOpenHandler(({ url }) => {
+ if (security.isSafeExternalUrl(url)) {
+ try { shell.openExternal(url); } catch (e) {}
+ }
+ return { action: 'deny' };
+ });
+ win.webContents.on('will-navigate', (event, targetUrl) => {
+ if (!security.isAllowedNavigation(targetUrl, allowed)) event.preventDefault();
+ });
+ win.webContents.on('will-redirect', (event, targetUrl) => {
+ if (!security.isAllowedNavigation(targetUrl, allowed)) event.preventDefault();
+ });
+ win.webContents.on('will-attach-webview', (event) => event.preventDefault());
+ if (app.isPackaged) {
+ win.webContents.on('before-input-event', (event, input) => {
+ const key = String(input.key || '').toLowerCase();
+ const devtools = key === 'f12' || ((input.control || input.meta) && input.shift && key === 'i');
+ if (devtools) event.preventDefault();
+ });
+ }
+ } catch (e) {}
+}
+
 function isFirstRun() {
   try {
     const data = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
@@ -61,12 +100,17 @@ function showFirstRunSetup(callback) {
     maximizable: false,
     title: 'Helios - Configuracion Inicial',
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
+    preload: path.join(__dirname, 'preload.js'),
+    contextIsolation: true,
+    nodeIntegration: false,
+    sandbox: true,
+    webSecurity: true,
+    allowRunningInsecureContent: false,
+    devTools: !app.isPackaged,
     },
     show: false,
-  });
+    });
+    hardenWindow(setupWindow, { appDir: __dirname, ports: localPorts() });
 
   const setupHtml = path.join(__dirname, 'setup.html');
   if (fs.existsSync(setupHtml)) {
@@ -79,7 +123,12 @@ function showFirstRunSetup(callback) {
   setupWindow.once('ready-to-show', () => setupWindow.show());
 
   ipcMain.once('first-run-config', async (event, mode, relayUrl, relaySecret, tailscaleOpts) => {
-    config.mode = 'server';
+  const safeArgs = security.sanitizeFirstRunArgs(mode, relayUrl, relaySecret, tailscaleOpts);
+  mode = safeArgs.mode;
+  relayUrl = safeArgs.relayUrl;
+  relaySecret = safeArgs.relaySecret;
+  tailscaleOpts = safeArgs.tailscaleOpts;
+  config.mode = 'server';
     config.businessName = 'Mi Negocio';
     config.deviceName = os.hostname();
     saveConfig();
@@ -303,7 +352,8 @@ ipcMain.handle('tailscale-status', async () => {
 });
 
 ipcMain.handle('tailscale-setup', async (event, opts) => {
-  const result = await runTailscaleSetup({ ...(opts || {}), onProgress: sendTsProgress });
+ const safeOpts = security.sanitizeTailscaleOpts(opts);
+ const result = await runTailscaleSetup({ ...safeOpts, onProgress: sendTsProgress });
   if (result.ok) {
     config.tailscale = { ...(config.tailscale || {}), connected: true, at: new Date().toISOString(), dnsName: result.dnsName || '', funnelUrl: result.funnelUrl || '' };
     saveConfig();
@@ -312,7 +362,8 @@ ipcMain.handle('tailscale-setup', async (event, opts) => {
 });
 
 ipcMain.handle('tailscale-repair', async (event, opts) => {
-  const result = await runTailscaleRepair({ ...(opts || {}), onProgress: sendTsProgress });
+ const safeOpts = security.sanitizeTailscaleOpts(opts);
+ const result = await runTailscaleRepair({ ...safeOpts, onProgress: sendTsProgress });
   if (result.ok) {
     config.tailscale = { ...(config.tailscale || {}), connected: true, online: true, at: new Date().toISOString(), dnsName: result.dnsName || '', funnelUrl: result.funnelUrl || '' };
     delete config.tailscale.error;
@@ -820,14 +871,22 @@ function createWindow(url) {
     width: 1280, height: 800, minWidth: 900, minHeight: 600,
     title: 'Helios',
    icon: APP_ICON,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
+    webPreferences: {
+    preload: path.join(__dirname, 'preload.js'),
+    contextIsolation: true,
+    nodeIntegration: false,
+    sandbox: true,
+    webSecurity: true,
+    allowRunningInsecureContent: false,
+    devTools: !app.isPackaged,
+    },
     show: false,
-  });
-  mainWindow.loadURL(url);
-  mainWindow.once('ready-to-show', () => mainWindow.show());
-  mainWindow.on('close', (e) => { if (!isQuitting) { e.preventDefault(); mainWindow.hide(); } });
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
-  return mainWindow;
+    });
+    hardenWindow(mainWindow, { appDir: __dirname, ports: localPorts() });
+    mainWindow.loadURL(url);
+    mainWindow.once('ready-to-show', () => mainWindow.show());
+    mainWindow.on('close', (e) => { if (!isQuitting) { e.preventDefault(); mainWindow.hide(); } });
+    return mainWindow;
 }
 
 // ─── Tray ────────────────────────────────────────────────────
@@ -977,13 +1036,18 @@ function initializeApp(mode) {
     title: 'Helios',
    icon: APP_ICON,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
+    preload: path.join(__dirname, 'preload.js'),
+    contextIsolation: true,
+    nodeIntegration: false,
+    sandbox: true,
+    webSecurity: true,
+    allowRunningInsecureContent: false,
+    devTools: !app.isPackaged,
     },
-  });
+    });
+    hardenWindow(mainWindow, { appDir: __dirname, ports: localPorts() });
 
-  setupAutoUpdater(mainWindow);
+    setupAutoUpdater(mainWindow);
 
   try { createTray(); } catch (e) {}
 
@@ -1282,9 +1346,10 @@ ipcMain.handle('get-printers', async () => {
   }
 });
 
-ipcMain.handle('print-plain-text', async (e, { text, printerName }) => {
-  if (!printerName) return { ok: false, error: 'No se selecciono una impresora' };
-  return await printPlainText(text, printerName);
+ipcMain.handle('print-plain-text', async (e, payload) => {
+ const safe = security.sanitizePrintPayload(payload);
+ if (!safe) return { ok: false, error: 'Datos de impresion invalidos' };
+ return await printPlainText(safe.text, safe.printerName);
 });
 
 // Diagnostico completo de impresion: estado del spooler, impresoras instaladas
@@ -1340,15 +1405,22 @@ ipcMain.handle('print-diagnostic', async () => {
 });
 
 ipcMain.handle('get-config', () => ({ ...config, platform: process.platform }));
-ipcMain.handle('set-config', (e, key, value) => { config[key] = value; saveConfig(); return true; });
+ipcMain.handle('set-config', (e, key, value) => {
+ const safe = security.sanitizeConfigValue(key, value);
+ if (safe === null) return false;
+ config[key] = safe;
+ saveConfig();
+ return true;
+});
 ipcMain.handle('get-discovered-servers', () => discoveredServers);
 ipcMain.handle('get-last-sync-result', () => lastSyncResult);
 ipcMain.handle('trigger-sync', async () => await runSyncNow());
 // Copia la base de datos completa del equipo indicado (estilo rclone):
 // descarga su dump y lo restaura en el servidor local de este equipo.
 ipcMain.handle('copy-full-db', async (e, peerUrl) => {
-  try {
-    const res = await fetch(`http://${peerUrl}/api/sync/full-db`);
+ try {
+ if (!security.isSafePeerUrl(peerUrl)) return { ok: false, error: 'Direccion de equipo invalida' };
+ const res = await fetch(`http://${peerUrl}/api/sync/full-db`);
     if (!res.ok) return { ok: false, error: `El equipo respondió con estado ${res.status}` };
     const dump = await res.json();
     if (!dump?.data) return { ok: false, error: 'El equipo no devolvió datos válidos' };
