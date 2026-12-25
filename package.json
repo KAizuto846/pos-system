@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+  "test:e2e": "playwright test",
     "electron:dev": "concurrently \"next dev\" \"wait-on http://localhost:3000 && electron .\"",
     "electron:build": "node scripts/build-electron.js --win",
     "electron:build:linux": "node scripts/build-electron.js --linux",
@@ -63,6 +64,7 @@
     "zustand": "^5.0.13"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/multer": "^2.1.0",
     "@types/node": "^22.20.8",

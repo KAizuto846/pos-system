@@ -44,6 +44,7 @@ npm run lint          # ESLint (0 errores; avisos del compilador de React permit
 npm run typecheck     # tsc --noEmit
 npm test              # Vitest: unitarias, caracterización, contrato y migración
 npm run test:watch
+npm run test:e2e      # Playwright (requiere `npm run build` previo; BD E2E aislada)
 npm run build         # Next standalone + postbuild
 bash scripts/check-schema-drift.sh
 npm run electron:build          # Windows (requiere entorno Windows)

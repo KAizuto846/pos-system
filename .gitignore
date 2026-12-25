@@ -39,3 +39,8 @@ docs/images/
 
 # Plantilla y temporales de pruebas
 tests/.tmp/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
