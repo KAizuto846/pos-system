@@ -1,5 +1,8 @@
-name: Build & Release Helios
+name: Build & Release Helios (borrador)
 
+# CI-01: este workflow NUNCA publica una release automaticamente.
+# Produce un BORRADOR (draft) con los artefactos y hashes; un humano debe
+# revisar y publicar (gate G-RELEASE de PLAN.md).
 on:
   push:
     tags:
@@ -7,14 +10,15 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version tag (e.g., v1.0.1)'
+        description: 'Version tag (e.g., v0.9.75)'
         required: true
-        default: 'v1.0.0'
+        default: 'v0.9.75'
 
 jobs:
   build-and-release:
-    name: Build Windows EXE + Create Release
+    name: Build Windows EXE + draft Release
     runs-on: windows-latest
+    timeout-minutes: 60
 
     permissions:
       contents: write
@@ -26,7 +30,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -41,13 +45,25 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
+      # Gates de calidad (CI-01): no se publica ni se construye sin pasar tests.
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      - name: Schema drift
+        run: bash scripts/check-schema-drift.sh
+        shell: bash
+
       - name: Build Next.js
         run: npm run build
         env:
-          NEXT_DISABLE_TYPE_CHECK: true
-          AUTH_SECRET: ${{ secrets.AUTH_SECRET || 'ci-build-secret-key' }}
-          DATABASE_URL: 'file:./prisma/dev.db'
-          AUTH_URL: 'http://localhost:3000'
+          AUTH_SECRET: 'ci-build-secret-not-for-production'
+          DATABASE_URL: 'file:./dev.db'
           NEXT_PUBLIC_APP_URL: 'http://localhost:3000'
 
       - name: Clean Electron output
@@ -55,15 +71,28 @@ jobs:
         run: Remove-Item -Recurse -Force dist-electron -ErrorAction SilentlyContinue
 
       - name: Build Electron app (Windows)
+        shell: pwsh
         run: |
-          echo "AUTH_SECRET=${{ secrets.AUTH_SECRET || 'pos-system-ci-secret-2026' }}" > .env
-          echo "DATABASE_URL=file:./prisma/dev.db" >> .env
-          echo "AUTH_URL=http://localhost:3000" >> .env
-          echo "NEXT_PUBLIC_APP_URL=http://localhost:3000" >> .env
+          @"
+          AUTH_SECRET=ci-build-secret-not-for-production
+          DATABASE_URL=file:./dev.db
+          NEXT_PUBLIC_APP_URL=http://localhost:3000
+          "@ | Set-Content -Encoding utf8 .env
           npm run electron:build -- --publish never
 
       - name: List built artifacts
         run: Get-ChildItem -Recurse dist-electron/
+
+      - name: Generate SHA256SUMS
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem dist-electron/* -File | Where-Object { $_.Extension -in '.exe', '.yml', '.blockmap' }
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash -Algorithm SHA256 $f.FullName).Hash.ToLower()
+            "$hash  $($f.Name)"
+          }
+          $lines | Set-Content -Encoding ascii dist-electron/SHA256SUMS.txt
+          Get-Content dist-electron/SHA256SUMS.txt
 
       - name: Validate update metadata
         shell: pwsh
@@ -115,30 +144,29 @@ jobs:
             }
           }
 
-      - name: Create GitHub Release
+      - name: Create DRAFT GitHub Release (requiere publicacion humana)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.version || github.ref_name }}
           name: 'Helios ${{ github.event.inputs.version || github.ref_name }}'
           body: |
-            ## Helios - Nueva version
+            ## Helios - Nueva version (BORRADOR)
+
+            Esta release se genera como **borrador**. Antes de publicarla:
+            1. Revisa `SHA256SUMS.txt` y el checklist de `docs/RELEASE.md`.
+            2. Verifica que no haya sido firmada si no hay certificado aprobado.
+            3. Un responsable debe publicarla manualmente (gate G-RELEASE).
 
             ### Instalacion
             1. Descarga `Helios-Setup-<version>.exe`
             2. Ejecuta el instalador
-            3. En la primera ejecucion, elige entre "Empezar en local" o "Punto de venta compartido"
-
-            ### Modos de operacion
-            - **Local (Servidor):** Este dispositivo ejecuta la BD y otros se conectan a el
-            - **Compartido (Cliente):** Se conecta a un servidor existente en la red
-
-            ---
-            *Generado automaticamente por GitHub Actions*
           files: |
             dist-electron/*.exe
             dist-electron/latest.yml
-          draft: false
-          prerelease: false
+            dist-electron/*.blockmap
+            dist-electron/SHA256SUMS.txt
+          draft: true
+          prerelease: true
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
