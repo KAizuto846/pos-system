@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helios · Plan para convertir el POS en producto comercial</title>
+<style>
+:root{
+  --canvas:#f3efe7; --surface:#fffefb; --surface-2:#faf7f1; --surface-3:#ece6da;
+  --ink:#1f1b16; --muted:#5f5749; --subtle:#7d7463; --line:#ddd5c7; --line-strong:#c9c0ae;
+  --accent:#047857; --accent-2:#065f46; --accent-soft:#e2f0ea; --accent-line:#9cc9b8;
+  --gold:#a34a08; --gold-soft:#fbefdc; --danger:#b3261e; --danger-soft:#fbe8e5;
+  --ok:#047857; --warn:#a16207; --radius:14px; --radius-s:9px;
+  --sans:"Instrument Sans","Inter","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
+  --mono:"Geist Mono","JetBrains Mono","Cascadia Code",ui-monospace,Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(31,27,22,.05),0 8px 24px -12px rgba(31,27,22,.14);
+}
+html[data-theme="dark"]{
+  --canvas:#0b0a09; --surface:#191714; --surface-2:#211e1a; --surface-3:#2c2822;
+  --ink:#f2ece1; --muted:#bdb5a6; --subtle:#978f80; --line:#3a352d; --line-strong:#4a4439;
+  --accent:#34d399; --accent-2:#6ee7b7; --accent-soft:#12291f; --accent-line:#1f5a45;
+  --gold:#f0b45e; --gold-soft:#2a1f0e; --danger:#f08a82; --danger-soft:#2a1412;
+  --ok:#34d399; --warn:#e8b04a;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 12px 28px -16px rgba(0,0,0,.7);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:96px}
+body{margin:0;background:var(--canvas);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.62;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{line-height:1.2;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.hero h1 em{white-space:nowrap}
+h1{font-size:clamp(30px,4.2vw,50px)}
+h2{font-size:clamp(23px,2.6vw,32px);letter-spacing:-.025em}
+h3{font-size:18px;letter-spacing:-.01em}
+h4{font-size:15px}
+p{margin:0 0 14px}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+code{font-family:var(--mono);font-size:.87em;background:var(--surface-3);border:1px solid var(--line);border-radius:5px;padding:1px 5px;white-space:normal;overflow-wrap:anywhere}
+pre code{white-space:pre;overflow-wrap:normal}
+pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-s);padding:14px 16px;overflow-x:auto;margin:12px 0}
+pre code{background:none;border:0;padding:0;white-space:pre}
+table{border-collapse:collapse;width:100%;font-size:13.6px;margin:14px 0}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--subtle);font-weight:600;padding:8px 10px;border-bottom:1.5px solid var(--line-strong)}
+td{padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--surface-2)}
+ul,ol{padding-left:20px;margin:0 0 14px}
+li{margin-bottom:6px}
+strong{font-weight:650}
+::selection{background:var(--accent-soft)}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--canvas) 86%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1280px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;font-size:14px;letter-spacing:-.01em}
+.brand-mark{width:26px;height:26px;border-radius:7px;background:var(--ink);color:var(--canvas);display:grid;place-items:center;font-size:13px;font-weight:700}
+.topbar .spacer{flex:1}
+.topbar .meta{font-size:12px;color:var(--subtle);font-family:var(--mono)}
+.iconbtn{background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:var(--sans)}
+.iconbtn:hover{border-color:var(--line-strong)}
+.progress-wrap{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);font-family:var(--mono)}
+.progress-bar{width:110px;height:6px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.progress-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+
+/* layout */
+.shell{max-width:1280px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:236px minmax(0,1fr);gap:44px}
+aside.toc{position:sticky;top:74px;align-self:start;padding:26px 0;max-height:calc(100vh - 90px);overflow-y:auto}
+.toc h5{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--subtle);margin:0 0 10px}
+.toc a{display:block;color:var(--muted);text-decoration:none;font-size:13px;padding:5px 10px;border-left:2px solid transparent;border-radius:0 6px 6px 0}
+.toc a:hover{color:var(--ink);background:var(--surface-2)}
+.toc a.active{color:var(--ink);border-left-color:var(--accent);background:var(--surface);font-weight:550}
+.toc .n{font-family:var(--mono);font-size:10.5px;color:var(--subtle);margin-right:6px}
+main{padding:34px 0 90px;min-width:0}
+section{margin-bottom:54px}
+section > .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;display:block}
+.lede{font-size:18px;line-height:1.55;color:var(--muted);max-width:74ch}
+
+/* hero */
+.hero{padding:34px 0 8px}
+.hero .tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-family:var(--mono);color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-line);padding:5px 11px;border-radius:99px;margin-bottom:18px}
+.hero h1{margin-bottom:16px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.lede strong{color:var(--ink);font-weight:600}
+
+/* cards & grid */
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
+.card.tight{padding:14px 16px}
+.card h3{margin-bottom:6px}
+.card p:last-child{margin-bottom:0}
+.card .num{font-family:var(--mono);font-size:11px;color:var(--subtle);letter-spacing:.06em}
+.stat{font-size:30px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat small{display:block;font-size:12px;font-weight:400;color:var(--subtle);letter-spacing:0;margin-top:4px;font-family:var(--mono)}
+
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;font-family:var(--sans);letter-spacing:0;border:1px solid transparent}
+.pill.ok{background:var(--accent-soft);color:var(--accent-2);border-color:var(--accent-line)}
+.pill.part{background:var(--gold-soft);color:var(--gold);border-color:color-mix(in srgb,var(--gold) 30%,transparent)}
+.pill.no{background:var(--danger-soft);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 30%,transparent)}
+.pill.neu{background:var(--surface-3);color:var(--muted);border-color:var(--line)}
+
+/* callouts */
+.callout{border-left:3px solid var(--accent);background:var(--surface);border-radius:0 var(--radius-s) var(--radius-s) 0;padding:14px 18px;margin:16px 0;font-size:14.5px}
+.callout.warn{border-left-color:var(--gold);background:var(--gold-soft)}
+.callout.danger{border-left-color:var(--danger);background:var(--danger-soft)}
+.callout .t{font-weight:650;display:block;margin-bottom:4px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;font-family:var(--mono)}
+.callout p:last-child{margin-bottom:0}
+
+/* verdict */
+.verdict{background:var(--ink);color:var(--canvas);border-radius:18px;padding:28px 30px;margin:22px 0}
+.verdict h3{color:var(--canvas);font-size:20px;margin-bottom:10px}
+.verdict p{color:color-mix(in srgb,var(--canvas) 82%,transparent);margin-bottom:0}
+.verdict .row{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:22px;padding-top:20px;border-top:1px solid color-mix(in srgb,var(--canvas) 18%,transparent)}
+.verdict .row .k{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:color-mix(in srgb,var(--canvas) 55%,transparent);margin-bottom:4px}
+.verdict .row .v{font-size:15px;font-weight:600;line-height:1.3}
+
+/* details */
+details{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-s);margin:10px 0;overflow:hidden}
+details[open]{box-shadow:var(--shadow)}
+summary{cursor:pointer;padding:13px 16px;font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:10px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font-family:var(--mono);color:var(--accent);font-weight:700;width:14px}
+details[open] summary::before{content:"−"}
+details .body{padding:0 16px 16px 40px}
+details .body > :first-child{margin-top:0}
+
+/* phases */
+.phase{position:relative;padding:0 0 4px 24px;border-left:2px solid var(--line);margin-left:6px;padding-bottom:26px}
+.phase:last-child{border-left-color:transparent}
+.phase::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:99px;background:var(--surface);border:2.5px solid var(--accent)}
+.phase .when{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.05em;text-transform:uppercase}
+.phase h3{margin:4px 0 8px}
+.phase .goal{font-size:14px;color:var(--muted);margin-bottom:10px}
+.phase .deliv{font-size:13px;background:var(--surface);border:1px dashed var(--line-strong);border-radius:8px;padding:8px 12px;margin-top:10px;color:var(--muted)}
+
+/* checklist */
+.check-item{display:flex;gap:11px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14.2px}
+.check-item:last-child{border-bottom:0}
+.check-item input{width:17px;height:17px;margin-top:2px;accent-color:var(--accent);flex:none;cursor:pointer}
+.check-item label{cursor:pointer;flex:1}
+.check-item.done label{color:var(--subtle);text-decoration:line-through;text-decoration-color:var(--line-strong)}
+.check-item .imp{font-family:var(--mono);font-size:10px;color:var(--subtle);flex:none;margin-top:5px}
+
+/* misc */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.kv:last-child{border-bottom:0}
+.kv span:last-child{font-family:var(--mono);font-size:12.5px;color:var(--muted);text-align:right}
+.foot{border-top:1px solid var(--line);padding-top:22px;font-size:12.5px;color:var(--subtle);margin-top:40px}
+.ascii{font-family:var(--mono);font-size:12px;line-height:1.5;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-s);padding:16px;overflow-x:auto;white-space:pre;color:var(--muted);margin:14px 0}
+@media (max-width:1000px){
+  .shell{grid-template-columns:1fr;gap:0}
+  aside.toc{display:none}
+  .g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .verdict .row{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:640px){
+  .g2,.g3,.g4,.two-col{grid-template-columns:1fr}
+  .shell{padding:0 16px}
+  .topbar-in{padding:9px 16px;gap:8px}
+  .topbar .progress-wrap .progress-bar{display:none}
+  .topbar .progress-wrap{font-size:11px}
+  table{font-size:12.6px}
+  th,td{padding:8px 6px;overflow-wrap:anywhere}
+  .pill{white-space:normal}
+}
+@media print{
+  .topbar,aside.toc{display:none}
+  .shell{display:block;max-width:none}
+  body{background:#fff;color:#000;font-size:11pt}
+  .card,details,.verdict{box-shadow:none;break-inside:avoid}
+  details{page-break-inside:avoid}
+  details:not([open]) > *:not(summary){display:block}
+  section{page-break-inside:avoid}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><span class="brand-mark">H</span> Helios <span style="color:var(--subtle);font-weight:400">· plan comercial</span></div>
+    <div class="spacer"></div>
+    <div class="progress-wrap" title="Progreso del checklist de lanzamiento">
+      <span id="prog-label">0 / 0</span>
+      <div class="progress-bar"><i id="prog-fill"></i></div>
+    </div>
+    <button class="iconbtn" id="theme-btn" type="button">Modo oscuro</button>
+  </div>
+</header>
+
+<div class="shell">
+<aside class="toc" aria-label="Contenido">
+  <h5>Contenido</h5>
+  <a href="#veredicto"><span class="n">01</span>Veredicto</a>
+  <a href="#diagnostico"><span class="n">02</span>Diagnóstico real</a>
+  <a href="#stack"><span class="n">03</span>¿Migrar o evolucionar?</a>
+  <a href="#frentes"><span class="n">04</span>Los 7 frentes</a>
+  <a href="#ares"><span class="n">05</span>Inspiración: Ares</a>
+  <a href="#plan"><span class="n">06</span>Plan por fases</a>
+  <a href="#arquitectura"><span class="n">07</span>Arquitectura objetivo</a>
+  <a href="#dinero"><span class="n">08</span>Costos e inversión</a>
+  <a href="#riesgos"><span class="n">09</span>Riesgos</a>
+  <a href="#checklist"><span class="n">10</span>Checklist de lanzamiento</a>
+  <a href="#fuentes"><span class="n">11</span>Fuentes y verificación</a>
+</aside>
+
+<main>
+
+<!-- HERO -->
+<div class="hero">
+  <span class="tag">● Helios v0.9.74 → v1.0 comercial · 25 de diciembre de 2026</span>
+  <h1>Convertir Helios en un producto que <em>se vende</em>.</h1>
+  <p class="lede">El programa ya está: <strong>47 modelos, 70+ endpoints, sincronización sin servidor, auto-update, FEFO, WhatsApp, IA y un tema que ya pasó una auditoría de accesibilidad AA.</strong> Lo que falta no es código de producto: es lo que convierte un sistema <em>funcional</em> en uno <em>vendible</em> — firma de código, licencia, facturación, soporte, marca y un proceso de lanzamiento. Esta página es el mapa completo, con lo que hay, lo que falta, y el orden exacto para llegar.<br><br>Incluye una revisión honesta de si conviene migrar de tecnología (adelanto: <strong>no</strong>) y lo mejor que se puede rescatar de Ares para el lado comercial.</p>
+</div>
+
+<!-- 01 VEREDICTO -->
+<section id="veredicto">
+  <span class="kicker">01 · Veredicto</span>
+  <h2>No necesitas reescribir. Necesitas <em style="font-style:normal;color:var(--accent)">terminar de vestir</em> el producto.</h2>
+  <p>Helios es un proyecto técnicamente maduro para su etapa: un POS de escritorio local-first, con sincronización P2P, actualizador propio, respaldos, auditoría y una UI consistente. Eso ya es más de lo que tiene el 90 % de los POS que se venden en México. Lo que te separa de cobrar por él no es <em>otro stack</em>, sino <strong>cinco capas que ningún programador disfruta hacer y que son exactamente las que el cliente sí nota</strong>: que Windows no lo bloquee, que exista una licencia y un contrato, que pueda facturar, que alguien conteste el teléfono, y que exista una página donde verlo y comprarlo.</p>
+
+  <div class="verdict">
+    <h3>En una frase</h3>
+    <p>Mantén el stack, sube 3 versiones críticas (Electron sobre todo), invierte ~40 % del tiempo en los frentes legales/distribución/soporte, y usa Ares como espejo de los módulos que un negocio B2B espera: multi-rol, suscripción, portal, seguimiento, legales y landing.</p>
+    <div class="row">
+      <div><div class="k">Decisión de stack</div><div class="v">Mantener y actualizar, no migrar</div></div>
+      <div><div class="k">Meta realista</div><div class="v">v1.0 vendible en 6–8 meses</div></div>
+      <div><div class="k">Primer ingreso</div><div class="v">3 pilotos de pago en el mes 5–6</div></div>
+      <div><div class="k">Inversión externa 1er año</div><div class="v">&lt; $1,000 USD (≈ $20 mil MXN)</div></div>
+    </div>
+  </div>
+
+  <div class="grid g4">
+    <div class="card tight"><div class="stat">47<small>modelos Prisma</small></div></div>
+    <div class="card tight"><div class="stat">22<small>rutas de interfaz</small></div></div>
+    <div class="card tight"><div class="stat">17<small>archivos de prueba</small></div></div>
+    <div class="card tight"><div class="stat">10<small>majors de Electron atrasado</small></div></div>
+  </div>
+
+  <p style="margin-top:16px">El dato que más pesa en contra hoy no es de producto: es que <strong>Electron 35.7.5 está 10 versiones mayores por detrás</strong> (la actual es 45.8.2). Electron deja de dar parches de Chromium a los 3 majors siguientes; un POS que maneja datos fiscales y de clientes no puede quedarse sin parches de seguridad. Eso se arregla en una semana, no con una migración.</p>
+</section>
+
+<!-- 02 DIAGNOSTICO -->
+<section id="diagnostico">
+  <span class="kicker">02 · Diagnóstico real</span>
+  <h2>Lo que ya tienes (con evidencia) y lo que falta para poder cobrar.</h2>
+  <p>Revisé el repositorio (<code>pos-system-main</code>, commit <code>e9f7934</code>), su esquema Prisma, sus rutas API, los ajustes de Electron y los workflows de CI. Esto no es una lista teórica: cada renglón sale de un archivo o un grep real.</p>
+
+  <h3 style="margin:22px 0 8px">Fortalezas — el activo que ya construiste</h3>
+  <table>
+    <thead><tr><th style="width:26%">Capacidad</th><th>Evidencia en el repo</th><th style="width:15%">Valor comercial</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Local-first sin servidor</strong></td><td>SQLite en WAL por equipo, descubrimiento UDP :9876, <code>sync-engine.ts</code>, relay opcional con Express</td><td>No pagas nube; funciona con internet caído <span class="pill ok">diferenciador</span></td></tr>
+      <tr><td><strong>Auto-update</strong></td><td><code>electron-updater</code> + Releases de GitHub + updater con hash sha512</td><td>Puedes corregir a todos los clientes sin tocar su PC</td></tr>
+      <tr><td><strong>Operación completa</strong></td><td>FEFO por lotes, cortes de turno, apartados, promociones, lealtad, automatización de pedidos, etiquetas, respaldos a nube del cliente</td><td>Lo que un abarrotes/tienda sí usa</td></tr>
+      <tr><td><strong>Datos de entrada</strong></td><td>Importador Aspel SAE (DBF), CSV, XLSX; exportación CSV; 5,922 productos ya importados</td><td>Baja la barrera de cambio desde el sistema viejo</td></tr>
+      <tr><td><strong>Comunicación</strong></td><td>Puente WhatsApp con Baileys (QR, avisos de llegada, proveedores), agente IA con globo global, campañas</td><td>Módulo que se cobra aparte</td></tr>
+      <tr><td><strong>Auditoría y roles</strong></td><td><code>AuditLog</code>, roles ADMIN/CASHIER/HELPER, ventanas del cajero configurables, escape de caja validado en servidor</td><td>Requisito de cualquier negocio con empleados</td></tr>
+      <tr><td><strong>Seguridad de base</strong></td><td>bcrypt-ts, JWT sin avatar en el token, <code>contextIsolation</code>, <code>nodeIntegration:false</code>, <code>safeStorage</code> (DPAPI) para credenciales, ventana externa bloqueada</td><td>Ya hiciste lo difícil; faltan capas</td></tr>
+      <tr><td><strong>Diseño</strong></td><td>Tokens cálidos, claro/oscuro, contraste AA medido, tema del negocio desde BD en SSR, tipografía Instrument Sans/Geist Mono</td><td>Se ve como producto, no como tarea escolar</td></tr>
+      <tr><td><strong>Pruebas y CI</strong></td><td>Vitest en 17 archivos (motores puros: precios, impuestos, promociones, automatización), CI con <code>check-schema-drift</code> y build</td><td>Base sólida; falta E2E y más gates</td></tr>
+      <tr><td><strong>Idioma y contexto</strong></td><td>Toda la UI y docs en español, pensada para México (pesos, teléfonos de 10 dígitos, Aspel)</td><td>Mercado concreto, no genérico</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin:26px 0 8px">Lo que falta para ser vendible — semáforo honesto</h3>
+  <table>
+    <thead><tr><th style="width:30%">Requisito</th><th style="width:13%">Estado</th><th>Qué hay / qué haría falta</th></tr></thead>
+    <tbody>
+      <tr><td>Firma de código Windows (Authenticode)</td><td><span class="pill no">Falta</span></td><td>El instalador NSIS y el <code>.exe</code> salen sin firma. SmartScreen muestra «Windows protegió tu PC» y algunos antivirus lo marcan. Es el obstáculo #1 para vender a un negocio.</td></tr>
+      <tr><td>Licencia comercial / EULA / activación</td><td><span class="pill no">Falta</span></td><td>El repo es <strong>MIT</strong> (<code>LICENSE</code>): cualquiera puede copiarlo y revenderlo. No existe mecanismo de licencia, ni límite de equipos, ni período de prueba.</td></tr>
+      <tr><td>Protección básica de login</td><td><span class="pill no">Falta</span></td><td>No hay rate limiting, ni bloqueo por intentos, ni 2FA. <code>auth.ts</code> solo compara bcrypt. Un empleado curioso puede probar contraseñas sin castigo; un script en la LAN, también.</td></tr>
+      <tr><td>Cabeceras de seguridad y CSP</td><td><span class="pill no">Falta</span></td><td><code>next.config.ts</code> no define <code>headers()</code>, no hay <code>src/middleware.ts</code>, no hay CSP ni <code>X-Frame-Options</code>.</td></tr>
+      <tr><td>Verificación de firma en auto-update</td><td><span class="pill part">Parcial</span></td><td>El updater compara sha512, pero no hay <code>verifyUpdateCodeSignature</code> ni firma Authenticode que verificar.</td></tr>
+      <tr><td>Sandbox / fuses de Electron</td><td><span class="pill part">Parcial</span></td><td><code>contextIsolation</code> y <code>nodeIntegration:false</code> están; falta <code>sandbox:true</code>, fuses (<code>RunAsNode</code>, <code>OnlyLoadAppFromAsar</code>) y desactivar DevTools en producción.</td></tr>
+      <tr><td>Cifrado de la base local</td><td><span class="pill no">Falta</span></td><td><code>pos.db</code> es SQLite plano en <code>%APPDATA%</code>. Con SQLCipher o cifrado de disco se cubre el robo de laptop.</td></tr>
+      <tr><td>Telemetría / reporte de fallos</td><td><span class="pill no">Falta</span></td><td>Si a un cliente le falla, hoy te enteras por WhatsApp y adivinas. Sentry (o GlitchTip self-hosted) + <code>electron-log</code> ya instalado resuelven el 80 %.</td></tr>
+      <tr><td>Facturación fiscal (CFDI)</td><td><span class="pill no">Falta</span></td><td>Hay tickets (<code>/api/print/ticket</code>), no comprobantes fiscales. Sin timbrado con un PAC, el POS no sirve a negocios que facturan. Ares ya tiene <code>Facturacion.tsx</code> y <code>Factura.tsx</code> como referencia de flujo.</td></tr>
+      <tr><td>Cobro con terminal / pasarela</td><td><span class="pill no">Falta</span></td><td>Métodos de pago son catálogo interno; no hay integración con Clip, Mercado Pago Point ni Stripe.</td></tr>
+      <tr><td>Impresión térmica ESC/POS</td><td><span class="pill part">Parcial</span></td><td>Existe ruta de ticket (HTML/PDF vía <code>jspdf</code>); falta salida ESC/POS directa a impresora de 58/80 mm.</td></tr>
+      <tr><td>Pruebas E2E y gates de CI</td><td><span class="pill part">Parcial</span></td><td>CI corre build y drift; no corre <code>vitest</code>, <code>lint</code> ni <code>audit</code>. Sin Playwright no hay red de seguridad en la UI.</td></tr>
+      <tr><td>Dependencias al día</td><td><span class="pill no">Falta</span></td><td>Electron 35.7.5 (EOL), Prisma 5.22 (última 8.0.1), Next 16.2.6 (última 16.5.3), NextAuth 5 beta pinneada. Sin Dependabot.</td></tr>
+      <tr><td>Documentación de usuario</td><td><span class="pill part">Parcial</span></td><td>Hay README y docs técnicas; falta manual de usuario, guía de instalación para el cliente y base de conocimiento.</td></tr>
+      <tr><td>Página de venta / demo</td><td><span class="pill no">Falta</span></td><td>Nada que un prospecto pueda abrir y entender. Ares tiene <code>landing/genera.py</code> + imágenes generadas: ese patrón sirve.</td></tr>
+      <tr><td>Entidad fiscal y trámites</td><td><span class="pill no">Falta</span></td><td>Para cobrar necesitas RFC con actividad empresarial (RESICO sirve), aviso de privacidad LFPDPPP, contrato de licencia y, si aplica, registro de marca en IMPI.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout danger">
+    <span class="t">Hallazgo inmediato — hoy, no mañana</span>
+    <p>El repositorio <code>ares-b2b</code> es <strong>público</strong> y su archivo <code>landing/genera.py</code> contiene una API key de Cheaper Inference en texto plano (<code>ci_live_…</code>). Cualquiera puede extraerla y gastar tu crédito. <strong>Rótala hoy</strong>, quítala del archivo y pásala a una variable de entorno. Revisa también el repo <code>pos-system</code>, que es público: no debe tener capturas, respaldos ni datos de clientes reales en el historial.</p>
+  </div>
+</section>
+
+<!-- 03 STACK -->
+<section id="stack">
+  <span class="kicker">03 · ¿Migrar o evolucionar?</span>
+  <h2>El stack es el correcto. Lo que está mal es la <em style="font-style:normal;color:var(--accent)">cadencia de actualización</em>.</h2>
+  <p>La pregunta natural es «¿me conviene cambiar de tecnología?». La respuesta corta es <strong>no</strong>, y la larga es más útil: cada pieza de tu stack tiene un veredicto distinto. Hay dos que <em>sí</em> requieren acción esta semana porque están fuera de soporte o cerca; el resto se mantiene y se actualiza en el momento correcto.</p>
+
+  <table>
+    <thead><tr><th style="width:17%">Componente</th><th style="width:14%">Hoy</th><th style="width:14%">Última (25-dic-2026)</th><th>Veredicto y acción</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Electron</strong></td><td><code>35.7.5</code></td><td><code>45.8.2</code></td><td><span class="pill no">Actualizar ya</span> 10 majors atrás = Chromium sin parches. Sube por escalones (35→38→41→44→45), ejecutando el build y una prueba real de arranque en la VM win11 en cada escalón. Fija una política: <strong>un major de Electron cada ~3 meses</strong>.</td></tr>
+      <tr><td><strong>Prisma</strong></td><td><code>5.22</code></td><td><code>8.0.1</code></td><td><span class="pill part">Planear salto</span> 5→8 trae cambios mayores (config, adaptadores). No lo mezcles con features: hazlo en una rama con copia de la BD, corre migraciones sobre copia, y valida el <code>init-db</code> de clientes. Si el salto duele, 6.x es un escalón intermedio razonable.</td></tr>
+      <tr><td><strong>Next.js</strong></td><td><code>16.2.6</code></td><td><code>16.5.3</code></td><td><span class="pill ok">Mantener</span> Parches menores en un minor; sube con <code>npm i next@16.5.3</code> y build. No migres de framework: App Router + Route Handlers + standalone es exactamente lo que un POS de escritorio necesita.</td></tr>
+      <tr><td><strong>React</strong></td><td><code>19.2.4</code></td><td><code>19.x</code></td><td><span class="pill ok">Mantener</span> Al día.</td></tr>
+      <tr><td><strong>NextAuth / Auth.js</strong></td><td><code>5.0.0-beta.31</code></td><td>v5 sigue en beta (npm «latest» es 4.24.15)</td><td><span class="pill part">Pinneada a propósito</span> No saltes a v4 (rompe App Router). Mantén la versión exacta (sin <code>^</code>), revisa changelog en cada release y migra cuando v5 sea estable.</td></tr>
+      <tr><td><strong>SQLite</strong></td><td>WAL por equipo</td><td>—</td><td><span class="pill ok">Mantener</span> Es una <em>ventaja</em> comercial (offline, cero nube, cero costo mensual), no una limitación. Migra a PostgreSQL <strong>solo</strong> si vendes multi-sucursal con servidor propio o un SaaS central. El plan ya documenta el camino (pgloader).</td></tr>
+      <tr><td><strong>Tailwind 4 + tokens propios</strong></td><td>—</td><td>—</td><td><span class="pill ok">Mantener</span> Ya tienes tokens AA y modo oscuro; no hay razón para cambiarlo.</td></tr>
+      <tr><td><strong>Electron-builder / NSIS</strong></td><td>25.1.8</td><td>—</td><td><span class="pill ok">Mantener</span> Solo falta configurar firma y verificación de actualización.</td></tr>
+      <tr><td><strong>Arquitectura P2P + relay</strong></td><td>UDP + HTTP + relé</td><td>—</td><td><span class="pill part">Endurecer, no reemplazar</span> El sync por HTTP en LAN va sin TLS hoy. Añade HTTPS con certificado autofirmado + pinning del secreto, o al menos un HMAC de solicitud (ya existe <code>sync-request.ts</code>).</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <span class="t">Por qué NO migrar a lo de Ares</span>
+    <p>Ares (PHP + React SPA sobre <code>php -S</code>) fue un excelente proyecto escolar y tiene módulos que valen oro para el lado comercial, pero su backend es justo lo que <em>no</em> quieres para un producto de escritorio: PHP requiere un servidor, no se empaqueta en un instalador, y su modelo de sesión propio (<code>didi2_sess</code>) tendría que rehacerse. <strong>Toma las ideas y los flujos de Ares; quédate con el stack de Helios.</strong> Reescribir Helios en otra tecnología costaría 4–6 meses y no agregaría ni un peso de valor al cliente.</p>
+  </div>
+
+  <h3 style="margin:22px 0 8px">Regla de oro para las actualizaciones</h3>
+  <p>Ya aprendiste la lección cara con la 0.9.24: un release probado solo en Linux tumbó un cliente. La política para vender debe ser explícita y no negociable:</p>
+  <ol>
+    <li><strong>Un release a la vez</strong>, nunca dos versiones el mismo día.</li>
+    <li><strong>Prueba real del instalador en Windows</strong> (VM win11) antes de publicar, aunque el commit esté probado en dev. La app empaquetada congela <code>src/</code> y <code>electron/</code>: lo que no va en el instalador, no existe.</li>
+    <li><strong>Nunca a media jornada de un cliente.</strong> Publica en la noche o en domingo.</li>
+    <li><strong>Sin <code>.blockmap</code></strong> y con <code>disableDifferentialDownload = true</code>; solo instalador completo con sha512.</li>
+    <li><strong>Plan de rollback escrito</strong>: versión anterior publicada, comando para reinstalar, y qué hacer con la BD (los datos viven en <code>%APPDATA%</code>, nunca se tocan).</li>
+  </ol>
+</section>
+
+<!-- 04 FRENTES -->
+<section id="frentes">
+  <span class="kicker">04 · Los 7 frentes</span>
+  <h2>Siete frentes, en orden de lo que el cliente <em style="font-style:normal;color:var(--accent)">sí</em> nota.</h2>
+  <p>No son siete proyectos paralelos: es una lista de trabajo con prioridad. Los frentes A, B y C son los que desbloquean cobrar; D y E son los que impiden que la venta se caiga después; F y G son los que hacen que la venta ocurra.</p>
+
+  <details open>
+    <summary>A · Producto: las funciones que cierran la venta</summary>
+    <div class="body">
+      <p>Helios ya hace el 80 % de la operación diaria. Lo que un negocio pregunta en la primera llamada y hoy no puedes contestar «sí» es corto y concreto:</p>
+      <table>
+        <thead><tr><th>Función</th><th style="width:12%">Prioridad</th><th>Cómo se resuelve</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Facturación (CFDI)</strong></td><td><span class="pill no">Must</span></td><td>Integrar un PAC por API (Facturama, SW Sapien, Solución Factible, Finkok). Flujo: venta → «Facturar» → datos fiscales del cliente (RFC, régimen, CP, uso CFDI) → timbrado → guardar XML/PDF. En México es <em>la</em> función que decide la compra en negocios formales. Inspírate en el flujo de <code>Facturacion.tsx</code>/<code>Factura.tsx</code> de Ares.</td></tr>
+          <tr><td><strong>Impresión térmica ESC/POS</strong></td><td><span class="pill no">Must</span></td><td>Enviar ticket a impresora de 58/80 mm por <code>node-thermal-printer</code> o escribir directo al puerto/conductor del fabricante. Un POS que solo imprime en A4 no se siente POS.</td></tr>
+          <tr><td><strong>Cobro con terminal</strong></td><td><span class="pill part">Should</span></td><td>Primero integración semántica (registrar pago con tarjeta y su referencia/folio de voucher, ya existe PaymentMethod). Después, API de Clip o Mercado Pago Point si el cliente lo pide. No bloquea la venta inicial.</td></tr>
+          <tr><td><strong>Multi-sucursal</strong></td><td><span class="pill part">Should</span></td><td>Hoy el sync es LAN o relé. Para cadenas: un «servidor de sucursal» (mismo standalone) o PostgreSQL central. Vender «hasta 10 equipos en la misma red» ya es un argumento suficiente para el 90 % del mercado pyme.</td></tr>
+          <tr><td><strong>Portal del cliente / proveedor</strong></td><td><span class="pill part">Could</span></td><td>Lo que Ares ya hizo: ficha pública del proveedor, seguimiento de pedido, historial. En Helios: un enlace firmado (token) que el cliente abre en el celular para ver su pedido o su estado de cuenta. Se cobra como módulo «Helios Conecta».</td></tr>
+          <tr><td><strong>Etiquetas y códigos</strong></td><td><span class="pill part">Could</span></td><td>Impresión de etiquetas con código de barras por producto/lote. Ya tienes <code>qrcode</code> y <code>@zxing</code>; falta el formato de etiqueta.</td></tr>
+          <tr><td><strong>Modo demostración</strong></td><td><span class="pill part">Should</span></td><td>Un botón «Ver demo» que arranque con datos de ejemplo (sin pedir registro) es la mejor herramienta de ventas que puedes construir: convierte la landing en una prueba real.</td></tr>
+        </tbody>
+      </table>
+      <div class="callout"><span class="t">Regla de alcance</span><p>Para v1.0 comercial: <strong>CFDI + impresión térmica + demo</strong>. Todo lo demás se vende como versión Pro o se pospone. El error clásico es seguir agregando funciones y nunca publicar.</p></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>B · Seguridad: lo que un cliente (y un auditor) va a preguntar</summary>
+    <div class="body">
+      <p>No necesitas una certificación ISO para vender a una pyme, pero sí necesitas pasar un cuestionario de seguridad sin titubear y no ser la causa de un robo de datos. Este es el estado real y las acciones concretas:</p>
+      <table>
+        <thead><tr><th style="width:30%">Control</th><th style="width:12%">Estado</th><th>Acción concreta</th></tr></thead>
+        <tbody>
+          <tr><td>Límite de intentos de login</td><td><span class="pill no">Falta</span></td><td>En <code>authorize()</code> de <code>src/lib/auth.ts</code>: contador por usuario+IP en memoria/tabla, ventana de 15 min, bloqueo con backoff exponencial tras 5 fallos, y <code>logAudit</code> de <code>login_failed</code>. Para LAN multi-equipo, guárdalo en <code>AppSetting</code> o en una tabla nueva.</td></tr>
+          <tr><td>Política de contraseña y sesión</td><td><span class="pill part">Parcial</span></td><td>VALIDA con Zod (<code>validations.ts</code>) longitud mínima 8 y complejidad ligera; añade <code>session.maxAge</code> de 8–12 h y renovación en actividad; invalidación en cambio de contraseña.</td></tr>
+          <tr><td>2FA para ADMIN</td><td><span class="pill part">Should</span></td><td>TOTP opcional con <code>otplib</code> + QR. No lo exijas al inicio: activable por negocio. Es el diferenciador que te permite decir «sí, tengo doble factor».</td></tr>
+          <tr><td>Cabeceras y CSP</td><td><span class="pill no">Falta</span></td><td>En <code>next.config.ts</code>: <code>headers()</code> con <code>Content-Security-Policy</code> (default-src 'self', img-src 'self' data: blob:, connect-src 'self'), <code>X-Frame-Options: DENY</code>, <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy: no-referrer</code>, <code>Permissions-Policy</code>. Probar que el lector de códigos y WhatsApp sigan funcionando.</td></tr>
+          <tr><td>Guardia central de rutas</td><td><span class="pill part">Parcial</span></td><td>Crear <code>src/middleware.ts</code> que exija sesión en <code>/api/**</code> salvo <code>/api/auth/*</code>, marcados y salud. Hoy cada handler repite <code>auth()</code>; un olvido es una fuga.</td></tr>
+          <tr><td>Electron hardening</td><td><span class="pill part">Parcial</span></td><td>Lo que ya está: <code>contextIsolation:true</code>, <code>nodeIntegration:false</code>, <code>setWindowOpenHandler</code>, <code>safeStorage</code>. Lo que falta: <code>sandbox:true</code> en <code>webPreferences</code>, bloqueo de <code>will-navigate</code> fuera de <code>http://127.0.0.1:PUERTO</code>, <code>devTools:false</code> cuando <code>app.isPackaged</code>, y <strong>@electron/fuses</strong> (<code>RunAsNodeOff</code>, <code>EnableNodeCliInspectArgumentsOff</code>, <code>OnlyLoadAppFromAsar</code>, <code>EnableEmbeddedAsarIntegrityValidation</code>).</td></tr>
+          <tr><td>Firma y actualización verificada</td><td><span class="pill no">Falta</span></td><td>Ver frente D. Además, en <code>electron/updater.js</code>: <code>autoUpdater.verifyUpdateCodeSignature = true</code> (Windows) para que solo se instale un binario firmado por ti.</td></tr>
+          <tr><td>Cifrado en reposo</td><td><span class="pill no">Falta</span></td><td>Opción 1: SQLCipher (requiere binario nativo por plataforma; planea el empaquetado). Opción 2, más rápida: documentar «cifra el disco con BitLocker» como requisito de instalación y respaldar con cifrado (AES-256 en <code>backup.ts</code>). La 2 se vende igual de bien y no rompe el build.</td></tr>
+          <tr><td>Transporte del sync LAN</td><td><span class="pill part">Parcial</span></td><td>El pull/push va por HTTP y se autentica con secreto compartido. Añade HTTPS con certificado autofirmado generado en el primer arranque y pinning por huella, o al menos HMAC-SHA256 por solicitud con timestamp (anti-replay).</td></tr>
+          <tr><td>Higiene de dependencias</td><td><span class="pill no">Falta</span></td><td>Activar Dependabot (o <code>npm audit --omit=dev</code> en CI con <code>--audit-level=high</code>) y revisar licencias con <code>npx license-checker --summary</code>. Cualquier GPL/AGPL transitiva es un problema legal para vender.</td></tr>
+          <tr><td>Secretos</td><td><span class="pill part">Parcial</span></td><td><code>AUTH_SECRET</code> y <code>SYNC_SECRET</code> deben generarse por instalación (no un valor por defecto), rotarse y no vivir en el repo. El <code>.env</code> de desarrollo no debe compartirse.</td></tr>
+          <tr><td>Prueba de penetración ligera</td><td><span class="pill part">Should</span></td><td>Antes de v1.0: checklist OWASP ASVS nivel 1 aplicada a mano (autenticación, sesión, control de acceso por rol, validación de entrada, manejo de errores). Documentar resultados en <code>docs/SEGURIDAD.md</code>. Si vendes a empresa mediana, contrata una prueba externa (~$15–30 mil MXN).</td></tr>
+          <tr><td>Política de divulgación</td><td><span class="pill part">Could</span></td><td>Un <code>SECURITY.md</code> con correo de contacto y compromiso de respuesta. Cuesta 20 minutos y da confianza.</td></tr>
+        </tbody>
+      </table>
+      <pre><code># Auditoría rápida antes de cada release
+npm audit --omit=dev --audit-level=high
+npx license-checker --summary | grep -Ei "gpl|agpl" || echo "sin copyleft"
+grep -rn "nodeIntegration: true\|contextIsolation: false\|webSecurity: false" electron/ || echo "ok electron"
+grep -rnE "password|secret|api[_-]?key" .env.example | sed 's/=.*/=<valor>/'</code></pre>
+    </div>
+  </details>
+
+  <details>
+    <summary>C · Legal y licencias: el frente que casi todos dejan al final (y es el que más bloquea)</summary>
+    <div class="body">
+      <p>Hoy Helios se publica bajo <strong>MIT</strong>. Eso significa que cualquier persona puede tomar tu código, quitar tu nombre y venderlo. Para un producto comercial hay que cambiar el marco <em>antes</em> de la primera venta. Nota importante: <strong>no puedes «revocar» MIT</strong> para las copias que ya se distribuyeron; sí puedes dejar de publicar código nuevo bajo MIT y publicar las versiones comerciales con otra licencia. Mientras el repo siga público, cualquiera tiene la versión 0.9.74.</p>
+      <ol>
+        <li><strong>Licencia comercial + EULA.</strong> Cambia <code>LICENSE</code> a un acuerdo de licencia de usuario final propietario (puedes usar una plantilla base y adaptarla), con: número de equipos permitidos, prohibición de redistribución, límites de garantía y responsabilidad, jurisdicción mexicana, y política de actualizaciones. Añade un archivo <code>LICENSE-COMERCIAL.md</code> que describa el modelo (licencia perpetua por caja o suscripción).</li>
+        <li><strong>Auditoría de licencias de terceros.</strong> <code>npx license-checker --summary</code> y revisa cada licencia en <code>THIRD-PARTY-NOTICES.md</code>. Tus dependencias son MIT/ISC/Apache en su mayoría (Next, React, Prisma, Radix, Tailwind, lucide, electron), pero hay que verificarlo y documentarlo. Ojo con <code>xlsx</code> (SheetJS): su licencia comunitaria es Apache-2.0 pero las versiones recientes en npm tienen términos distintos; revisa qué versión tienes (0.18.5) y si necesitas la licencia comercial.</li>
+        <li><strong>Aviso de privacidad (LFPDPPP).</strong> Tus clientes te confían datos de <em>sus</em> clientes y empleados. Necesitas: aviso de privacidad integral y simplificado, finalidades, derechos ARCO, contacto, y un <strong>contrato de encargado del tratamiento</strong> (DPA) con cada negocio. Si algún día subes datos a la nube, esto se vuelve crítico.</li>
+        <li><strong>Términos y condiciones de venta.</strong> Precio, forma de pago, entrega (instalación), garantía (p. ej. 30 días de correcciones sin costo), soporte incluido y su vigencia, límite de responsabilidad (no respondes por pérdidas derivadas de fallos del software; el cliente debe respaldar), y política de actualizaciones.</li>
+        <li><strong>Entidad y RFC.</strong> Para facturar necesitas RFC con actividad empresarial. Si apenas empiezas, persona física en RESICO suele ser lo más simple; si vas a contratar o crecer, una SAS. Esto lo validas con un contador; el punto es que <em>sin RFC no puedes emitir comprobantes</em> y muchos negocios te pedirán factura por la licencia.</li>
+        <li><strong>Registro de obra.</strong> El software es obra protegida por derechos de autor; puedes registrar el código (versión compilada y fuentes) en INDAUTOR. No es obligatorio para vender, pero sirve como prueba en caso de plagio.</li>
+        <li><strong>Marca.</strong> «Helios» es un nombre muy usado (marcas de telefonía, energía, etc.). Antes de invertir en material, consulta el registro en IMPI (clase 9 y 42). Si hay colisión, renombra <em>ahora</em> y no cuando tengas 20 clientes: el costo de cambiar de nombre crece con cada instalación.</li>
+      </ol>
+      <div class="callout warn"><span class="t">Decisión práctica</span><p>No necesitas un abogado para empezar, pero sí un paquete legal coherente: <strong>EULA + aviso de privacidad + contrato de licencia simple + términos de venta</strong>. Un abogado fiscalista/mercantil local te lo revisa por unos $3–8 mil MXN, y es lo mejor que puedes gastar antes de cobrar el primer peso.</p></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>D · Distribución y actualizaciones: que Windows no lo bloquee</summary>
+    <div class="body">
+      <p>Este es el punto donde más ventas se pierden en México: el cliente descarga el instalador, Windows SmartScreen lo pone en rojo, y el cliente (o su sobrino «que sabe de computación») decide que es un virus. La solución es <strong>firma de código Authenticode</strong>.</p>
+      <table>
+        <thead><tr><th style="width:24%">Pieza</th><th>Qué hacer</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Certificado de firma</strong></td><td>Certificado <strong>OV</strong> de una CA reconocida (Sectigo, DigiCert, SSL.com, GlobalSign): ~$250–450 USD/año en promoción, con token USB o HSM en la nube. El <strong>EV</strong> (~$400–700 USD) da reputación SmartScreen inmediata; el OV la construye con descargas. Azure Trusted Signing es más barato, pero su elegibilidad está restringida (organizaciones con historial y países específicos; verifica si México aplica antes de contar con él).</td></tr>
+          <tr><td><strong>Firmar todo</strong></td><td>En <code>electron-builder</code>: <code>win.certificateFile</code> + <code>certificatePassword</code> (o <code>CSC_LINK</code>/<code>CSC_KEY_PASSWORD</code> en CI), y <code>forceCodeSigning:true</code> para que el build falle si no se firma. Firmar instalador, <code>.exe</code> principal y desinstalador. Añadir <code>win.signAndEditExecutable:true</code> (hoy está en <code>false</code>, lo que también impide que se aplique el icono).</td></tr>
+          <tr><td><strong>Verificación en el updater</strong></td><td><code>autoUpdater.verifyUpdateCodeSignature = true</code> en <code>electron/updater.js</code>; mantener <code>disableDifferentialDownload = true</code> y publicar sin <code>.blockmap</code>.</td></tr>
+          <tr><td><strong>Canales</strong></td><td>Dos canales en <code>electron-updater</code>: <code>stable</code> (clientes) y <code>beta</code> (tu prueba y clientes piloto). Un flag en Configuración → Actualizaciones. Nunca publiques a <code>stable</code> sin pasar la VM.</td></tr>
+          <tr><td><strong>Versionado</strong></td><td>Semver real: <code>0.9.x</code> es beta; la primera versión comercial debe llamarse <code>1.0.0</code> y tener changelog visible. El cliente entiende «1.0» como «ya está terminado».</td></tr>
+          <tr><td><strong>Instalador para clientes</strong></td><td>NSIS silencioso o asistido, con prefijo <code>Program Files</code> y datos en <code>%APPDATA%\\Helios</code> (ya lo haces). Añade <code>install.ps1</code> firmado y un <code>.bat</code> de diagnóstico que el cliente pueda ejecutar y enviarte.</td></tr>
+          <tr><td><strong>Telemetría de fallos</strong></td><td>Sentry (con <code>@sentry/electron</code> y <code>@sentry/nextjs</code>) o GlitchTip self-hosted si no quieres costo mensual. Captura: versión, SO, stack del error, y un ID de instalación anónimo. Aviso en el EULA y opción de desactivar. <code>electron-log</code> ya está: úsalo para el log local con rotación y un botón «Exportar diagnóstico».</td></tr>
+          <tr><td><strong>Release checklist</strong></td><td>Documento <code>docs/RELEASE.md</code>: bump de versión, <code>npm run build</code>, build Windows, prueba en VM, firma, subir assets (sin blockmap), verificar sha256, publicar draft → revisar → publicar, avisar a clientes piloto.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>E · Operación y soporte: lo que sostiene la venta después</summary>
+    <div class="body">
+      <p>Un POS vendido es un contrato de confianza: si el negocio no puede cobrar un sábado, tú tienes que contestar. Presupuesta este frente desde el inicio; es barato de hacer bien y carísimo de improvisar.</p>
+      <div class="two-col">
+        <div class="card tight">
+          <h4>Documentación mínima</h4>
+          <ul style="margin-bottom:0">
+            <li>Manual del usuario (HTML + PDF): venta, inventario, corte de caja, apartados, respaldos.</li>
+            <li>Guía de instalación para el cliente (con capturas y requisitos: Windows 10/11, 4 GB RAM).</li>
+            <li>Guía de migración desde Aspel SAE (ya tienes el importador; falta el instructivo).</li>
+            <li>Guía de administrador: usuarios, roles, WhatsApp, IA, respaldos a nube.</li>
+            <li>Base de conocimiento de 10–15 fallos frecuentes con solución (los que ya viviste: login de un usuario, cache de Chromium, restaurar respaldo, base bloqueada).</li>
+            <li>Videos cortos de 90 segundos: instalar, primera venta, corte de caja.</li>
+          </ul>
+        </div>
+        <div class="card tight">
+          <h4>Soporte operativo</h4>
+          <ul style="margin-bottom:0">
+            <li>Canal único (WhatsApp Business) y horario publicado.</li>
+            <li>SLA simple: crítico (no puede vender) &lt; 2 h en horario; normal &lt; 24 h.</li>
+            <li>Sesión remota con RustDesk (gratis, self-hosted) o AnyDesk; pide autorización.</li>
+            <li>Botón «Reportar problema» en la app que adjunte logs + versión + captura.</li>
+            <li>Respaldo remoto: ya copias el JSON a la carpeta de nube del cliente; añade verificación de que la copia se hizo (alerta si falla 2 días).</li>
+            <li>Onboarding asistido de 60–90 min por cliente nuevo: instalar, configurar negocio, importar catálogo, capacitar al cajero, primer corte.</li>
+            <li>Registro de clientes: versión instalada, fecha de instalación, último respaldo, vencimiento de soporte.</li>
+          </ul>
+        </div>
+      </div>
+      <pre><code># Tabla simple de clientes para soporte (fuera del repo público)
+# cliente | contacto | equipo | version | instalado | ultimo_respaldo | soporte_hasta | notas</code></pre>
+    </div>
+  </details>
+
+  <details>
+    <summary>F · Diseño y marca: que se vea como se vende</summary>
+    <div class="body">
+      <p>El diseño <em>dentro</em> del producto ya pasó la auditoría de contraste AA y tiene identidad (papel cálido, tinta oscura, Instrument Sans, Geist Mono, el paisaje de puntos del dashboard). Lo que falta es el diseño <em>alrededor</em> del producto.</p>
+      <table>
+        <thead><tr><th style="width:22%">Pieza</th><th>Qué hacer</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Landing comercial</strong></td><td>Una sola página estática (puedes usar <code>kaizuto846.github.io</code> o un dominio propio): hero con la promesa («Tu punto de venta que funciona sin internet»), 3 beneficios, 6 capturas reales en marco de laptop/tablet, bloque de módulos, precios, preguntas frecuentes, botón de WhatsApp. Genera las imágenes con el mismo pipeline de Ares (<code>landing/genera.py</code> + flux) con estilo consistente y sin texto.</td></tr>
+          <tr><td><strong>Demo</strong></td><td>Dos opciones: (1) video de 90 s con la venta real cronometrada; (2) mejor: build «demo» con datos de ejemplo y botón «Probar ahora» que descarga el instalador en modo demo. La demo que se puede tocar vende 3 veces más.</td></tr>
+          <tr><td><strong>Manual de marca</strong></td><td>Un <code>docs/MARCA.md</code> con: logo (variantes clara/oscura), paleta (ya tienes los tokens), tipografías, tono de voz (cercano, mexicano, sin tecnicismos), y reglas de capturas (ventana 1440×900, tema claro para web, sin datos reales).</td></tr>
+          <tr><td><strong>Onboarding del cliente</strong></td><td>El wizard de primer arranque ya existe. Añade: datos de ejemplo opcionales, 4 tareas guiadas (crear producto, abrir caja, primera venta, respaldo), y un correo/WhatsApp de bienvenida con los videos.</td></tr>
+          <tr><td><strong>Estados y detalles</strong></td><td>Revisa estados vacíos con CTA, mensajes de error con acción siguiente y confirmaciones destructivas (el plan G ya identificó 11 <code>window.confirm</code> y 2 <code>alert</code> en <code>Sidebar.tsx</code>). Un producto se percibe «terminado» por estos detalles.</td></tr>
+          <tr><td><strong>Accesibilidad</strong></td><td>Ya pasaste AA; mantenlo como criterio de aceptación en cada pantalla nueva. Un POS se usa con prisa y con poca luz: teclado (atajos ya existen), foco visible y textos legibles son usabilidad, no solo cumplimiento.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>G · Negocio: cómo y a cuánto vender</summary>
+    <div class="body">
+      <p>El modelo importa más que el precio. Para un POS de escritorio local-first con costo marginal casi cero, el modelo que mejor funciona en México es <strong>licencia perpetua por caja + mantenimiento/soporte anual</strong>, con una opción de suscripción para quien no quiere invertir de golpe. Ares ya tiene <code>Planes.tsx</code> y <code>PagoSimulado.tsx</code> como referencia de pantalla de planes y suscripción.</p>
+      <table>
+        <thead><tr><th>Plan</th><th>Qué incluye</th><th>Precio sugerido (MXN)</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Esencial</strong></td><td>1 caja, inventario, ventas, corte, 1 usuario admin + 2 cajeros, respaldos locales</td><td>$1,990 pago único + $990/año soporte<br><span style="color:var(--subtle)">o $199/mes</span></td></tr>
+          <tr><td><strong>Negocio</strong></td><td>Hasta 3 cajas en red, WhatsApp, reportes, lealtad, promociones, IA básica, 5 usuarios</td><td>$3,990 pago único + $1,490/año<br><span style="color:var(--subtle)">o $349/mes</span></td></tr>
+          <tr><td><strong>Multi-sucursal</strong></td><td>Equipos ilimitados en LAN, relé, facturación (CFDI), portal del cliente, respaldo a nube</td><td>$7,990 pago único + $2,490/año<br><span style="color:var(--subtle)">o $699/mes</span></td></tr>
+          <tr><td><strong>Soporte Premium</strong></td><td>Atención prioritaria &lt; 2 h, instalación y capacitación en sitio, 2 respuestas de emergencia al mes</td><td>$2,400/año (opcional)</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Prueba y pilotos.</strong> Antes de publicar precios, consigue <strong>3 negocios piloto</strong> (tiendas de abarrotes, papelerías, farmacias pequeñas) que usen Helios 60 días gratis a cambio de: retroalimentación semanal, permiso de usar su caso como estudio, y una carta de recomendación si les funciona. Si al final del piloto no están dispuestos a pagar, el problema no es el precio: es el producto. Si pagan, ya tienes tus primeros 3 clientes y tus 3 testimonios.</p>
+      <p><strong>Métricas a seguir:</strong> activación (primera venta en menos de 48 h desde la instalación), retención a 90 días, tickets de soporte por cliente por mes (si sube, hay churn), NPS preguntado a los 30 días, y costo de adquisición (tiempo invertido / clientes).</p>
+      <p><strong>Canales que funcionan para POS en México:</strong> grupos de Facebook de comerciantes y abarrotes, visitas presenciales a locales de la zona (el argumento «te lo instalo hoy y te capacito» cierra), contadores que recomiendan software a sus clientes, distribuidores de abarrotes/mayoristas que quieren dar valor agregado a sus tiendas (aquí Ares es la referencia perfecta: ese es exactamente su mercado B2B).</p>
+    </div>
+    </details>
+    </section>
+
+    <!-- 05 ARES -->
+    <section id="ares">
+     <span class="kicker">05 · Inspiración: Ares</span>
+     <h2>Qué tomar de Ares y qué <em style="font-style:normal;color:var(--accent)">dejar</em>.</h2>
+     <p>Revisé <code>KAizuto846/ares-b2b</code> en su commit más reciente: un backend PHP con API JSON por módulos (<code>auth</code>, <code>comercio</code>, <code>catalogo</code>, <code>pos</code>, <code>finanzas</code>, <code>mensajes</code>, <code>perfil</code>, <code>admin</code>, <code>reparto</code>, <code>proveedor</code>), un frontend Vite + React 19 con 52 rutas y una carpeta <code>qa/</code> con Playwright. Es un proyecto escolar muy completo, y su mayor valor para Helios no es el código: es el <strong>mapa de flujos comerciales</strong> que ya resolviste una vez.</p>
+
+     <table>
+       <thead><tr><th style="width:24%">De Ares</th><th>Cómo se traduce en Helios</th><th style="width:12%">Prioridad</th></tr></thead>
+       <tbody>
+         <tr><td><strong>Roles de negocio (comercio, mayorista, repartidor, admin)</strong></td><td>Ampliar roles de Helios: <code>OWNER</code> (dueño, factura y configura), <code>ADMIN</code>, <code>CASHIER</code>, <code>HELPER</code> (ya existe), <code>ACCOUNTANT</code> (solo lectura de ventas/finanzas y exportación), y <code>DELIVERY</code> si abres reparto. El modelo de permisos ya está centralizado en <code>roles.ts</code> y <code>window-access.ts</code>: extenderlo es barato.</td><td><span class="pill part">Should</span></td></tr>
+         <tr><td><strong>Planes y suscripción (<code>Planes.tsx</code>)</strong></td><td>Pantalla «Mi licencia» dentro de Helios: plan activo, equipos usados/permitidos, vencimiento de soporte, botón de renovar por WhatsApp o pasarela. Es la misma idea de Ares, pero para licencias de escritorio.</td><td><span class="pill no">Must</span></td></tr>
+         <tr><td><strong>Página de legales (<code>Legales.tsx</code>)</strong></td><td>Aviso de privacidad, términos y EULA versionados con fecha de vigencia, accesibles desde la app y desde la landing. Ares ya entendió que un producto vendible tiene legales visibles.</td><td><span class="pill no">Must</span></td></tr>
+         <tr><td><strong>Onboarding (<code>Onboarding.tsx</code>)</strong></td><td>Helios ya tiene wizard de primer arranque; añade los pasos de Ares que faltan: datos del negocio, logo, primer producto, primer usuario cajero, y «cómo cobrar tu primera venta».</td><td><span class="pill ok">Ya casi</span></td></tr>
+         <tr><td><strong>Seguimiento de pedido (<code>Tracking.tsx</code>) y reparto</strong></td><td>Enlace público con token para que el cliente vea el estado de su pedido o su apartado. Es el módulo «Helios Conecta» que puedes cobrar como extra; Ares ya demostró que el flujo funciona.</td><td><span class="pill part">Could</span></td></tr>
+         <tr><td><strong>Mensajería e hilos (<code>Mensajes.tsx</code>)</strong></td><td>Helios ya tiene WhatsApp entrante y campañas; extenderlo a bandeja con hilos por cliente/proveedor (como Ares) convierte el puente en un módulo de CRM.</td><td><span class="pill part">Could</span></td></tr>
+         <tr><td><strong>Facturación (<code>Facturacion.tsx</code>, <code>Factura.tsx</code>)</strong></td><td>El flujo de «venta → datos fiscales → comprobante» ya está pensado en Ares. Replícalo en Helios con un PAC real: es el módulo must-have que más ventas destraba.</td><td><span class="pill no">Must</span></td></tr>
+         <tr><td><strong>Portal del proveedor (<code>Proveedor.tsx</code>)</strong></td><td>Helios ya pide a proveedores por WhatsApp; un portal con enlace firmado donde el proveedor confirme pedidos y precios es el siguiente paso natural.</td><td><span class="pill part">Could</span></td></tr>
+         <tr><td><strong>QA con Playwright (<code>qa/</code>) y paridad de rutas</strong></td><td>Helios solo tiene Vitest en lógica pura. Añadir Playwright con 6–8 flujos críticos (login, venta, corte, respaldo, producto, usuario) y correrlo en CI es la mejor inversión de calidad.</td><td><span class="pill part">Should</span></td></tr>
+         <tr><td><strong>Generador de imágenes de landing (<code>landing/genera.py</code>)</strong></td><td>Reutiliza el pipeline (flux vía Cheaper Inference, estilo fotográfico documental mexicano, 1536×1024) para las imágenes de la landing de Helios. <strong>Sin la API key en el archivo</strong>: por variable de entorno.</td><td><span class="pill part">Should</span></td></tr>
+         <tr><td><strong>Documentación de defensa (<code>docs/guion-defensa.md</code>, <code>manual-tecnico.md</code>)</strong></td><td>El hábito de documentar para presentar sirve igual para vender: convierte el guion en un «manual técnico para clientes» y en la sección de preguntas frecuentes.</td><td><span class="pill ok">Aprovechar</span></td></tr>
+       </tbody>
+     </table>
+
+     <div class="two-col">
+       <div class="card">
+         <h4 style="color:var(--accent)">Tomar de Ares</h4>
+         <ul style="margin-bottom:0">
+           <li>La separación por <strong>módulos de negocio</strong> (comercio, mayorista, reparto, admin).</li>
+           <li>El patrón de API uniforme <code>{ok:true,...}</code> / <code>{ok:false,error:{code,message}}</code> — Helios ya devuelve <code>{error}</code>; unifica para que la UI y el agente IA puedan interpretar errores.</li>
+           <li>La <strong>pantalla de planes</strong> y el concepto de suscripción dentro del producto.</li>
+           <li>Las <strong>páginas legales</strong> visibles desde la app.</li>
+           <li>El <strong>QA de paridad de rutas</strong> y los flujos E2E.</li>
+           <li>El <strong>landing</strong> con imágenes consistentes y tono mexicano.</li>
+         </ul>
+       </div>
+       <div class="card">
+         <h4 style="color:var(--danger)">Dejar de Ares</h4>
+         <ul style="margin-bottom:0">
+           <li>El <strong>backend PHP</strong> y su servidor <code>php -S</code>: no se empaqueta en un instalador ni conviene para escritorio.</li>
+           <li>La <strong>sesión casera</strong> (<code>didi2_sess</code>) y cualquier hashing propio: Helios ya usa NextAuth + bcrypt-ts.</li>
+           <li>Los <strong>secretos en el repo</strong> (la API key de Cheaper Inference es la prueba de por qué esto se deja): todo secreto va en <code>.env</code> y el repo público no lo ve.</li>
+           <li>El <strong>token de sesión persistente sin expiración</strong>; Helios debe fijar <code>maxAge</code>.</li>
+           <li>El <strong>modelo de pago simulado</strong>: para vender de verdad, pasarela real (Stripe/Mercado Pago/transferencia con comprobante).</li>
+         </ul>
+       </div>
+     </div>
+    </section>
+
+    <!-- 06 PLAN -->
+    <section id="plan">
+     <span class="kicker">06 · Plan por fases</span>
+     <h2>De 0.9.74 a la primera venta, <em style="font-style:normal;color:var(--accent)">en 7 fases</em>.</h2>
+     <p>El orden importa: cada fase deja algo que se puede mostrar o vender. Las duraciones asumen trabajo constante de medio tiempo (10–15 h/semana); si le dedicas tiempo completo, comprime a la mitad. Están pensadas para que <strong>nunca</strong> estés más de dos semanas sin un entregable tangible.</p>
+
+     <div class="phase">
+       <span class="when">Fase 0 · Semanas 1–2 · Higiene inmediata</span>
+       <h3>Apagar los incendios y cerrar el código</h3>
+       <p class="goal">Objetivo: que nadie pueda copiarte ni explotarte mientras construyes el resto.</p>
+       <ul>
+         <li><strong>Rotar la API key filtrada</strong> de Cheaper Inference y sacarla de <code>ares-b2b/landing/genera.py</code> (a variable de entorno).</li>
+         <li><strong>Privatizar el repo <code>pos-system</code></strong> mientras vendes, o al menos revisar el historial y borrar capturas/respaldos/datos de clientes. El código que ya publicaste bajo MIT queda publicado; lo que importa es que las versiones comerciales nuevas no lo estén.</li>
+         <li>Definir <strong>licencia comercial</strong>: reemplazar <code>LICENSE</code> por EULA + <code>LICENSE-COMERCIAL.md</code>; añadir <code>SECURITY.md</code> y <code>THIRD-PARTY-NOTICES.md</code>.</li>
+         <li>Sacar un <strong>release 0.9.75</strong> solo con lo anterior; verificar que el auto-update llega a los equipos actuales.</li>
+       </ul>
+       <div class="deliv"><strong>Entregable:</strong> repo privado o limpio + licencia nueva + key rotada. <strong>Listo cuando:</strong> la key vieja no responde y el instalador nuevo se descarga y se actualiza solo.</div>
+     </div>
+
+     <div class="phase">
+       <span class="when">Fase 1 · Semanas 2–4 · Seguridad y actualización del runtime</span>
+       <h3>Lo que un cliente no ve pero un auditor sí</h3>
+       <p class="goal">Objetivo: pasar un cuestionario de seguridad sin titubear y dejar de correr Chromium sin parches.</p>
+       <ul>
+         <li><strong>Subir Electron por escalones</strong> hasta 45.x (o el último estable), probando build + arranque en la VM win11 en cada salto. Revisar API cambiada en <code>electron/main.js</code> (webPreferences, <code>safeStorage</code>, <code>autoUpdater</code>).</li>
+         <li><strong>Hardening</strong>: <code>sandbox:true</code>, <code>devTools:false</code> en producción, bloqueo de <code>will-navigate</code>, <code>@electron/fuses</code>, <code>verifyUpdateCodeSignature</code>.</li>
+         <li><strong>Rate limiting y bloqueo</strong> en el login + <code>session.maxAge</code> + <code>logAudit</code> de fallos.</li>
+         <li><strong>CSP y cabeceras</strong> en <code>next.config.ts</code>; crear <code>src/middleware.ts</code> para proteger <code>/api/**</code>.</li>
+         <li><strong>CI completo</strong>: añadir <code>npm test</code>, <code>npm run lint</code>, <code>npm audit --omit=dev --audit-level=high</code> y Dependabot.</li>
+         <li><strong>Subir Next a 16.5.3</strong> y fijar NextAuth en versión exacta.</li>
+       </ul>
+       <div class="deliv"><strong>Entregable:</strong> <code>docs/SEGURIDAD.md</code> con checklist ASVS nivel 1 marcada + Electron actualizado + CI en verde con tests. <strong>Listo cuando:</strong> un intento de fuerza bruta queda bloqueado y el login conserva la sesión el tiempo fijado.</div>
+     </div>
+
+     <div class="phase">
+       <span class="when">Fase 2 · Semanas 4–7 · Firma de código y canal de releases</span>
+       <h3>Que Windows deje de asustar al cliente</h3>
+       <p class="goal">Objetivo: un instalador que se descarga, se abre y se instala sin advertencias rojas.</p>
+       <ul>
+         <li><strong>Comprar el certificado OV</strong> (o EV si el presupuesto lo permite) y configurar la firma en <code>electron-builder</code> (variables <code>CSC_LINK</code>/<code>CSC_KEY_PASSWORD</code> en GitHub Secrets).</li>
+         <li><strong>Firmar</strong> instalador, <code>.exe</code> y desinstalador; <code>forceCodeSigning:true</code>; corregir <code>win.signAndEditExecutable</code> a <code>true</code> para que el icono también se aplique.</li>
+         <li><strong>Canales beta/stable</strong> en el updater + <code>docs/RELEASE.md</code> con checklist.</li>
+         <li><strong>Telemetría</strong>: Sentry o GlitchTip + <code>electron-log</code> con botón «Exportar diagnóstico».</li>
+         <li>Publicar <strong>1.0.0-rc.1</strong> firmado y probado en VM; instalarlo en 1–2 equipos conocidos (no clientes) y dejarlo una semana.</li>
+       </ul>
+       <div class="deliv"><strong>Entregable:</strong> instalador firmado con sello visible al ver propiedades del archivo + canal beta. <strong>Listo cuando:</strong> el SHA-256 coincide, SmartScreen no bloquea en un equipo limpio y el auto-update instala sin error.</div>
+     </div>
+
+     <div class="phase">
+       <span class="when">Fase 3 · Semanas 6–12 · Las funciones que cierran ventas</span>
+       <h3>CFDI, impresión térmica y demo</h3>
+       <p class="goal">Objetivo: poder decir «sí» a las tres preguntas que más se hacen en una llamada de venta.</p>
+       <ul>
+         <li><strong>CFDI con PAC</strong>: elegir proveedor (Facturama/SW/Solución Factible), crear el módulo <code>/api/invoices</code> + pantalla en la venta y en «Facturación», guardar XML/PDF en <code>POS_USER_DATA</code>, y contemplar cancelación con motivo SAT. Prueba en sandbox del PAC antes del timbrado real.</li>
+         <li><strong>Impresión ESC/POS</strong>: implementar envío a impresora de 58/80 mm con <code>node-thermal-printer</code>; detectar impresoras del sistema en la configuración; fallback a PDF.</li>
+         <li><strong>Modo demo</strong>: script <code>npm run demo</code> que crea usuario demo, productos de ejemplo y desactiva el registro; botón en la landing.</li>
+         <li><strong>Onboarding</strong>: 4 tareas guiadas + datos de ejemplo opcionales.</li>
+         <li><strong>Roles ampliados</strong>: <code>OWNER</code>, <code>ACCOUNTANT</code> y permisos por ventana (ya tienes la infraestructura).</li>
+         <li><strong>Pantalla «Mi licencia»</strong>: plan, equipos, vencimiento de soporte.</li>
+       </ul>
+       <div class="deliv"><strong>Entregable:</strong> una venta que emite factura timbrada y un ticket térmico desde la app instalada. <strong>Listo cuando:</strong> un negocio real puede vender, facturar e imprimir sin salir de la app.</div>
+     </div>
+
+     <div class="phase">
+       <span class="when">Fase 4 · Semanas 10–16 · Confiabilidad y operación</span>
+       <h3>Lo que sostiene la venta después de vendida</h3>
+       <p class="goal">Objetivo: que un cliente pueda operar 90 días sin una llamada tuya.</p>
+       <ul>
+         <li><strong>Playwright</strong>: 6–8 flujos críticos (login, venta, corte, respaldo/restore, alta de producto, usuario, factura, licencia) con datos de prueba; correr en CI.</li>
+         <li><strong>Manuales</strong>: usuario, instalación, migración Aspel, administrador; PDF + HTML en <code>docs/</code>.</li>
+         <li><strong>Base de conocimiento</strong> con los 10–15 fallos ya conocidos y su solución; enlazada desde la app («Ayuda»).</li>
+         <li><strong>Respaldos verificados</strong>: alerta si el respaldo a nube falla dos días; prueba de restauración documentada.</li>
+         <li><strong>Botón «Reportar problema»</strong> que adjunte logs, versión y captura.</li>
+         <li><strong>Onboarding remoto</strong>: checklist de implantación + sesión de 60–90 min + videos de 90 s.</li>
+         <li><strong>Licencia sin DRM invasivo</strong>: un archivo de licencia firmado (ed25519) con plan, equipos y vencimiento, válido offline con período de gracia; se renueva por WhatsApp/correo. Nada de servidores que te dejen sin poder vender si se cae internet.</li>
+       </ul>
+       <div class="deliv"><strong>Entregable:</strong> suite E2E en CI + manuales publicados + proceso de implantación escrito. <strong>Listo cuando:</strong> puedes instalar y capacitar a un negocio nuevo en una tarde sin ayuda.</div>
+     </div>
+
+     <div class="phase">
+       <span class="when">Fase 5 · Semanas 16–24 · Piloto con 3 negocios reales</span>
+       <h3>La verdad sale del mostrador</h3>
+       <p class="goal">Objetivo: 3 negocios usando Helios 60 días, con retroalimentación y carta de recomendación.</p>
+       <ul>
+         <li>Reclutar 3 negocios (abarrotes, papelería, farmacia pequeña) con: instalación gratis, 60 días sin costo, soporte cercano, y compromiso de reunión semanal de 20 min.</li>
+         <li>Definir <strong>criterios de éxito</strong> con cada uno: primera venta en 48 h, corte diario, respaldo diario, cero pérdidas de datos.</li>
+         <li>Medir: tickets de soporte/mes, tiempo de capacitación, funciones usadas/no usadas, errores de telemetría.</li>
+         <li>Iterar un release por semana (beta) con las correcciones que surjan; todo entra a <code>docs/RELEASE.md</code> y al changelog.</li>
+         <li>Al día 60: <strong>propuesta de compra</strong> con precio de lanzamiento y plan recomendado.</li>
+       </ul>
+       <div class="deliv"><strong>Entregable:</strong> 3 estudios de caso (problema → solución → resultado) + 3 clientes de pago o 3 cartas explicando por qué no. <strong>Listo cuando:</strong> al menos 2 de 3 pagan.</div>
+     </div>
+
+     <div class="phase">
+       <span class="when">Fase 6 · Semanas 24–32 · Lanzamiento comercial y escala</span>
+       <h3>Página, precios y máquina de ventas</h3>
+       <p class="goal">Objetivo: que un desconocido te encuentre, te entienda y te compre sin que tú lo llames.</p>
+       <ul>
+         <li><strong>Landing</strong> con el sistema de diseño de Helios, capturas reales, video de 90 s, precios, FAQ y WhatsApp.</li>
+         <li><strong>Publicar 1.0.0</strong> con changelog y página de versiones.</li>
+         <li><strong>Contenido</strong>: 3–5 videos cortos (cómo hacer un corte de caja, cómo migrar de Aspel, por qué funciona sin internet).</li>
+         <li><strong>Alianzas</strong>: contadores, distribuidores de abarrotes, cámaras de comercio locales.</li>
+         <li><strong>Escala técnica</strong> (si hace falta): PostgreSQL para multi-sucursal, portal del cliente, y relay gestionado. Solo cuando un cliente lo pida y lo pague.</li>
+       </ul>
+       <div class="deliv"><strong>Entregable:</strong> sitio publicado + 1.0.0 + proceso de venta repetible. <strong>Listo cuando:</strong> puedes responder «¿cuánto cuesta y cómo lo compro?» con un enlace.</div>
+     </div>
+    </section>
+
+    <!-- 07 ARQUITECTURA -->
+    <section id="arquitectura">
+     <span class="kicker">07 · Arquitectura objetivo</span>
+     <h2>Cómo se ve Helios cuando está listo para venderse.</h2>
+     <p>La buena noticia: la arquitectura que ya tienes es la correcta para el mercado mexicano pyme. Lo que se añade es una capa de distribución y licencias alrededor, no un rediseño.</p>
+     <div class="ascii">┌──────────────────────────────────────────────────────────────────────┐
+    │                        LADO COMERCIAL (nuevo)                        │
+    │  Landing + demo + pagos + licencias + WhatsApp de soporte + manuales │
+    └───────────────────────────────┬──────────────────────────────────────┘
+                                   │ (lo que compras: licencia firmada)
+    ┌───────────────────────────────▼──────────────────────────────────────┐
+    │                    INSTALADOR FIRMADO (v1.0)                         │
+    │  NSIS · Authenticode · auto-update verificado · canal beta/stable    │
+    └───────────────────────────────┬──────────────────────────────────────┘
+           ┌───────────────────────┼───────────────────────┐
+           ▼                       ▼                       ▼
+    ┌───────────────┐      ┌────────────────┐      ┌────────────────────┐
+    │  CAJA 1       │◄────►│  CAJA 2        │◄────►│  CAJA 3 / tablet   │
+    │ Electron 45   │  UDP │  Electron 45   │ LAN  │  PWA en navegador  │
+    │ Next standalone│ :9876│ Next standalone│ HTTPS│                    │
+    │ SQLite WAL    │      │ SQLite WAL     │      │                    │
+    │ pos.db        │      │ pos.db         │      │                    │
+    └───────┬───────┘      └────────┬───────┘      └─────────┬──────────┘
+           │                       │                        │
+           └───────────────┬───────┴────────────┬───────────┘
+                           ▼                    ▼
+                ┌──────────────────┐   ┌──────────────────────┐
+                │ Relé (opcional)  │   │ Servicios opcionales │
+                │ VPS Express      │   │ CFDI (PAC) · WhatsApp│
+                │ buzón entre red  │   │ IA · respaldo nube   │
+                └──────────────────┘   └──────────────────────┘
+                           │
+                           ▼
+                ┌──────────────────────────────────────┐
+                │ TELEMETRÍA Y SOPORTE                 │
+                │ Sentry/GlitchTip · logs · licencias  │
+                └──────────────────────────────────────┘</div>
+     <div class="grid g3" style="margin-top:14px">
+       <div class="card tight"><h4>Lo que NO cambia</h4><p style="font-size:13.5px;margin:0">SQLite por equipo, sync P2P, Next standalone, Electron shell, API local, UI y tokens. Es el corazón del producto y ya funciona.</p></div>
+       <div class="card tight"><h4>Lo que se añade</h4><p style="font-size:13.5px;margin:0">Firma, licencia firmada offline, CFDI, ESC/POS, telemetría, canales de release, portal con token y landing. Todo alrededor del núcleo.</p></div>
+       <div class="card tight"><h4>Lo que se pospone</h4><p style="font-size:13.5px;margin:0">PostgreSQL, nube propia, app móvil nativa, multi-tenant SaaS. Solo entran cuando un cliente los pida y los pague.</p></div>
+     </div>
+    </section>
+
+<!-- 08 DINERO -->
+<section id="dinero">
+  <span class="kicker">08 · Costos e inversión</span>
+  <h2>Lo que cuesta de verdad entrar al mercado.</h2>
+  <p>El software ya lo tienes: el costo es casi todo trámites y servicios externos. Estas cifras son órdenes de magnitud en pesos mexicanos (tipo de cambio aproximado 18–20 MXN/USD) y hay que confirmarlas con cada proveedor; lo importante es el total y que <strong>cabe en menos de $1,000 USD el primer año</strong>.</p>
+
+  <table>
+    <thead><tr><th>Concepto</th><th style="width:20%">Costo estimado</th><th style="width:14%">Cuándo</th><th>Nota</th></tr></thead>
+    <tbody>
+      <tr><td>Certificado de firma OV (Authenticode)</td><td>$250–450 USD/año<br><span style="color:var(--subtle)">≈ $5,000–9,000 MXN</span></td><td>Fase 2</td><td>EV: $400–700 USD. Token USB o HSM en la nube incluido o extra. Es el gasto más importante de todo el plan.</td></tr>
+      <tr><td>PAC de facturación (CFDI)</td><td>$2,000–6,000 MXN/año</td><td>Fase 3</td><td>Depende del paquete de timbres. Casi todos dan sandbox gratis para desarrollar.</td></tr>
+      <tr><td>Dominio y sitio</td><td>$250–600 MXN/año</td><td>Fase 6</td><td>Hosting estático gratis (GitHub Pages). El dominio .mx o .com sí conviene.</td></tr>
+      <tr><td>Telemetría de errores</td><td>$0–200 USD/mes</td><td>Fase 2</td><td>Sentry tiene plan gratuito para poco volumen; GlitchTip self-hosted cuesta solo el VPS (~$100–200 MXN/mes).</td></tr>
+      <tr><td>Revisión legal (EULA, privacidad, contrato)</td><td>$3,000–8,000 MXN (una vez)</td><td>Fase 0</td><td>Abogado mercantil/fiscalista local. Plantillas gratuitas + revisión es la opción más barata.</td></tr>
+      <tr><td>Contador / RFC y declaraciones</td><td>$1,500–4,000 MXN/mes</td><td>Antes de vender</td><td>Persona física en RESICO simplifica; valóralo con tu contador.</td></tr>
+      <tr><td>Registro de marca (IMPI)</td><td>$3,000–5,000 MXN por clase</td><td>Antes de invertir en marca</td><td>Verifica primero si «Helios» está libre en clases 9 y 42; si no, renombra.</td></tr>
+      <tr><td>Registro de obra (INDAUTOR)</td><td>~$1,500 MXN</td><td>Opcional</td><td>Prueba de autoría; no bloquea la venta.</td></tr>
+      <tr><td>Prueba de penetración externa</td><td>$15,000–30,000 MXN</td><td>Opcional, si vendes a empresa</td><td>Para pyme no es necesaria; tu checklist ASVS nivel 1 sí.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid g3">
+    <div class="card tight"><div class="stat" style="font-size:22px">$12–20 mil<small>MXN primer año (mínimo viable)</small></div></div>
+    <div class="card tight"><div class="stat" style="font-size:22px">~$18–25 mil<small>MXN si sumas marca y abogado</small></div></div>
+    <div class="card tight"><div class="stat" style="font-size:22px">320–420 h<small>de trabajo estimado hasta 1.0</small></div></div>
+  </div>
+
+  <h3 style="margin:24px 0 8px">Distribución del esfuerzo (horas aproximadas)</h3>
+  <table>
+    <thead><tr><th>Frente</th><th style="width:14%">Horas</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td>Fase 0 · Higiene legal/seguridad</td><td>10–15 h</td><td>Trámites y limpieza; poco código.</td></tr>
+      <tr><td>Fase 1 · Electron, hardening, CI</td><td>30–45 h</td><td>Subir 10 majors de Electron es lo más impredecible; reserva margen.</td></tr>
+      <tr><td>Fase 2 · Firma y releases</td><td>15–25 h</td><td>Configuración y pruebas en VM; el certificado tarda días en emitirse, empieza el trámite antes.</td></tr>
+      <tr><td>Fase 3 · CFDI, ESC/POS, demo, licencia</td><td>80–110 h</td><td>El bloque más grande. CFDI con sandbox del PAC es la mitad.</td></tr>
+      <tr><td>Fase 4 · Playwright, manuales, soporte</td><td>50–70 h</td><td>Documentar es lento pero es lo que te libera.</td></tr>
+      <tr><td>Fase 5 · Piloto</td><td>60–90 h</td><td>Soporte cercano y releases semanales; tiempo de calendario más que de código.</td></tr>
+      <tr><td>Fase 6 · Landing y lanzamiento</td><td>30–50 h</td><td>Landing, videos, contenido, alianzas.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 09 RIESGOS -->
+<section id="riesgos">
+  <span class="kicker">09 · Riesgos</span>
+  <h2>Lo que puede salir mal y cómo se previene.</h2>
+  <table>
+    <thead><tr><th style="width:26%">Riesgo</th><th style="width:11%">Impacto</th><th>Mitigación concreta</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Un release tumba a clientes</strong></td><td><span class="pill no">Alto</span></td><td>Ya pasó con la 0.9.24. Política de release del frente D: VM win11 obligatoria, canal beta primero, un release a la vez, sin blockmap, rollback documentado, nunca en horario de venta.</td></tr>
+      <tr><td><strong>Pérdida o corrupción de datos del cliente</strong></td><td><span class="pill no">Alto</span></td><td>Respaldo diario JSON + copia a nube del cliente + alerta si falla; prueba de restauración mensual sobre una copia; los datos viven en <code>%APPDATA%</code> y nunca se tocan al actualizar; documentar que el cliente debe respaldar.</td></tr>
+      <tr><td><strong>Alguien copia y revende el software</strong></td><td><span class="pill part">Medio</span></td><td>Privatizar el repo, licencia propietaria, licencia firmada por equipo, y tu ventaja real: instalación, capacitación y soporte local que un copión no da.</td></tr>
+      <tr><td><strong>Fuga de datos de clientes</strong></td><td><span class="pill no">Alto</span></td><td>Repo privado y sin capturas/respaldos; rotar secretos; cifrado de disco en la laptop de desarrollo; no usar datos reales en QA; limpiar <code>/tmp/qa*</code>.</td></tr>
+      <tr><td><strong>Multas o rechazos del SAT por CFDI mal hecho</strong></td><td><span class="pill part">Medio</span></td><td>Usar el sandbox del PAC, validar RFC/régimen/uso de CFDI con el PAC, probar cancelaciones con motivo, y una revisión con tu contador antes de habilitar timbrado real a clientes.</td></tr>
+      <tr><td><strong>Electron/Chromium sin parches</strong></td><td><span class="pill part">Medio</span></td><td>Cadencia de un major cada ~3 meses; Dependabot; no volver a quedarse 10 versiones atrás.</td></tr>
+      <tr><td><strong>Colisión de marca «Helios»</strong></td><td><span class="pill part">Medio</span></td><td>Consulta IMPI antes de invertir en logo/landing. Si hay conflicto, renombrar con 0 clientes es barato; con 20 es carísimo.</td></tr>
+      <tr><td><strong>Depender de una sola persona</strong></td><td><span class="pill part">Medio</span></td><td>Documentación técnica y manuales; no prometer SLA corporativo; automatizar releases; guardar credenciales en un gestor (Bitwarden/KeePass) con plan de recuperación.</td></tr>
+      <tr><td><strong>Que el mercado no pague</strong></td><td><span class="pill no">Alto</span></td><td>Los 3 pilotos de la fase 5 son la prueba de mercado antes de invertir en landing y marca. Si no pagan, entrevistas y ajusta alcance/precio; no sigas agregando funciones a ciegas.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 10 CHECKLIST -->
+<section id="checklist">
+  <span class="kicker">10 · Checklist de lanzamiento</span>
+  <h2>Los pasos, marcables.</h2>
+  <p>Marca lo que ya está hecho; el progreso se guarda en tu navegador (solo local). Está ordenado por dependencia: no avances al siguiente bloque sin cerrar el anterior. <strong>P0</strong> = bloquea cobrar; <strong>P1</strong> = necesario para vender bien; <strong>P2</strong> = mejora importante.</p>
+  <div style="display:flex;gap:8px;margin-bottom:8px">
+    <button class="iconbtn" type="button" id="chk-reset">Reiniciar checklist</button>
+    <button class="iconbtn" type="button" id="chk-all">Marcar todo</button>
+  </div>
+
+  <h3 style="margin:18px 0 4px">Bloque A · Antes de cobrar un peso</h3>
+  <div class="list">
+    <div class="check-item"><input type="checkbox"><label>Roté la API key de Cheaper Inference y la saqué de <code>ares-b2b/landing/genera.py</code></label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label>Privatiqué <code>pos-system</code> o limpié su historial de capturas, respaldos y datos de clientes</label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label>Reemplacé la licencia MIT por EULA + <code>LICENSE-COMERCIAL.md</code>, y añadí <code>SECURITY.md</code> y <code>THIRD-PARTY-NOTICES.md</code></label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label>Tengo RFC con actividad empresarial y un contador que me va a emitir/declarar (RESICO o similar)</label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label>Verifiqué en IMPI si «Helios» está libre en clases 9 y 42; decidí nombre definitivo</label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label>Aviso de privacidad y términos de venta redactados (LFPDPPP) y revisados</label><span class="imp">P1</span></div>
+    <div class="check-item"><input type="checkbox"><label>Contrato de licencia / términos de venta con garantía, soporte y límite de responsabilidad</label><span class="imp">P1</span></div>
+  </div>
+
+  <h3 style="margin:22px 0 4px">Bloque B · Seguridad y runtime</h3>
+  <div class="list">
+    <div class="check-item"><input type="checkbox"><label>Electron actualizado al último estable (probado en VM win11 en cada salto)</label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label><code>sandbox:true</code>, <code>devTools:false</code> en producción, bloqueo de <code>will-navigate</code> y <code>@electron/fuses</code> aplicados</label><span class="imp">P1</span></div>
+    <div class="check-item"><input type="checkbox"><label>Rate limiting + bloqueo por intentos en login, <code>session.maxAge</code> y auditoría de fallos</label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label>CSP y cabeceras de seguridad en <code>next.config.ts</code> + <code>src/middleware.ts</code> protegiendo <code>/api/**</code></label><span class="imp">P1</span></div>
+    <div class="check-item"><input type="checkbox"><label>CI corre tests, lint y <code>npm audit</code>; Dependabot activo</label><span class="imp">P1</span></div>
+    <div class="check-item"><input type="checkbox"><label>Next 16.5.3 y NextAuth pinneada en versión exacta; <code>docs/SEGURIDAD.md</code> con ASVS nivel 1</label><span class="imp">P2</span></div>
+    <div class="check-item"><input type="checkbox"><label>Plan de actualización de Prisma 5→8 documentado y probado sobre copia de BD (no bloquea v1.0)</label><span class="imp">P2</span></div>
+  </div>
+
+  <h3 style="margin:22px 0 4px">Bloque C · Distribución</h3>
+  <div class="list">
+    <div class="check-item"><input type="checkbox"><label>Certificado de firma OV/EV comprado y configurado en <code>electron-builder</code> (secrets en GitHub)</label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label>Instalador, <code>.exe</code> y desinstalador firmados; <code>forceCodeSigning:true</code>; icono aplicado (<code>signAndEditExecutable:true</code>)</label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label><code>verifyUpdateCodeSignature</code> activo; <code>disableDifferentialDownload</code> sigue en true; releases sin <code>.blockmap</code></label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label>Canales beta/stable y <code>docs/RELEASE.md</code> con checklist de publicación</label><span class="imp">P1</span></div>
+    <div class="check-item"><input type="checkbox"><label>Telemetría (Sentry/GlitchTip) + log local con botón «Exportar diagnóstico»</label><span class="imp">P1</span></div>
+    <div class="check-item"><input type="checkbox"><label>1.0.0-rc.1 firmado, instalado en VM y en 1–2 equipos de confianza durante una semana</label><span class="imp">P1</span></div>
+  </div>
+
+  <h3 style="margin:22px 0 4px">Bloque D · Funciones que cierran ventas</h3>
+  <div class="list">
+    <div class="check-item"><input type="checkbox"><label>CFDI con PAC: timbrado, XML/PDF y cancelación probados en sandbox y luego en producción</label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label>Impresión térmica ESC/POS 58/80 mm con fallback a PDF</label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label>Modo demo con datos de ejemplo y botón «Probar ahora»</label><span class="imp">P1</span></div>
+    <div class="check-item"><input type="checkbox"><label>Onboarding de 4 tareas guiadas + roles OWNER/ACCOUNTANT + pantalla «Mi licencia»</label><span class="imp">P1</span></div>
+    <div class="check-item"><input type="checkbox"><label>Licencia firmada offline (ed25519) con plan, equipos, vencimiento y período de gracia</label><span class="imp">P0</span></div>
+  </div>
+
+  <h3 style="margin:22px 0 4px">Bloque E · Operación y lanzamiento</h3>
+  <div class="list">
+    <div class="check-item"><input type="checkbox"><label>Playwright con 6–8 flujos críticos corriendo en CI</label><span class="imp">P1</span></div>
+    <div class="check-item"><input type="checkbox"><label>Manual de usuario, de instalación, de migración Aspel y de administrador publicados</label><span class="imp">P1</span></div>
+    <div class="check-item"><input type="checkbox"><label>Base de conocimiento de fallos frecuentes + botón «Reportar problema» en la app</label><span class="imp">P2</span></div>
+    <div class="check-item"><input type="checkbox"><label>Alerta de respaldo fallido + prueba de restauración documentada</label><span class="imp">P1</span></div>
+    <div class="check-item"><input type="checkbox"><label>3 negocios piloto durante 60 días con criterios de éxito y reuniones semanales</label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label>Al menos 2 de 3 pilotos pagaron (o sé exactamente por qué no)</label><span class="imp">P0</span></div>
+    <div class="check-item"><input type="checkbox"><label>Landing publicada con capturas, video, precios, FAQ y WhatsApp</label><span class="imp">P1</span></div>
+    <div class="check-item"><input type="checkbox"><label>1.0.0 publicado con changelog; proceso de venta repetible (enlace de compra + instalación)</label><span class="imp">P1</span></div>
+  </div>
+</section>
+
+<!-- 11 FUENTES -->
+<section id="fuentes">
+  <span class="kicker">11 · Fuentes y verificación</span>
+  <h2>Cómo se armó esto.</h2>
+  <ul>
+    <li><strong>Helios</strong> — <code>~/Documents/pos-system-main</code>, commit <code>e9f7934</code>, versión <code>0.9.74</code> en <code>package.json</code>. Revisados: <code>PLAN.md</code>, <code>README.md</code>, <code>prisma/schema.prisma</code> (48 modelos listados con <code>grep ^model</code>), <code>src/lib/auth.ts</code>, <code>src/lib/roles.ts</code>, <code>next.config.ts</code>, <code>electron/main.js</code>, <code>.github/workflows/ci.yml</code> y <code>release.yml</code>, y listado de <code>src/app/api/*</code> y <code>src/lib/*.test.ts</code> (17 archivos).</li>
+    <li><strong>Ares</strong> — <code>KAizuto846/ares-b2b</code>, clonado en <code>~/.hermes/cache/scratch/ares-b2b</code>; revisados <code>README.md</code>, <code>backend/app/{Api,Modules}</code>, <code>frontend/src/pages</code> (52 rutas), <code>landing/genera.py</code> y <code>docs/</code>.</li>
+    <li><strong>Versiones</strong> — consultadas con <code>npm view &lt;paquete&gt; version</code> el 25 de diciembre de 2026: <code>electron 45.8.2</code>, <code>next 16.5.3</code>, <code>prisma 8.0.1</code>, <code>next-auth 4.24.15</code> (v5 sigue en beta). Instaladas en el proyecto: <code>electron 35.7.5</code>, <code>next 16.2.6</code>, <code>prisma 5.22.0</code>, <code>next-auth 5.0.0-beta.31</code>, <code>react 19.2.4</code>. Las versiones cambian: verifica antes de ejecutar.</li>
+    <li><strong>Comprobaciones</strong> — <code>grep</code> de <code>nodeIntegration|contextIsolation|sandbox|safeStorage|setWindowOpenHandler|will-navigate</code> en <code>electron/main.js</code>; <code>grep</code> de <code>maxAge|session</code> en <code>src/lib/auth.ts</code>; ausencia de <code>src/middleware.ts</code>; ausencia de <code>headers()</code> en <code>next.config.ts</code>; sin Dependabot en <code>.github/</code>; sin <code>CSC_LINK</code>/<code>notarize</code>/<code>certificate</code> en <code>release.yml</code>.</li>
+    <li><strong>Advertencia</strong> — este HTML es un plan, no un compromiso de exactitud sobre precios de terceros ni sobre trámites vigentes: los costos de certificados, PAC, IMPI y tarifas legales hay que confirmarlos con cada proveedor y con tu contador. La fecha de corte de todo el análisis es el 25 de diciembre de 2026.</li>
+  </ul>
+  <div class="foot">
+    Plan comercial de Helios · preparado para Riz · 25 de diciembre de 2026 · archivo autocontenido, sin dependencias externas · el progreso del checklist se guarda solo en este navegador.
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+(function(){
+  var root = document.documentElement;
+
+  // Tema
+  var tbtn = document.getElementById('theme-btn');
+  var saved = null;
+  try { saved = localStorage.getItem('helios-plan-theme'); } catch(e){}
+  if (saved === 'dark') { root.setAttribute('data-theme','dark'); tbtn.textContent = 'Modo claro'; }
+  tbtn.addEventListener('click', function(){
+    var dark = root.getAttribute('data-theme') === 'dark';
+    if (dark) { root.removeAttribute('data-theme'); tbtn.textContent = 'Modo oscuro'; }
+    else { root.setAttribute('data-theme','dark'); tbtn.textContent = 'Modo claro'; }
+    try { localStorage.setItem('helios-plan-theme', dark ? 'light' : 'dark'); } catch(e){}
+  });
+
+  // Checklist
+  var items = Array.prototype.slice.call(document.querySelectorAll('.check-item'));
+  var KEY = 'helios-plan-check-2';
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e){ state = {}; }
+
+  function paint(){
+    var done = 0;
+    items.forEach(function(it, i){
+      var cb = it.querySelector('input');
+      cb.id = 'chk-' + i;
+      if (state[i]) { cb.checked = true; it.classList.add('done'); } else { cb.checked = false; it.classList.remove('done'); }
+      if (cb.checked) done++;
+    });
+    var pct = items.length ? Math.round(done * 100 / items.length) : 0;
+    var lbl = document.getElementById('prog-label');
+    var fill = document.getElementById('prog-fill');
+    if (lbl) lbl.textContent = done + ' / ' + items.length + ' · ' + pct + '%';
+    if (fill) fill.style.width = pct + '%';
+  }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+
+  items.forEach(function(it, i){
+    var cb = it.querySelector('input');
+    cb.addEventListener('change', function(){
+      if (cb.checked) state[i] = 1; else delete state[i];
+      save(); paint();
+    });
+  });
+
+  var reset = document.getElementById('chk-reset');
+  if (reset) reset.addEventListener('click', function(){ state = {}; save(); paint(); });
+  var all = document.getElementById('chk-all');
+  if (all) all.addEventListener('click', function(){
+    items.forEach(function(_, i){ state[i] = 1; });
+    save(); paint();
+  });
+  paint();
+
+  // Scrollspy
+  var links = Array.prototype.slice.call(document.querySelectorAll('aside.toc a'));
+  var secs = links.map(function(a){ return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  if ('IntersectionObserver' in window && secs.length) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if (!en.isIntersecting) return;
+        var id = '#' + en.target.id;
+        links.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === id); });
+      });
+    }, { rootMargin: '-20% 0px -70% 0px', threshold: 0 });
+    secs.forEach(function(s){ io.observe(s); });
+  }
+})();
+</script>
+</body>
+</html>
