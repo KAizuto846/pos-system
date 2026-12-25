@@ -36,3 +36,6 @@ public/campaigns/
 # Artefactos de QA / informes generados (no versionar)
 docs/INFORME-*
 docs/images/
+
+# Plantilla y temporales de pruebas
+tests/.tmp/

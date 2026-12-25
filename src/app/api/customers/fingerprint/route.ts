@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     }
 
     return Response.json({ error: "Accion no valida. Usa verify o enroll" }, { status: 400 });
-  } catch (error: any) {
-    return Response.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    return Response.json({ error: error instanceof Error ? error.message : "Error interno" }, { status: 500 });
   }
 }

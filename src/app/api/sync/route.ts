@@ -25,9 +25,9 @@ export async function GET() {
       },
       version: "1.0.0",
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
-      { status: "error", message: error.message || "Sync status failed" },
+      { status: "error", message: error instanceof Error ? error.message : "Sync status failed" },
       { status: 500 }
     );
   }
@@ -89,9 +89,9 @@ export async function POST(request: NextRequest) {
           { status: 400 }
         );
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
-      { success: false, message: error.message || "Sync failed" },
+      { success: false, message: error instanceof Error ? error.message : "Sync failed" },
       { status: 500 }
     );
   }

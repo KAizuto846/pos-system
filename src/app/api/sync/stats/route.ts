@@ -7,9 +7,9 @@ export async function GET() {
   try {
     const stats = await getSyncStats();
     return NextResponse.json(stats);
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
-      { error: error.message },
+      { error: error instanceof Error ? error.message : "Sync stats failed" },
       { status: 500 }
     );
   }
