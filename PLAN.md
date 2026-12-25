@@ -1,939 +1,381 @@
-# Helios - Plan de Implementacion
+# Helios — Plan de estabilización para producción
 
-## Contexto del Proyecto
+**Versión del documento:** 1.0  
+**Fecha de auditoría documental:** 2026-12-25  
+**Repositorio:** `https://github.com/KAizuto846/pos-system`  
+**Rama observada:** `main`  
+**Versión declarada:** `0.9.74` (`package.json`)  
+**Objetivo:** alcanzar una versión de producción que preserve la integridad de ventas, inventario, caja y datos entre equipos; funcione de forma predecible sin Internet; pueda actualizarse y recuperarse sin pérdida de datos.
 
-Sistema de Punto de Venta (POS) para pequenas y medianas empresas. Stack: Next.js 16 + React 19 + Prisma + SQLite + Electron. Escrito en espanol, interfaz oscura por defecto.
-
-**Objetivo:** Aplicacion de escritorio Windows/Linux con instalador unico + auto-update, y sincronizacion multi-dispositivo P2P (peer-to-peer) sin servidor central.
-
----
-
-## Arquitectura Final
-
-```
-┌────────────────────────────────────────────────────────────────┐
-│                     RED LOCAL (P2P mesh)                       │
-│                                                                │
-│   PC-1 (Electron)           PC-2 (Electron)        PC-3        │
-│  ┌─────────────────┐      ┌─────────────────┐      (PWA/Browser)│
-│  │ Next.js  Standalone │   │                  │      │          │
-│  │ API + SQLite (WAL) │   │ API + SQLite    │      │          │
-│  │ SSE Broadcaster    │   │                 │      │          │
-│  │ Electron shell     │   │ Electron shell  │      │          │
-│  └────────┬──────────┘   └────────┬─────────┘      │          │
-│           │   UDP discovery :9876  │                │          │
-│           └────────────────────────┼────────────────┘          │
-│           HTTP sync pull/push ◄────┘                          │
-│           (cada 30 s, por malla)                              │
-└────────────────────────────────────────────────────────────────┘
-```
-
-**Modelo: P2P (malla).** No hay servidor central ni "PC proveedora". Cada dispositivo electron ejecuta su propia instancia Next.js standalone con su propio archivo SQLite (`pos.db` en `userData`) y su propia tabla `SyncLog`. Todos los equipos son pares iguales: cada uno anuncia su presencia por UDP multicast/broadcast (puerto 9876), descubren a los demas, y se sincronizan bidireccionalmente cada 30 segundos via HTTP (`/api/sync/pull` y `/api/sync/push`).
-
-**Datos compartidos:** Todo (inventario, ventas, usuarios, proveedores, reportes, metodos de pago, clientes, finanzas).
-
-**Maximo dispositivos:** <10. SSE en memoria y SQLite WAL son suficientes.
+> Este documento sustituye el orden de implementación del `PLAN.md` anterior. No autoriza por sí mismo migraciones, cambios destructivos, cambios de secretos, releases ni despliegues. Esas acciones requieren aprobación humana explícita.
 
 ---
 
-## Fases de Implementacion
+## 1. Resumen ejecutivo
 
-### Fase 1: Server-Sent Events (SSE) - Sincronizacion en Tiempo Real
+**Recomendación: evolucionar el stack actual; no reescribirlo.** Mantener Next.js 16 + React 19 + Prisma + SQLite + Electron y la arquitectura local-first. El principal bloqueo para producción no es la interfaz ni la falta de módulos comerciales: es demostrar y garantizar la consistencia distribuida de ventas, stock y caja.
 
-**Prioridad:** ALTA - Fundamento para todo lo demas.
+La prioridad debe ser:
 
-#### 1.1 Crear libreria de broadcast
+1. Crear pruebas de caracterización de ventas, FEFO/stock y sincronización antes de refactorizar.
+2. Definir formalmente el modelo de consistencia P2P y la política comercial de ventas offline.
+3. Corregir la sincronización y hacer que los eventos críticos sean durables, idempotentes y completos.
+4. Endurecer ventas, precios, impuestos, caja y FEFO en el servidor.
+5. Proteger migraciones, respaldos y restauraciones.
+6. Endurecer autenticación, API de sync, Electron y distribución.
+7. Establecer CI, pruebas E2E y gates de release reproducibles en Windows y Linux.
 
-**Archivo nuevo:** `src/lib/broadcast.ts`
+**No declarar Helios listo para producción ni publicar una versión estable** hasta superar las puertas de salida de la sección 10.
 
-```typescript
-// Singleton que maneja conexiones SSE activas
-// Memoria: Map<string, ReadableStreamDefaultController>
-// Funcion principal: broadcast(event: string, data: any)
-// Heartbeat cada 30s para mantener conexiones vivas
-// Maximo 50 conexiones simultaneas (para <10 dispositivos es mas que suficiente)
-```
+## 2. Alcance y confianza de la auditoría
 
-Patron a seguir:
-```typescript
-type SSEClient = {
-  id: string;
-  controller: ReadableStreamDefaultController;
-  connectedAt: Date;
-};
+### 2.1 Archivos y superficies revisados
 
-const clients = new Map<string, SSEClient>();
+Se consultaron directamente desde el repositorio público:
 
-export function addClient(id: string, controller: ReadableStreamDefaultController) {
-  clients.set(id, { id, controller, connectedAt: new Date() });
-}
+- `package.json` y configuración de empaquetado Electron.
+- `prisma/schema.prisma`.
+- `src/app/api/sales/route.ts` y `src/lib/validations.ts`.
+- `src/lib/stock.ts`, `src/lib/stock-movements.ts`, `src/lib/pricing.ts`, `src/lib/tax-rule.ts`, `src/lib/tax-pricing.ts`.
+- `src/lib/sync-engine.ts`, `src/lib/sync-utils.ts`, `src/lib/sync-request.ts`, `src/lib/relay-sync.ts`.
+- `src/app/api/sync/pull/route.ts` y `src/app/api/sync/push/route.ts`.
+- `relay/server.js`.
+- `electron/main.js`, `electron/preload.js`, `electron/updater.js`, `electron/init-db.js`.
+- `src/lib/backup.ts` y `src/app/api/backup/route.ts`.
+- `next.config.ts`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`.
+- `PLAN.md`, `AGENTS.md`, `README.md`, `server.js`, `install.ps1`, `install.bat`.
+- Issues abiertas de GitHub: `#4 Instalacion`.
 
-export function removeClient(id: string) {
-  clients.delete(id);
-}
+Las conclusiones etiquetadas como **verificadas** proceden de esos archivos. Las conclusiones **inferidas** son riesgos que deben convertirse en pruebas reproducibles antes de una corrección.
 
-export function broadcast(event: string, data: unknown) {
-  const message = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  for (const [id, client] of clients) {
-    try {
-      client.controller.enqueue(new TextEncoder().encode(message));
-    } catch {
-      clients.delete(id);
-    }
-  }
-}
+### 2.2 Limitaciones explícitas
 
-export function getClientCount() {
-  return clients.size;
-}
-```
+- No fue posible clonar el repositorio ni ejecutar `npm ci`, pruebas, build, instalador o migraciones desde este entorno: la conexión directa a GitHub desde el entorno de ejecución falló por resolución DNS. La revisión se hizo leyendo archivos publicados en GitHub.
+- No se ejecutó el programa contra una base de datos de producción ni contra copias de bases de datos históricas.
+- No se obtuvo una inspección completa de todos los archivos bajo `src/`, de todos los SQL históricos de `prisma/migrations/` ni del `package-lock.json` resuelto. Las rutas mencionadas en los hallazgos son las examinadas directamente; el primer agente debe completar el inventario con un checkout local.
+- La página del repositorio muestra una sola issue abierta (#4). El issue describe un error de `Show-Banner` en `install.ps1`; el archivo actual sí declara esa función, por lo que el reporte podría estar parcialmente resuelto, pero no se considera cerrado hasta probar el instalador y actualizar/cerrar el issue.
+- No se presume que los números de modelos o recuentos de pruebas del README o de documentos anteriores representen el estado real. El README declara 18 modelos, mientras el esquema visible es sustancialmente más amplio; el inventario exacto debe generarse localmente.
 
-#### 1.2 Crear endpoint SSE
+### 2.3 Estado verificado del repositorio
 
-**Archivo nuevo:** `src/app/api/events/route.ts`
-
-- GET `/api/events` - Streaming connection
-- Headers: `Content-Type: text/event-stream`, `Cache-Control: no-cache`, `Connection: keep-alive`
-- Generar ID unico por conexion (usar `crypto.randomUUID()`)
-- Enviar heartbeat `:ping\n\n` cada 30 segundos
-- On close: llamar `removeClient()`
-- No requiere autenticacion (es solo un stream de eventos, no expone datos sensibles)
-
-#### 1.3 Modificar API routes para broadcast
-
-Despues de cada operacion de escritura exitosa, llamar:
-
-```typescript
-import { broadcast } from "@/lib/broadcast";
-```
-
-Archivos a modificar y eventos a emitir:
-
-| Archivo | Evento | Data |
-|---------|--------|------|
-| `src/app/api/products/route.ts` POST | `product:create` | `{ id }` |
-| `src/app/api/products/[id]/route.ts` PUT | `product:update` | `{ id }` |
-| `src/app/api/products/[id]/route.ts` DELETE | `product:delete` | `{ id }` |
-| `src/app/api/products/[id]/stock/route.ts` POST | `product:stock` | `{ id, stock }` |
-| `src/app/api/sales/route.ts` POST | `sale:create` | `{ id, total }` |
-| `src/app/api/refunds/route.ts` POST | `refund:create` | `{ id, saleId }` |
-| `src/app/api/departments/route.ts` POST/PUT/DELETE | `department:change` | `{ id }` |
-| `src/app/api/suppliers/route.ts` POST/PUT/DELETE | `supplier:change` | `{ id }` |
-| `src/app/api/orders/[id]/receive/route.ts` POST | `order:receive` | `{ id }` |
-| `src/app/api/users/route.ts` POST/PUT/DELETE | `user:change` | `{ id }` |
-| `src/app/api/payment-methods/route.ts` POST/PUT/DELETE | `payment:change` | `{ id }` |
-
-Patron de modificacion (ejemplo para products):
-```typescript
-// Despues del exito en POST:
-broadcast("product:create", { id: newProduct.id });
-```
-
-#### 1.4 Crear hook del cliente SSE
-
-**Archivo nuevo:** `src/hooks/useRealtimeSync.ts`
-
-```typescript
-// Hook React que:
-// - Se conecta a /api/events al montar
-// - Reconexion automatica con backoff exponencial (1s, 2s, 4s, max 30s)
-// - Callbacks por tipo de evento
-// - Invalidacion automatica de React Query cache
-// - Estado de conexion (connected/disconnected/reconnecting)
-```
-
-Uso en componentes:
-```typescript
-useRealtimeSync({
-  onProductChange: () => queryClient.invalidateQueries({ queryKey: ["products"] }),
-  onSaleChange: () => queryClient.invalidateQueries({ queryKey: ["sales"] }),
-  // ...
-});
-```
-
-#### 1.5 Integrar en la app
-
-**Archivo a modificar:** `src/app/layout.tsx` o `src/components/providers.tsx`
-
-- Agregar `RealtimeSyncProvider` que use el hook `useRealtimeSync`
-- Envolver la app con el provider
-
-**Archivo a modificar:** `src/components/SyncStatusBadge.tsx`
-
-- Mostrar estado de conexion SSE en tiempo real
-- Mostrar numero de dispositivos conectados
-- Indicador verde/rojo/amarillo segun estado
+| Área | Estado observado | Fuente principal |
+|---|---|---|
+| Aplicación | Next.js 16.2.6, React 19.2.4, App Router, salida standalone | `package.json`, `next.config.ts` |
+| Persistencia | Prisma 5.22.x declarado, SQLite, modelos de ventas, lotes, caja, auditoría, sincronización y movimientos de stock | `package.json`, `prisma/schema.prisma` |
+| Desktop | Electron declarado `^35.6.1`, electron-builder, NSIS/Windows y AppImage/deb/Linux | `package.json`, `electron/main.js` |
+| Sync | Motor de log de operaciones con LWW, endpoints pull/push, discovery LAN y relay Express + better-sqlite3 | `src/lib/sync-engine.ts`, `src/app/api/sync/`, `relay/server.js` |
+| Ventas | Transacción Prisma con decremento condicional de stock, venta, artículos, actualización de lealtad y `CashEntry` | `src/app/api/sales/route.ts` |
+| FEFO | `consumeBatch()` consume primero lotes con vencimiento más próximo y luego lotes sin fecha | `src/lib/stock.ts` |
+| Ledger de stock | Existe `StockMovement` y `applyStockMovements()`, pero la ruta de venta revisada todavía hace decrementos SQL directos | `prisma/schema.prisma`, `src/lib/stock-movements.ts`, `src/app/api/sales/route.ts` |
+| Backups | Exportación JSON, retención configurable, copia opcional a carpeta sincronizada y restauración transaccional | `src/lib/backup.ts`, `src/app/api/backup/route.ts` |
+| CI | Instala, genera Prisma, comprueba drift y construye Next.js | `.github/workflows/ci.yml` |
+| Tests | Vitest está declarado como dependencia; `package.json` no declara `test`/`test:run` | `package.json` |
+| Release | Workflow de Windows, creación automática de GitHub Release; no se ve firma Authenticode configurada | `.github/workflows/release.yml`, `package.json` |
+| Documentación de agentes | `AGENTS.md` contiene instrucciones Next.js útiles, pero su estado funcional está desactualizado | `AGENTS.md`, `PLAN.md`, código actual |
 
 ---
 
-### Fase 2: Correccion de Condiciones de Carrera y Robustez del Engine P2P
+## 3. Riesgos por severidad
 
-**Prioridad:** ALTA - Seguridad de datos.
+### P0 — Bloquean producción
 
-#### 2.1 Stock updates atomicos
+| ID | Riesgo y evidencia | Consecuencia | Respuesta requerida |
+|---|---|---|---|
+| P0-SYNC-01 | La venta local descuenta `Product.stock` y consume lotes dentro de una transacción (`src/app/api/sales/route.ts:156-249`), crea venta y `CashEntry` (`:366-461`), pero después registra principalmente un evento `sale` en `SyncLog` (`:507-518`). En el receptor, el caso `sale` crea la venta y sus líneas, no reproduce el decremento de stock, lotes ni el `CashEntry` (`src/lib/sync-engine.ts:183-196`). | Los pares pueden mostrar stock y caja distintos tras sincronizar una venta. | Prueba de dos y tres equipos; definir un evento de negocio/outbox que replique ventas, movimientos de stock, lotes, cobros y reversos como una unidad idempotente. |
+| P0-SYNC-02 | `logChangesBulk()` asigna el mismo `syncVersion = BigInt(Date.now())` a todos los elementos de un lote (`src/lib/sync-engine.ts:48-63`). El relay crea un índice único `(device_id, sync_version)` y hace `INSERT OR IGNORE` (`relay/server.js:48-50, 115-135`). `relay-sync.ts` avanza el cursor al máximo `syncVersion` consultado, aunque no todos los elementos hayan sido insertados (`src/lib/relay-sync.ts:193-201`). | Los cambios masivos con una versión repetida pueden descartarse silenciosamente y quedar fuera de sincronizaciones futuras. | Crear identidad única de evento y cursor estable; confirmar ACK por evento, no solo por timestamp/máximo global. Prueba de lotes >1 y >500. |
+| P0-SYNC-03 | `applyChanges()` aplica LWW por timestamp sobre entidades y el caso `product` hace `upsert` de campos de producto (`src/lib/sync-engine.ts:132-149, 171-181`). La estrategia de reloj de pared no representa causalidad. | Un cambio atrasado o simultáneo puede sobrescribir datos de inventario con una versión incompatible. | No usar LWW para stock, ventas, caja ni movimientos. Definir resolución por dominio: eventos inmutables e idempotentes para operaciones; LWW solo para configuración/metadatos donde sea aceptable. |
+| P0-SYNC-04 | El esquema usa muchos IDs enteros autoincrementales por base local (`prisma/schema.prisma`, por ejemplo `Product`, `Sale`, `SaleItem`). Cada equipo conserva su propia SQLite. `applyEntityChange()` busca y actualiza por el ID numérico remoto; `sale` omite la creación si ya existe ese ID (`src/lib/sync-engine.ts:183-195`). | Dos equipos pueden asignar el mismo ID a entidades distintas; pueden producirse sobrescrituras, omisiones o relaciones cruzadas. Riesgo inferido por el diseño distribuido. | Prueba de colisión con dos bases nuevas. Proponer IDs globalmente únicos o claves compuestas por dispositivo/entidad; el cambio de esquema requiere aprobación humana. |
+| P0-SYNC-05 | `isSyncAuthorized()` retorna `true` cuando `SYNC_SECRET` no existe (`src/lib/sync-request.ts:6-8`). | Si una instalación omite la variable, los endpoints de sync aceptan requests sin autenticación. | Fallar cerrado en producción; validar secreto por instalación; rotación documentada; pruebas sin secreto/con secreto inválido/válido. |
+| P0-SALE-01 | `saleSchema` acepta `price` enviado por el cliente (`src/lib/validations.ts:90-107`). Cuando no hay impuesto activo, `POST /api/sales` construye el carrito con `item.price` recibido; el precio persistido también puede provenir del cliente (`src/app/api/sales/route.ts:261-268, 326-335, 390-402`). | Un cliente manipulado o request alterado puede intentar vender por debajo del precio del catálogo. Puede existir una excepción operativa legítima, pero no se valida en el fragmento revisado. | Precio de catálogo como fuente de verdad; sobreprecio/precio manual solo con permiso y motivo auditado. Probar request adulterado, venta normal y override autorizado. |
+| P0-SALE-02 | `logChange()` escribe en `SyncLog` después de confirmar la venta y captura errores sin propagarlos (`src/app/api/sales/route.ts:507-518`; `src/lib/sync-engine.ts:17-38`). | Una venta puede confirmarse localmente pero no entrar en la cola de sincronización tras un fallo o cierre entre el commit y el log. | Outbox persistente dentro de la misma transacción de negocio, con reintento y ACK durable. |
+| P0-DB-01 | `electron/init-db.js` ejecuta migraciones históricas con un parser propio que separa SQL por `;`, y aplica una ruta distinta para BD nueva y existente (`electron/init-db.js:34-47, 112-149`). El archivo declara como regla evitar DROP/DELETE en BD existente, pero no se ha probado con todas las bases históricas. | Una actualización puede dejar una BD parcialmente migrada o con diferencias entre instalaciones. | Pruebas automatizadas con copias anonimizadas de versiones soportadas; snapshot previo; checksum y reporte de migración; ningún cambio de esquema sin aprobación. |
+| P0-REC-01 | `restoreFromBackup()` elimina todos los registros en orden inverso y después restaura dentro de una transacción (`src/lib/backup.ts:221-224, 266-299`). La API exige confirmación textual `RESTAURAR` (`src/app/api/backup/route.ts:60-69`). | Una restauración seleccionada incorrectamente reemplaza todos los datos actuales. | Confirmación de doble paso, pre-restore backup obligatorio, preview de fecha/negocio/versión/conteos y prueba de restauración en copia. Nunca ejecutar restore sobre producción sin aprobación humana. |
 
-**Archivo:** `src/app/api/sales/route.ts`
+### P1 — Riesgos altos que deben resolverse antes del piloto controlado
 
-Problema actual (lineas 57-71 y 99-104): Lee stock, verifica, luego decrementa. Dos ventas simultaneas pueden pasar ambas la verificacion.
+| ID | Riesgo y evidencia | Consecuencia | Respuesta requerida |
+|---|---|---|---|
+| P1-STOCK-01 | Si el descuento condicional no encuentra stock, la venta permite continuar y descuenta sin condición (`src/app/api/sales/route.ts:222-245`). | Se permite stock negativo y se crea alerta. Puede ser política intencional, pero no está formalizada. | Aprobación humana de política: permitir venta sin stock con alerta o bloquearla. Documentar alcance por rol y por modo offline. |
+| P1-FEFO-01 | `consumeBatch()` ordena lotes con fecha ascendente y luego lotes sin fecha, pero no excluye lotes cuya caducidad ya pasó (`src/lib/stock.ts:20-38`). | Un producto caducado podría consumirse primero. | Decidir si el sistema bloquea vencidos, requiere override autorizado o solo alerta. Probar fechas iguales, expirados, sin fecha y stock libre. |
+| P1-STOCK-02 | El esquema describe `StockMovement` como ledger append-only y a `Product.stock` como caché (`prisma/schema.prisma:755-774`). Existe `applyStockMovements()` (`src/lib/stock-movements.ts:39-91`), pero la ruta de venta revisada escribe el stock directamente y no usa el helper. | Dos modelos de verdad de stock pueden divergir. | Auditar todos los escritores de stock; elegir un único escritor canónico y migrar en tareas secuenciadas. |
+| P1-SYNC-06 | El dispatcher de `src/lib/sync-engine.ts` no contiene casos `productbatch` ni `stockmovement` (el esquema sí tiene esos modelos). | Lotes y ledger no tienen un contrato de replicación demostrado. | Añadir soporte solo tras aprobar el protocolo, con idempotencia, relaciones e invariantes. |
+| P1-SYNC-07 | `applyChanges()` marca cambios aplicados usando los `id` entrantes (`src/lib/sync-engine.ts:155-157`), pero cada SQLite/relay genera IDs locales. | Riesgo inferido de marcar por accidente otro registro local con el mismo ID o no marcar el registro correcto. | Distinguir `sourceEventId` de `localSyncLogId`; ACK por identidad global de evento. |
+| P1-MONEY-01 | Los importes de producto/venta/impuesto/caja están definidos principalmente como `Float` en `prisma/schema.prisma`; la lógica aplica redondeos en diferentes lugares (`src/lib/pricing.ts`, `src/lib/tax-pricing.ts`, `src/app/api/sales/route.ts`). | Errores de redondeo acumulados o discrepancias entre línea, total, impuesto, ticket y corte. | Pruebas de propiedad con centavos, descuentos encadenados, varios impuestos y cambios. No convertir el esquema a Decimal/integer sin ADR y aprobación de migración. |
+| P1-CASH-01 | Cada venta crea `CashEntry` dentro de la transacción, pero la sincronización de venta no lo reproduce automáticamente (`src/app/api/sales/route.ts:447-460`; `src/lib/sync-engine.ts:183-196`). | Los reportes de caja pueden divergir por equipo. | Reconciliar por evento de cobro; probar métodos con `affectsCash`, retiros, devoluciones, anulaciones y ventas offline. |
+| P1-BACKUP-01 | El backup exporta tablas a JSON en texto plano; incluye usuarios, cuentas/sesiones y tokens de verificación en el orden de volcado, y omite deliberadamente `SyncLog` (`src/lib/backup.ts:62-80, 147-159`). | Exposición de datos personales/tokens si alguien copia una carpeta de respaldo; restauración no restaura el historial de sync. | Cifrado autenticado en reposo y en copia externa; política de tablas sensibles; versionado del formato; definir cómo se reanuda sync tras restore. |
+| P1-BACKUP-02 | El volcado lee modelos secuencialmente (`src/lib/backup.ts:82-104`) y la copia en carpeta cloud es best-effort, registrando error como nota (`:161-173`). | El JSON podría no ser un snapshot consistente con escrituras concurrentes; la copia externa puede fallar sin alarma operativa. | Captura consistente, checksum, verificación de copia y alerta visible. Probar restore real, no solo creación del archivo. |
+| P1-AUTH-01 | Auth usa JWT y bcrypt, sin rate limiting/bloqueo visible en `src/lib/auth.ts`; `session` solo configura `strategy: "jwt"` y no define `maxAge` explícito (`src/lib/auth.ts:7-12`). Validaciones aceptan contraseñas de 6 caracteres (`src/lib/validations.ts:12-14, 19-24`). | Fuerza bruta local/LAN y política de contraseña débil. | Rate limit persistente por usuario/IP con backoff, auditoría, invalidación de sesiones y política aprobada. |
+| P1-WEBSEC-01 | `next.config.ts` no declara cabeceras/CSP; incluye `allowedDevOrigins` con IPs y hostname Tailscale específicos (`next.config.ts:1-18`). | Configuración de seguridad incompleta y acoplamiento a entorno personal. | CSP/cabeceras probadas con cámara, lectura de código, imágenes y conexiones locales; retirar orígenes de desarrollo del artefacto de producción. |
+| P1-ELECTRON-01 | Ventanas de `electron/main.js` establecen `contextIsolation:true` y `nodeIntegration:false`, pero no `sandbox:true`; no se encontró handler `will-navigate`. El preload expone muchas funciones IPC (`electron/main.js:47-63, 765-777, 913-923`; `electron/preload.js:0-63`). | Superficie de IPC/navegación mayor de la necesaria. | Sandbox, allowlist de navegación/protocolos, validar argumentos IPC en main, limitar API del preload y probar comportamiento empaquetado. |
+| P1-RELEASE-01 | `package.json` declara `win.sign: null` y `verifyUpdateCodeSignature: false` (`package.json`, bloque `build.win`). El workflow de release no muestra un paso de firma. | Instalador y actualizaciones sin confianza Authenticode configurada. | Firma solo tras aprobación humana y gestión segura de secretos; validar certificado y firma en VM limpia. |
+| P1-CI-01 | CI no ejecuta `npm test`, lint ni audit (`.github/workflows/ci.yml`). El workflow de release establece `NEXT_DISABLE_TYPE_CHECK: true` (`.github/workflows/release.yml:41-48`). | Pull requests y releases pueden pasar sin validación suficiente. | Gates de tests, lint, typecheck, drift, audit y build. No desactivar typecheck para publicar. |
+| P1-RELEASE-02 | Release workflow intenta `npm ci --prefix whatsapp-bridge` (`.github/workflows/release.yml:33-34`), pero `whatsapp-bridge` no aparece en el listado de raíz inspeccionado. | El flujo de release puede fallar antes del build si el directorio no existe o quedó obsoleto. | Verificar árbol completo; eliminar paso obsoleto o restaurar subproyecto de forma intencional. No asumir que el paso funciona. |
+| P1-API-01 | `server.js` contiene un secreto de sesión fijo y cookies no seguras (`server.js:24-28`). El `PLAN.md` anterior lo identifica como LEGACY y dice que no debe modificarse; los scripts actuales apuntan a Next/Electron. | Riesgo si se ejecuta accidentalmente o se incluye como servidor alternativo. | Mantenerlo fuera del runtime y del instalador; comprobar referencias de arranque/deploy. No borrarlo sin aprobación. |
 
-Solucion - usar UPDATE atomico con condicion:
-```typescript
-// Dentro de la transaccion, reemplazar el loop de verificacion + decremento:
-for (const item of data.items) {
-  const result = await tx.$executeRaw`
-    UPDATE products SET stock = stock - ${item.quantity}
-    WHERE id = ${item.productId} AND stock >= ${item.quantity}
-  `;
-  if (result === 0) {
-    throw new Error(`Stock insuficiente para producto ${item.productId}`);
-  }
-}
-```
+### P2 — Importante, pero no bloquea el primer piloto técnico
 
-Eliminar el loop de verificacion previo (lineas 57-71) ya que la verificacion ahora es atomica.
-
-**Archivo:** `src/app/api/products/[id]/stock/route.ts`
-
-Problema actual (lineas 31-46): Lee stock, calcula nuevo, escribe sin transaccion.
-
-Solucion:
-```typescript
-// Reemplazar las lineas 31-52 con:
-const result = await prisma.$executeRaw`
-  UPDATE products SET stock = stock + ${quantity}
-  WHERE id = ${productId} AND (stock + ${quantity}) >= 0
-`;
-if (result === 0) {
-  return Response.json(
-    { error: "Stock insuficiente. El stock no puede ser negativo." },
-    { status: 400 }
-  );
-}
-const updated = await prisma.product.findUnique({
-  where: { id: productId },
-  include: { department: true, supplier: true },
-});
-```
-
-**Archivo:** `src/app/api/refunds/route.ts`
-
-Problema actual (lineas 47-58): Calcula reembolsos existentes fuera de locking.
-
-Solucion: Usar transaccion interactiva de Prisma para asegurar que el calculo de reembolsos existentes y la creacion del nuevo reembolso sean atomicos.
-
-#### 2.2 Campo de version (optimistic locking)
-
-**Archivo:** `prisma/schema.prisma`
-
-Agregar a tablas criticas:
-```prisma
-model Product {
-  // ... campos existentes
-  version Int @default(1)  // NUEVO CAMPO
-}
-
-model Sale {
-  // ... campos existentes  
-  version Int @default(1)  // NUEVO CAMPO
-}
-```
-
-En updates, verificar version:
-```typescript
-await prisma.product.update({
-  where: { id, version: expectedVersion },
-  data: { stock: newStock, version: { increment: 1 } },
-});
-// Si affected rows === 0, significa que otro usuario modifico el registro
-```
-
-**Nota:** Despues de agregar el campo, ejecutar `npx prisma db push` para actualizar la DB.
-
-#### 2.3 Robustez del protocolo P2P
-
-**Archivo:** `src/lib/sync-engine.ts`, `src/app/api/sync/` , `electron/main.js`
-
-- **Cursors por peer (`since`):** cada peer trackea `pullSince`/`pushSince` (mayor `syncVersion` recibido/enviado) y usa ese valor como curs del endpoint. El flag global `synced` deja de ser la fuente de verdad (rompia la convergencia multi-peer); ahora solo es un indicador de "enviado al menos una vez".
-- **Acks:** tras un push exitoso a un peer, se llama `POST /api/sync/ack { ids }` para marcar el log local y no reenviar.
-- **Idempotencia:** las operaciones CREATE de ventas, reembolsos, entradas de caja y ordenes verifican existencia antes de insertar (`findUnique`), evitando errores de constraint al re-aplicar cambios.
-- **Self-filtering:** UDP multicast/broadcast puede devolver el propio anuncio; se filtra por `localhost`, direcciones loopback y `deviceId`.
-- **Concurrencia stock:** sigue protegido con `UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?` (atomico). La carrera cross-device queda cubierta con LWW en el engine; pendiente vector clocks (sala adicional).
+| ID | Riesgo y evidencia | Respuesta |
+|---|---|---|
+| P2-DOC-01 | `README.md`, `PLAN.md` y `AGENTS.md` no están sincronizados. `AGENTS.md` afirma que no hay sync real/offline, mientras el repositorio ya contiene engine P2P y relay. `PLAN.md` marca fases anteriores como completadas, pero conserva instrucciones de implementación anteriores y notas LWW/vector clocks. | Actualizar documentación después de caracterizar y estabilizar; no tomar estados antiguos como verdad. |
+| P2-ISSUE-01 | Issue #4 `Instalacion` continúa abierta; su síntoma menciona `Show-Banner` no reconocido. El archivo actual sí contiene la función. | Reproducir en Windows limpio, registrar resultado y cerrar/actualizar issue si está corregida. |
+| P2-LEGACY-01 | `server.js` raíz parece pertenecer al backend Express heredado; el flujo normal de la app es Next standalone + Electron. | Aislarlo y documentar que no es entrypoint. |
+| P2-COMM-01 | El HTML comercial plantea CFDI, ESC/POS, firma, licencias, legal y landing. Son objetivos comerciales distintos de la estabilización del núcleo. | Mantenerlos en backlog comercial. CFDI/ESC-POS solo son P0 si el mercado/piloto los declara requisito contractual. |
 
 ---
 
-### Fase 3: Auto-Update Silencioso
+## 4. Modelo objetivo de consistencia
 
-**Prioridad:** MEDIA - Funcionalidad de distribucion.
+La sincronización no debe tratarse como “copiar filas entre bases”. Debe transportar hechos de negocio verificables.
 
-#### 3.1 Reescribir electron/updater.js
+### 4.1 Invariantes obligatorios
 
-**Archivo:** `electron/updater.js` (reescritura completa)
+1. Una venta confirmada es inmutable; correcciones y devoluciones son eventos compensatorios auditables, no ediciones silenciosas del pasado.
+2. El commit local que confirma una venta debe persistir en una misma transacción: venta, líneas, descuentos/impuestos snapshot, movimiento(s) de inventario, lote(s) afectados, movimiento de caja y outbox de sincronización.
+3. Cada evento tiene identidad global y clave idempotente estable. Reintentar un push/pull no duplica venta, stock ni caja.
+4. Una respuesta ACK solo confirma eventos identificados de forma inequívoca. No se avanzan cursores por timestamp máximo cuando hay eventos no confirmados.
+5. `Product.stock` no puede tener varios escritores independientes. Si se adopta `StockMovement` como ledger, el stock cacheado debe derivarse o actualizarse exclusivamente desde el ledger.
+6. LWW solo puede usarse para campos declarados no críticos (por ejemplo, nombre/color de una categoría), nunca para operaciones de stock, venta, devolución o caja.
+7. Un equipo debe poder estar desconectado y conservar sus operaciones locales. Al reconectar, los conflictos deben tener una política explícita y medible.
+8. Una sincronización parcial nunca se reporta como exitosa si dejó errores o eventos omitidos; el estado pendiente/error debe quedar visible y reintentable.
 
-Usar `electron-updater` (ya instalado como dependencia) en lugar del script custom que solo abre el navegador.
+### 4.2 Propuesta técnica a validar mediante ADR
 
-```javascript
-const { autoUpdater } = require('electron-updater');
-const log = require('electron-log');
-const { dialog, BrowserWindow } = require('electron');
+- Evento con `eventId` global (UUID), `sourceDeviceId`, secuencia/cursor monotónico por origen, `entityType`, `aggregateId`, `operation`, `payloadVersion`, `createdAt`, `payload`, `checksum` y estado/ACK por destino.
+- IDs globales para entidades que se crean offline en varios equipos; evaluar UUID o clave compuesta compatible con la base y los datos históricos.
+- Stock como eventos append-only con `idempotencyKey`; lotes también tienen que participar en el contrato de sync.
+- Venta como agregado/evento inmutable que transporta las referencias/snapshots y cobros necesarios; las entidades dependientes se aplican atómicamente.
+- Relay como buzón durable: insertar de forma transaccional, no deduplicar por timestamp, autenticar por instalación/dispositivo y confirmar por ID de evento.
+- Pull con cursor compuesto/orden total y paginación estable; no depender de relojes sincronizados entre equipos.
 
-let mainWindow = null;
-let installUpdateCallback = null;
-
-function setupAutoUpdater(win) {
-  mainWindow = win;
-  
-  autoUpdater.logger = log;
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.allowDowngrade = false;
-  autoUpdater.forceDevUpdateConfig = false;
-
-  // Verificar al iniciar y cada 4 horas
-  autoUpdater.checkForUpdates();
-  setInterval(() => autoUpdater.checkForUpdates(), 4 * 60 * 60 * 1000);
-
-  autoUpdater.on('update-available', (info) => {
-    if (mainWindow) {
-      mainWindow.webContents.send('update-status', {
-        type: 'available',
-        version: info.version,
-        releaseDate: info.releaseDate,
-      });
-    }
-  });
-
-  autoUpdater.on('download-progress', (progress) => {
-    if (mainWindow) {
-      mainWindow.webContents.send('update-status', {
-        type: 'downloading',
-        percent: Math.round(progress.percent),
-        bytesPerSecond: progress.bytesPerSecond,
-      });
-    }
-  });
-
-  autoUpdater.on('update-downloaded', (info) => {
-    if (mainWindow) {
-      mainWindow.webContents.send('update-status', {
-        type: 'ready',
-        version: info.version,
-      });
-    }
-    // Preguntar al usuario si quiere reiniciar
-    dialog.showMessageBox(mainWindow, {
-      type: 'info',
-      buttons: ['Reiniciar ahora', 'Mas tarde'],
-      title: 'Actualizacion lista',
-      message: `Version ${info.version} descargada`,
-      detail: 'La actualizacion se instalara al reiniciar. Desea reiniciar ahora?',
-    }).then(({ response }) => {
-      if (response === 0) {
-        autoUpdater.quitAndInstall();
-      }
-    });
-  });
-
-  autoUpdater.on('error', (err) => {
-    log.error('Auto-updater error:', err);
-  });
-}
-
-function checkForUpdates() {
-  return autoUpdater.checkForUpdates();
-}
-
-function installUpdate() {
-  autoUpdater.quitAndInstall();
-}
-
-module.exports = { setupAutoUpdater, checkForUpdates, installUpdate };
-```
-
-#### 3.2 Integrar updater en main.js
-
-**Archivo:** `electron/main.js`
-
-Cambios:
-1. Importar updater al inicio:
-```javascript
-const { setupAutoUpdater } = require('./updater');
-```
-
-2. Llamar `setupAutoUpdater(mainWindow)` despues de crear la ventana y cuando esta lista (en el evento `ready-to-show` o despues de `loadPOS()` exitoso).
-
-3. Agregar IPC handler para actualizacion forzada:
-```javascript
-ipcMain.handle('install-update', () => {
-  const { installUpdate } = require('./updater');
-  installUpdate();
-});
-```
-
-4. Agregar opcion en menu de tray:
-```javascript
-{ label: 'Buscar actualizaciones', click: () => {
-  const { checkForUpdates } = require('./updater');
-  checkForUpdates();
-}},
-```
-
-#### 3.3 UI de actualizacion
-
-**Archivo nuevo:** `src/components/UpdateNotification.tsx`
-
-- Banner discreto en la parte superior cuando hay actualizacion disponible
-- Barra de progreso durante descarga
-- Boton "Reiniciar ahora" / "Mas tarde"
-- Se muestra solo cuando el evento `update-status` se recibe via IPC
-- En clientes remotos (phone), mostrar notificacion de que hay nueva version disponible en el servidor
+Esta propuesta no autoriza todavía una migración. El agente de arquitectura debe presentar un ADR con alternativas, compatibilidad con bases 0.9.x, estrategia de transición y rollback. El usuario debe aprobar la opción antes de modificar `schema.prisma` o migraciones.
 
 ---
 
-### Fase 4: Instalador NSIS con Wizard
+## 5. Decisiones funcionales que requieren aprobación humana
 
-**Prioridad:** MEDIA - Experiencia de instalacion.
+| ID | Decisión | Opciones que deben presentarse | Bloquea |
+|---|---|---|---|
+| D-01 | Venta sin stock | A) permitir stock negativo con alerta y autorización; B) bloquear; C) política por producto/rol. | Cambio de lógica stock/venta |
+| D-02 | Conflicto de stock entre equipos offline | A) aceptar suma de ventas y alertar faltante al reconciliar; B) asignar autoridad/reservas por equipo; C) permitir offline solo con stock local y aceptar reconciliación manual. | Nuevo protocolo y despliegue multi-equipo |
+| D-03 | Identidad de registros distribuidos | UUID global, clave compuesta o servidor de IDs; plan de migración de IDs enteros actuales. | Cualquier cambio de esquema/modelos |
+| D-04 | Lotes caducados | Bloquear lote vencido, alertar y permitir override, o consumirlo bajo política particular. | FEFO y venta |
+| D-05 | Precio manual | Precio siempre desde catálogo o override permitido por rol, límite y motivo auditado. | Endpoint de venta y permisos |
+| D-06 | Impuestos | Zona horaria comercial, horario de aplicación, base antes/después de descuentos, acumulación/orden, redondeo y tratamiento de centavos. | Motor de impuestos |
+| D-07 | Caja y pagos | Qué métodos afectan efectivo disponible; cómo tratar pago con tarjeta, transferencia, apartados, devolución, cancelación y retiros. | Reporte/corte y sincronización |
+| D-08 | Moneda y representación | Mantener Float con política de redondeo o migrar a centavos enteros/Decimal. | Esquema y cálculo financiero |
+| D-09 | Backup | Cifrado/clave, datos incluidos, retención, ubicación nube, inclusión o reconstrucción del outbox/cursor, RPO/RTO. | Cambios de backup/restauración |
+| D-10 | Compatibilidad | Versiones Windows/Linux soportadas, Node/Electron objetivo, versión mínima de cliente y política de actualización. | Actualización de runtime/release |
+| D-11 | Relay | TLS obligatorio, administración de secreto, identidad de dispositivo y retención de eventos. | Despliegue de relay |
+| D-12 | Comercial | CFDI, ESC/POS, firma Authenticode, licencia comercial y privacidad pueden pertenecer a una versión comercial separada. | Alcance de 1.0 y compra de servicios |
 
-#### 4.1 Generar icono .ico
-
-**Archivo nuevo:** `scripts/create-icon.js`
-
-Script que convierte `public/icons/icon-512.png` a `.ico` usando canvas (node-canvas) o sharp.
-
-Alternativa: usar ImageMagick si esta disponible:
-```bash
-convert public/icons/icon-512.png -define icon:auto-resize=16,32,48,64,128,256 public/icons/icon-512.ico
-```
-
-Tambien generar `.bmp` para el header del NSIS:
-```bash
-convert public/icons/icon-512.png -resize 150x57 public/icons/installer-header.bmp
-```
-
-#### 4.2 Reescribir NSIS installer
-
-**Archivo:** `electron/nsis/installer.nsi` (reescritura completa)
-
-Paginas del wizard:
-
-1. **Bienvenida**
-   - Logo del producto (icon-512.bmp)
-   - Texto: "Asistente de instalacion de Helios"
-   - Boton "Siguiente"
-
-2. **Licencia**
-   - Mostrar contenido de LICENSE (MIT)
-   - Aceptar / No aceptar
-
-3. **Directorio de instalacion**
-   - Default: `$PROGRAMFILES64\Helios`
-   - Permitir cambiar
-
-4. **Configuracion del Negocio** (pagina custom)
-   - Campo texto: "Nombre del negocio" (default: "Mi Negocio")
-   - Campo texto: "Nombre del dispositivo" (default: `%COMPUTERNAME%`)
-
-5. **Modo de Operacion** (pagina custom)
-   - Radio buttons:
-     - "Servidor" (ejecuta la base de datos local)
-     - "Cliente" (se conecta a otro servidor)
-     - "Automatico" (detecta automaticamente)
-   - Campo numero: "Puerto del servidor" (default: 3000)
-   - Campo texto: "IP del servidor" (solo visible en modo Cliente)
-
-6. **Opciones**
-   - Checkbox: "Iniciar con Windows" (default: SI)
-   - Checkbox: "Acceso directo en escritorio" (default: SI)
-   - Checkbox: "Acceso directo en Menu Inicio" (default: SI)
-
-7. **Instalando**
-   - Barra de progreso
-   - Mostrar archivos being copied
-
-8. **Completado**
-   - Checkbox: "Ejecutar Helios ahora"
-   - Boton "Finalizar"
-
-**Guardado de configuracion:** Despues de la instalacion, crear `%APPDATA%\Helios\config.json`:
-```json
-{
-  "businessName": "Mi Negocio",
-  "deviceName": "PC-Caja",
-  "mode": "server",
-  "serverPort": 3000,
-  "serverIP": ""
-}
-```
-
-**Registro de Windows:** Crear entrada en `HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\com.possystem.app` con DisplayName, DisplayVersion, Publisher, InstallLocation, UninstallString.
-
-**Accesos directos:**
-- `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Helios\Helios.lnk`
-- `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Helios\Desinstalar.lnk`
-- `%USERPROFILE%\Desktop\Helios.lnk`
-
-#### 4.3 Configurar electron-builder
-
-**Archivo:** `package.json` - campo `build.nsis`
-
-```json
-{
-  "nsis": {
-    "oneClick": false,
-    "perMachine": true,
-    "allowToChangeInstallationDirectory": true,
-    "createDesktopShortcut": true,
-    "createStartMenuShortcut": true,
-    "shortcutName": "Helios",
-    "installerIcon": "public/icons/icon-512.ico",
-    "uninstallerIcon": "public/icons/icon-512.ico",
-    "installerHeader": "public/icons/installer-header.bmp",
-    "license": "LICENSE",
-    "include": "electron/nsis/installer.nsi",
-    "deleteAppDataOnUninstall": false
-  }
-}
-```
+Si el propietario no ha aprobado una decisión necesaria, el agente debe detener la tarea y entregar las alternativas, impactos y preguntas concretas. No debe elegir una política por intuición.
 
 ---
 
-### Fase 5: Configuracion Inicial en App Web
+## 6. Estrategia de pruebas antes de refactorizar
 
-**Prioridad:** MEDIA - Facilidad de uso.
+Las pruebas de ventas, stock y sincronización son requisito previo a cualquier cambio de arquitectura o refactor.
 
-#### 5.1 Pagina de setup inicial
+### 6.1 Caracterización inicial
 
-**Archivo nuevo:** `src/app/setup/page.tsx`
+- **Ventas:** una venta simple, múltiples líneas del mismo producto, descuento, cupón, impuesto, pago en efectivo/tarjeta, cambio, usuario inactivo, producto dado de baja, request con precio adulterado, fallo entre commit y publicación de evento.
+- **Stock:** dos ventas simultáneas sobre la última existencia; recepción; ajuste; venta con stock insuficiente; producto caja/pieza; lote con/sin caducidad; lotes vencidos; lote agotado; devolución; cancelación.
+- **Sync LAN:** 2 y 3 equipos; pull/push simultáneo; desconexión y reconexión; evento repetido; conflicto de mismo producto; IDs coincidentes; cambio masivo >1 y >500; errores parciales; cursor/ACK; reordenación y diferencia de reloj.
+- **Sync relay:** push duplicado, lote masivo, relay reiniciado, caída antes/después de persistir, pull paginado, dispositivo inactivo durante días, rotación de secreto, relay sin TLS o sin configuración.
+- **Caja:** venta, pago no efectivo, retiro/ingreso manual, devolución, corte concurrente y sincronización entre equipos.
+- **FEFO:** caducado, vence hoy, vence mañana, misma fecha, sin fecha, cantidad de lote insuficiente y stock libre.
 
-Pagina que se muestra solo la primera vez (si no hay configuracion). Wizard con pasos:
+### 6.2 Cómo manejar defectos de la versión actual
 
-1. **Bienvenida** - Descripcion del sistema
-2. **Datos del negocio** - Nombre, moneda, timezone
-3. **Crear usuario admin** - Username, password, nombre
-4. **Configuracion de red** - Modo P2P (todos los equipos son pares), puerto
-5. **Completado** - Resumen y boton para ir al dashboard
+Las pruebas iniciales deben separar:
 
-**Verificacion:** Si ya existe un usuario admin, redirigir a `/login`.
+- `characterization`: documentan el comportamiento que hoy tiene el código y deben ser reproducibles.
+- `production-invariants`: expresan el comportamiento requerido para producción. Si fallan en la versión actual, quedan registradas explícitamente como defectos conocidos (`test.fails`/equivalente soportado por Vitest, o suite de aceptación no bloqueante separada) y se convierten a aserciones normales al corregirse.
 
-#### 5.2 Pagina de configuracion en settings
-
-**Archivo nuevo o modificar existente:** `src/app/(dashboard)/settings/page.tsx`
-
-Seccion "Red y Sincronizacion":
-- Modo actual (P2P - siempre)
-- Estado de conexion
-- Cambios totales / pendientes
-- Ultimo cambio
-- Enlace a la pagina de Sincronizacion
-
-#### 5.3 Pagina de sincronizacion
-
-**Archivo nuevo:** `src/app/(dashboard)/sync/page.tsx`
-
-Pagina de la barra lateral ("Sincronizacion"):
-- Lista de dispositivos detectados via UDP (nombre, IP:puerto, estado)
-- Boton "Sincronizar ahora" (IPC `trigger-sync`)
-- Resultado de la ultima sincronizacion (cambios por peer)
-- Estadisticas del SyncLog (totales, pendientes, ultimo cambio)
-- Ayuda sobre el modelo P2P
+No ocultar fallos con `skip`, `only`, mocks que eviten la ruta real o cambios al comportamiento esperado para hacer verde CI. Cada defecto debe enlazar al ID de riesgo y tener una prueba de regresión.
 
 ---
 
-### Fase 5b: Sync por Internet via Relay Central
+## 7. Fases de desarrollo
 
-**Prioridad:** ALTA - Permite sincronizar equipos en redes distintas (sin depender de estar en la misma LAN).
+Las fases son secuenciales en los componentes críticos. Solo pueden ejecutarse en paralelo las tareas con carpetas/archivos de propiedad distintos indicados en `HERMES-KANBAN.md`.
 
-#### 5b.1 Servidor relay (VPS)
+### Fase 0 — Congelar línea base y habilitar pruebas
 
-**Directorio nuevo:** `relay/`
+**Objetivo:** saber qué versión se está evaluando y tener un comando determinista para probarla.
 
-Servidor independiente (express + better-sqlite3) que actua como buzon central:
-- `GET /health` - Health check, devuelve `storedChanges` y `time`
-- `POST /api/sync/pull` - Entrega cambios de otros dispositivos desde el cursor del equipo
-- `POST /api/sync/push` - Guarda cambios propios (`INSERT OR IGNORE` idempotente por `device_id + sync_version`)
-- Autenticacion: header `x-sync-secret` (secreto compartido via env `SYNC_SECRET`)
-- Tabla `device_cursors`: min cursor por device para limpieza de cambios viejos (hourly)
-- Requiere nodejs + npm, se despliega con systemd + Caddy/nginx (HTTPS)
+- Checkout limpio de `main`; registrar commit SHA, versión de Node/npm, `npm ls --depth=0`, estructura de tests y variables necesarias sin imprimir secretos.
+- Configurar Vitest con comandos `npm test` y `npm run test:watch` sin cambiar lógica de negocio.
+- Ejecutar lint/build/drift y publicar resultados de baseline.
+- Crear pruebas separadas para ventas, stock/FEFO y sync/relay.
 
-#### 5b.2 Cliente relay en la app
+**Salida:** informe de baseline, pruebas ejecutables y lista de fallos reproducibles. Ninguna refactorización de ventas/stock/sync en esta fase.
 
-**Archivo nuevo:** `src/lib/relay-sync.ts`
+### Fase 1 — Decisiones de dominio y ADR de sincronización
 
-- Config persistida en `AppSetting` (key/value): `relayUrl`, `relaySecret`, `relayPullSince`, `relayPushSince`
-- `testRelayConnection()` - prueba `GET /health` con timeout 10s
-- `runRelaySync()` - flujo completo:
-  1. `relayPull` (cambios de otros) -> `localPush` al engine local (con `synced: false`)
-  2. `localPull` (cambios propios) -> `relayPush`
-  3. Actualiza cursors `relayPullSince`/`relayPushSince` con el max `syncVersion`
-- Guarda `relaySyncInProgress` para evitar solapamiento del loop
+**Objetivo:** acordar el contrato de negocio y de datos distribuidos.
 
-**Archivo nuevo:** `src/instrumentation.ts` + `src/lib/relay-loop.ts`
+- Aprobar D-01 a D-11 según funcionalidades que sí se usarán en los pilotos.
+- Diseñar identidad global de evento/entidad, cursor, ACK, idempotencia, reconexión y política de conflicto.
+- Definir invariantes de ventas, devoluciones, lotes, caja y precios.
+- Preparar plan de migración desde 0.9.x y rollback; no ejecutar cambios en BD real.
 
-- En `register()`: setInterval cada 30s -> `runRelaySync()` solo si hay relay configurado
-- Log: `[relay] Sync: +N recibidos, +M enviados`
+**Salida:** ADR aprobado y plan de migración revisado por el propietario.
 
-#### 5b.3 API routes
+### Fase 2 — Migraciones y compatibilidad de datos
 
-- `POST /api/sync/relay/config` - GET/POST configuracion relay (guarda + prueba conexion)
-- `POST /api/sync/relay/test` - Prueba conexion sin guardar
-- `POST /api/sync/relay/trigger` - Ejecuta `runRelaySync()` manual (boton "Sincronizar ahora" en web)
+**Objetivo:** que los cambios de estructura sean repetibles y no destructivos.
 
-#### 5b.4 UI
+- Probar `electron/init-db.js` contra una BD nueva y copias de las BD históricas soportadas.
+- Comparar SQL de `prisma/migrations` con `schema.prisma` y el runner propio.
+- Definir respaldos previos, verificación posterior, interrupción segura y recuperación.
+- Ejecutar migraciones únicamente después de aprobación humana del diff exacto y de la matriz de compatibilidad.
 
-**Modificar:** `src/app/(dashboard)/sync/page.tsx`
+**Salida:** migración idempotente verificada sobre fixtures/copias; no hay pérdida de filas ni relaciones.
 
-- Card "Relay por internet": inputs URL + secreto, botones "Probar conexion" y "Guardar"
-- Badge de estado (conectado/no configurado), ultimo resultado de sync relay
-- Boton "Sincronizar ahora" funciona tambien en web (fetch a `/api/sync/relay/trigger`)
+### Fase 3 — Sync y outbox confiables
 
-**Modificar:** `electron/setup.html` + `electron/main.js`
+**Objetivo:** conseguir convergencia de datos operativos sin duplicaciones ni omisiones.
 
-- Seccion relay opcional en el wizard de primer arranque
-- `saveFirstRunConfig(mode, relayUrl, relaySecret)` guarda via `/api/setup/config` + `/api/sync/relay/config`
+- Resolver IDs locales/globales y la identidad de cada evento.
+- Sustituir cursor por `Date.now()`/deduplicación ambigua por identidad y orden estable.
+- Corregir ACK y avance de cursor; hacer visibles los errores parciales.
+- Añadir contrato para `sale`, `cashentry`, `refund`, `product`, `productbatch`, `stockmovement` y las demás entidades que el inventario local confirme necesarias.
+- Integrar relay y LAN con el mismo protocolo; validar payload/identidad/limites.
+- No usar LWW para operaciones contables o de inventario.
 
-#### 5b.5 DeviceId estable
+**Salida:** pruebas de 2–3 equipos, relay, reconexión, repetición y caída sin pérdida ni duplicado de eventos.
 
-**Modificar:** `src/lib/sync-utils.ts`, `src/app/api/sync/pull/route.ts`, `src/app/api/sync/push/route.ts`
+### Fase 4 — Integridad transaccional de POS
 
-- `resolveServerDeviceId()`: DEVICE_ID (Electron) -> AppSetting `deviceName` (setup web) -> hostname
-- Los routes pull/push usan `resolveServerDeviceId()` en vez de `process.env.DEVICE_ID || "unknown"`
+**Objetivo:** una venta debe ser atómica dentro del equipo y reconciliable entre equipos.
 
-#### 5b.6 Nota sobre sync_version (BigInt)
+- Unificar todas las escrituras de stock bajo un único mecanismo; resolver transición de `Product.stock` a `StockMovement`.
+- Alinear venta, líneas, descuentos/impuestos snapshot, lotes, inventario, caja, auditoría y outbox en la misma transacción o con un patrón durable equivalente.
+- Hacer idempotentes los reintentos de checkout y cobros.
+- Aplicar precio autorizado desde servidor; validar rol para override.
+- Formalizar FEFO/caducidad, política de stock insuficiente y compensación de devoluciones.
 
-`syncVersion` usa `BigInt` en Prisma (columna SQLite BIGINT). Motivo: se escribe `Date.now()` (~1.78e12), que excede int32. Prisma valida los valores contra el tipo declarado de la columna y lanza P2023 ("does not fit in an INT column") si la columna es INTEGER (int32) - ver issue prisma/prisma#25920. La columna debe crearse como `BIGINT` (SQLite INTEGER es 64-bit, no requiere ALTER de datos; la migracion recrea la tabla con el tipo correcto).
+**Salida:** suma de stock/movimientos consistente; tickets y caja conciliables; una repetición de request no duplica operación.
 
----
+### Fase 5 — Impuestos, dinero y caja
 
+**Objetivo:** reproducir exactamente el importe que se cobra, se imprime y se refleja en el corte.
 
+- Matriz de casos con porcentajes, varias reglas, condiciones, horario, cruces de medianoche, zona horaria y descuentos.
+- Verificar los importes con aritmética de centavos y reglas de redondeo decididas.
+- Verificar que `Sale.total`, `SaleItem`, impuestos snapshot, `CashEntry`, efectivo recibido/cambio, métodos no efectivo y corte coinciden.
+- Revisar devoluciones, cancelaciones, retiros e ingresos manuales.
 
-**Prioridad:** BAJA - Funcionalidad futura.
+**Salida:** conciliación sin diferencias en pruebas de propiedades y casos frontera.
 
-#### 6.1 Service Worker para PWA
+### Fase 6 — Respaldo, restauración y migraciones operativas
 
-**Archivo:** `public/sw.js` (verificar si existe, crear si no)
+**Objetivo:** recuperar un equipo sin depender de intervención manual del desarrollador.
 
-- Cache de assets estaticos (CSS, JS, icons)
-- Cache de API responses criticas (productos, metodos de pago)
-- Estrategia: Network First, fallback a cache
-- Background sync para enviar ventas cuando se reconecte
+- Snapshot consistente, cifrado, checksum, política de retención y copia externa verificada.
+- Restauración con preview, pre-restore backup, doble confirmación y reporte.
+- Probar restauración en una base aislada y arranque posterior de la app.
+- Definir continuidad de outbox/cursor y re-sincronización después de restore.
 
-#### 6.2 Cola de operaciones offline
+**Salida:** restauración demostrada con datos, relaciones, ventas, lotes, caja y sync coherentes.
 
-**Archivo nuevo:** `src/lib/offline-queue.ts`
+### Fase 7 — Seguridad de aplicación y Electron
 
-```typescript
-// Cola de operaciones pendientes cuando no hay conexion
-// Almacena en localStorage/IndexedDB:
-// - Ventas realizadas offline
-// - Ajustes de stock offline
-// - Cualquier operacion de escritura
-// Al reconectar: envia operaciones en orden
-// Manejo de conflictos: last-write-wins con timestamp
-```
+**Objetivo:** cerrar controles mínimos de seguridad para equipos de negocio.
 
-#### 6.3 Indicador de modo offline
+- Autenticación: límite de intentos, backoff, auditoría, sesiones y política de contraseñas aprobada.
+- Sync: secreto obligatorio/fail-closed, TLS/pinning o autenticación criptográfica aprobada, validación de payload y límites.
+- Next.js: cabeceras y CSP probadas con funciones reales; retirar orígenes de desarrollo personales.
+- Electron: `sandbox`, controles `will-navigate`, IPC allowlist y validación, preload mínimo, fuses y DevTools desactivadas en producción.
+- Secretos por instalación; no incluirlos en código, bundle, logs o artefactos.
 
-**Archivo a modificar:** `src/components/SyncStatusBadge.tsx`
+**Salida:** checklist de seguridad documentada, pruebas negativas y revisión independiente.
 
-- Detectar `navigator.onLine`
-- Mostrar "Modo offline" cuando no hay conexion
-- Mostrar "X operaciones pendientes" cuando hay cola
-- Sincronizar automaticamente al reconectar
+### Fase 8 — CI, E2E y distribución
 
----
+**Objetivo:** cada PR debe detectar una regresión antes de llegar al equipo del cliente.
 
-### Fase 7: Documentacion y Deployment
+- CI: Prisma generate, drift, Vitest, lint, typecheck, audit y Next build.
+- E2E Playwright para login, producto, checkout, cobro, corte, backup/restore y dos equipos sincronizados.
+- Build Windows y Linux en runners adecuados; prueba del instalador en VM limpia Windows 10/11 y prueba Linux en plataforma soportada.
+- Releases secuenciales, artefactos verificables, firma si se aprueba, hash, canal beta, rollback y conservación de datos de usuario.
 
-#### 7.1 Documentacion de acceso por internet
+**Salida:** release candidate instalada y actualizada en máquinas limpias, con recuperación probada.
 
-**Archivo nuevo:** `docs/INTERNET-ACCESS.md`
+### Fase 9 — Piloto y salida estable
 
-Instrucciones para:
-- Cloudflare Tunnel (recomendado, gratis, HTTPS automatico)
-- ngrok (alternativa simple)
-- Port forwarding manual (avanzado)
-- Configuracion de firewall
+**Objetivo:** probar operación real sin exponer datos reales en QA.
 
-#### 7.2 Script de instalacion Debian
+- Piloto limitado de 2–3 negocios con consentimiento, respaldo previo y canal de soporte.
+- Medir venta inicial, conciliación diaria, sync pendiente, discrepancias stock/caja, restauraciones y errores.
+- No incorporar funciones nuevas durante la estabilización salvo correcciones bloqueantes.
+- Publicar versión estable solo tras aprobación del propietario y revisión final independiente.
 
-**Archivo nuevo:** `scripts/install-debian.sh`
-
-- Instala Node.js 20
-- Copia build standalone
-- Crea servicio systemd
-- Configura nginx como reverse proxy
-- Configura Cloudflare Tunnel (opcional)
-- Configura backup automatico de SQLite
-
-#### 7.3 Documentacion de produccion
-
-**Archivo nuevo:** `docs/DEBIAN-SETUP.md`
-
-- Requisitos del servidor
-- Instalacion paso a paso
-- Configuracion de SQLite para produccion
-- Monitoreo
-- Backups
-- Actualizaciones
+**Salida:** checklist de producción firmado, métricas dentro de objetivos y rollback disponible.
 
 ---
 
-## Archivos Clave del Proyecto
+## 8. Política de trabajo de agentes
 
-### Estructura de directorios
-```
-src/
-├── app/
-│   ├── api/                    # API routes (Next.js App Router)
-│   │   ├── auth/               # NextAuth
-│   │   ├── events/             # NUEVO: SSE endpoint
-│   │   ├── products/           # CRUD productos + stock
-│   │   ├── sales/              # CRUD ventas
-│   │   ├── refunds/            # CRUD reembolsos
-│   │   ├── departments/        # CRUD departamentos
-│   │   ├── suppliers/          # CRUD proveedores
-│   │   ├── orders/             # Ordenes a proveedores
-│   │   ├── users/              # CRUD usuarios
-│   │   ├── payment-methods/    # Metodos de pago
-│   │   ├── sync/               # P2P: pull, push, ack, stats, health
-│   │   ├── import/             # Importacion Excel/CSV
-│   │   ├── reports/            # Reportes
-│   │   ├── finance/            # Finanzas
-│   │   ├── stats/              # Estadisticas
-│   │   └── shift-reports/      # Reportes de turno
-│   ├── (dashboard)/            # Paginas del dashboard (incluye sync/)
-│   ├── login/                  # Login
-│   ├── register/               # Registro
-│   └── setup/                  # NUEVO: Setup inicial
-├── components/                 # Componentes React
-│   ├── ui/                     # shadcn/ui components
-│   └── SyncStatusBadge.tsx     # Estado de conexion
-├── lib/
-│   ├── auth.ts                 # NextAuth config
-│   ├── db.ts                   # Prisma client (singleton)
-│   ├── prisma.ts               # Prisma client con PRAGMAs
-│   ├── broadcast.ts            # NUEVO: SSE broadcaster
-│   ├── validations.ts          # Zod schemas
-│   └── offline-queue.ts        # NUEVO: Cola offline
-└── hooks/
-    └── useRealtimeSync.ts      # NUEVO: Hook SSE
-
-electron/
-├── main.js                     # Electron main process
-├── preload.js                  # Context bridge
-├── updater.js                  # Auto-updater (REESCRIBIR)
-├── loading.html                # Loading screen
-└── nsis/
-    └── installer.nsi           # NSIS installer (REESCRIBIR)
-
-prisma/
-└── schema.prisma               # Database schema
-
-scripts/
-├── build-electron.js           # Build script
-├── create-icon.js              # NUEVO: Generador de .ico
-└── install-debian.sh           # NUEVO: Instalador Debian
-
-docs/
-├── INTERNET-ACCESS.md          # NUEVO
-└── DEBIAN-SETUP.md             # NUEVO
-```
-
-### API Routes - Patron de modificacion
-
-Todas las API routes siguen este patron:
-```typescript
-import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";  // O "@/lib/db"
-import { broadcast } from "@/lib/broadcast";  // NUEVO
-
-export async function POST(request: Request) {
-  try {
-    const session = await auth();
-    if (!session?.user) {
-      return Response.json({ error: "No autorizado" }, { status: 401 });
-    }
-    
-    // ... logica de negocio ...
-    
-    broadcast("event:type", { id: result.id });  // NUEVO
-    
-    return Response.json(result, { status: 201 });
-  } catch (error) {
-    // ... manejo de errores ...
-  }
-}
-```
-
-### Prisma Client - Dos exports
-
-El proyecto tiene dos archivos de Prisma client:
-- `src/lib/db.ts` - `export const prisma` (simple)
-- `src/lib/prisma.ts` - `export const prisma` (con PRAGMAs SQLite)
-
-Ambos exportan `prisma`. Usar `@/lib/prisma` para archivos que necesiten las optimizaciones SQLite, `@/lib/db` para los demas. Verificar cual se usa en cada archivo antes de modificar.
+- Cada tarea tiene una rama exclusiva `hermes/<ID>-<slug>`.
+- No trabajar directamente sobre `main` ni compartir una rama entre agentes.
+- Todo cambio requiere revisión por un agente distinto del autor antes de integrar.
+- Las tareas paralelas no pueden modificar los mismos archivos. Las tareas con solapamiento explícito deben estar encadenadas por dependencia, nunca ejecutarse en paralelo.
+- Ningún agente puede reescribir/modernizar todo un módulo como “limpieza” mientras atiende un defecto.
+- No refactorizar ventas, stock o sync antes de que sus pruebas de caracterización estén integradas.
+- No modificar `prisma/schema.prisma`, `prisma/migrations/`, ejecutar restore, borrar datos, gestionar secretos, firmar artefactos, publicar releases ni desplegar sin aprobación humana específica.
+- Si el checkout, la documentación, la prueba o el entorno no coincide con este plan, detener la tarea y reportar la diferencia. No improvisar ni ampliar alcance.
 
 ---
 
-## Comandos
+## 9. Conservación y reemplazo del PLAN.md anterior
 
-### Desarrollo
-```bash
-npm run dev                    # Next.js dev server (puerto 3000)
-npm run electron:dev           # Electron + Next.js en paralelo
-```
+### Conservar
 
-### Build
-```bash
-npm run build                  # Build Next.js standalone
-npm run electron:build         # Build Electron para Windows (NSIS + zip)
-npm run electron:build:linux   # Build Electron para Linux
-npm run electron:build:all     # Build ambas plataformas
-```
+- El stack Next.js + React + Prisma + SQLite + Electron.
+- La arquitectura local-first: cada equipo conserva su base SQLite y puede operar desconectado.
+- La topología P2P LAN con descubrimiento UDP en `9876`, sincronización pull/push y relay opcional.
+- El servidor Next standalone dentro del shell Electron.
+- La intención de SSE para actualización de la interfaz, el wizard inicial, auto-update y empaquetado Windows/Linux, sujeto a pruebas actuales.
+- Las convenciones de idioma (UI en español, identificadores de código en inglés), TypeScript, Zod, Tailwind y la necesidad de comprobar los dos clientes Prisma antes de cambiar imports.
+- La nota de que `server.js` raíz es legacy y no es el entrypoint normal: no modificarlo sin una tarea explícita.
 
-### Base de datos
-```bash
-npx prisma generate            # Generar cliente Prisma
-npx prisma db push             # Sincronizar schema con DB
-npx prisma db studio           # Abrir Prisma Studio
-npx prisma migrate dev         # Crear migracion (dev)
-npx prisma migrate deploy     # Aplicar migraciones (prod)
-```
+### Reemplazar o marcar como histórico
 
-### Deploy
-```bash
-./deploy.sh v1.0.1             # Build + push + tag → GitHub Action
-```
+- Las fases antiguas que presentan SSE, sync, auto-update, instalador y wizard como tareas aún no implementadas. El repositorio actual ya contiene esas superficies.
+- El estado que declara “sync real” ausente y offline futuro; contradice el README y el motor P2P actual.
+- La afirmación de que LWW cubre las carreras de stock. LWW no es garantía aceptable para operaciones contables.
+- La propuesta de añadir `version` a `Product`/`Sale` como solución suficiente: no resuelve IDs distribuidos ni semántica de eventos/outbox.
+- Las instrucciones que presuponen que una actualización de `electron/updater.js` o un wizard NSIS aún debe construirse desde cero.
+- El inventario de archivos, dependencias y comandos que no haya sido contrastado con el checkout real.
 
-### Lint
-```bash
-npm run lint                   # ESLint
-```
+El `PLAN.md` anterior debe sustituirse por este documento y, si se desea conservar su detalle histórico, copiarse íntegro como `docs/archive/PLAN-legacy-implementation.md` en una tarea documental separada. No borrar historial ni archivos automáticamente.
 
----
+## 10. Definición de “listo para producción”
 
-## Convenciones de Codigo
+Helios no se declara estable hasta que todos estos puntos estén demostrados:
 
-- **Idioma:** Español en UI,ingles en codigo (nombres de variables, funciones, comentarios)
-- **Framework:** Next.js 16 App Router con `output: "standalone"`
-- **Componentes:** Functional components con hooks
-- **Estado:** Zustand para estado global, React Query para server state
-- **Estilos:** TailwindCSS v4, tema oscuro por defecto
-- **UI:** shadcn/ui (componentes en `src/components/ui/`)
-- **Validacion:** Zod schemas en `src/lib/validations.ts`
-- **Auth:** NextAuth v5 beta con JWT strategy
-- **DB:** Prisma con SQLite, WAL mode habilitado
-- **TypeScript:** Strict mode, target ES2017
+- [ ] Una venta confirmada nunca se pierde al cerrar la app, reiniciar el equipo o perder red.
+- [ ] Una venta sincronizada aparece una sola vez en todos los equipos y se concilia con líneas, descuentos, impuestos y método de pago.
+- [ ] Stock total, lotes, FEFO, movimientos y alertas convergen o generan un conflicto visible y accionable.
+- [ ] Los cortes de caja coinciden en todos los pares para los eventos recibidos; métodos no efectivo y devoluciones tienen política documentada.
+- [ ] El precio que se cobra procede de una fuente autorizada; cualquier precio manual está restringido y auditado.
+- [ ] Sync LAN y relay superan pruebas de pérdida de red, reintento, paginación, payload parcial, duplicados, relojes distintos e IDs coincidentes.
+- [ ] Restaurar un backup en una copia aislada conserva relaciones y permite reanudar sync sin duplicaciones.
+- [ ] Migrar cada versión soportada a la nueva no elimina datos ni deja tablas/índices divergentes.
+- [ ] Requests no autenticadas no pueden iniciar sync; IPC y navegación Electron están limitados.
+- [ ] CI ejecuta tests, lint, typecheck, drift y build; no desactiva typecheck en releases.
+- [ ] Instalador/actualización funcionan en máquinas limpias en todos los SO declarados como soportados.
+- [ ] Existe release rollback escrito, respaldo previo y aprobación humana del release.
+- [ ] Existe piloto controlado y monitoreo operativo de errores, sync pendiente y backups fallidos.
 
-### Naming conventions
-- Archivos: `camelCase.ts` para lib, `PascalCase.tsx` para componentes
-- Variables: `camelCase`
-- Funciones: `camelCase`
-- Componentes React: `PascalCase`
-- API routes: `kebab-case` en URLs
-- Prisma models: `PascalCase`
-- Prisma fields: `camelCase` con `@@map` a `snake_case` en DB
-
-### Error handling
-```typescript
-try {
-  // ... logica ...
-} catch (error) {
-  const message = error instanceof Error ? error.message : "Error generico";
-  console.error("Contexto del error:", error);
-  
-  if (message.includes("condicion_especifica")) {
-    return Response.json({ error: message }, { status: 400 });
-  }
-  
-  return Response.json({ error: "Error generico" }, { status: 500 });
-}
-```
+**Regla final:** un solo fallo en integridad de venta, stock, caja, restauración o sincronización bloquea el release estable, aunque el build y la interfaz funcionen.
 
 ---
 
-## Dependencias Existentes (Relevantes)
+## 11. Relación con el plan comercial adjunto
 
-### Auto-update
-- `electron-updater` ^6.6.2 (INSTALADO pero no usado - reemplazar script custom)
-- `electron-log` ^5.3.4 (para logging)
+`PLAN-COMERCIAL-HELIOS.html` es un documento de comercialización (CFDI/PAC, ESC/POS, firma de código, licencias, soporte, marca, landing y pilotos). Se conserva como backlog comercial independiente. Se reutilizan sus recomendaciones compatibles con estabilidad —seguridad, firma de instalador, manuales, pruebas de restauración y pilotos—, pero no se asume que su diagnóstico de código sea el estado actual ni se mezcla la implementación de CFDI/portal/planes con los arreglos P0 de consistencia.
 
-### UI
-- `@tanstack/react-query` ^5.100.10 (fetching/cache - usar para invalidacion en SSE)
-- `zustand` ^5.0.13 (estado global)
-- `lucide-react` ^1.14.0 (iconos)
-- `react-hot-toast` ^2.6.0 (notificaciones)
-- `recharts` ^3.8.1 (graficos)
-
-### Base de datos
-- `@prisma/client` ^5.22.0 (ORM)
-- `prisma` ^5.22.0 (CLI)
-- SQLite via Prisma (WAL mode)
-
-### Auth
-- `next-auth` ^5.0.0-beta.31
-- `bcrypt-ts` ^8.0.1
-
----
-
-## Notas Importantes
-
-1. **SQLite y concurrencia:** SQLite WAL permite reads concurrentes pero writes son serializados. Para <10 dispositivos es suficiente, pero las transacciones deben ser cortas.
-
-2. **No usar `@/lib/db` ni `@/lib/prisma` indistintamente.** Verificar cual importa cada archivo. `prisma.ts` tiene PRAGMAs de optimizacion que se ejecutan una vez al conectar.
-
-3. **El `server.js` en la raiz es LEGACY.** No modificar. El servidor real es el standalone de Next.js en `.next/standalone/server.js`.
-
-4. **El updater usa `electron-updater`.** Ver `electron/updater.js`. Cada dispositivo electron se actualiza de forma independiente desde los GitHub Releases.
-
-5. **El NSIS script (`electron/nsis/installer.nsi`) referencia archivos `.ico` y `.bmp` generados** por `scripts/create-icon.js`.
-
-6. **El sync es P2P y no requiere config manual.** Los centros/dispositivos se descubren solos. El flag `synced` del SyncLog es solo informativo (el control real es el cursor `since` por peer).
-
-7. **El SSE endpoint debe ser compatible con el standalone de Next.js.** Verificar que `ReadableStream` funcione correctamente en el entorno standalone.
-
-8. **Para acceso por internet, documentar Cloudflare Tunnel como primera opcion.** Es gratis, tiene HTTPS automatico, y no requiere configurar el router.
-
----
-
-## Estado de Implementacion
-
-| Fase | Estado | Notas |
-|------|--------|-------|
-| Fase 1: SSE | COMPLETADA | broadcast.ts, /api/events, hooks, providers |
-| Fase 2: Condiciones de carrera + P2P | COMPLETADA | Updates atomicos, cursors `since`, acks, idempotencia |
-| Fase 3: Auto-update | COMPLETADA | electron-updater integrado en main.js |
-| Fase 4: NSIS installer | COMPLETADA | Wizard con 8 paginas + create-icon.js |
-| Fase 5: Setup web | COMPLETADA | /setup wizard + pagina /sync en la barra lateral |
-| Fase 5b: Relay internet | COMPLETADA | relay/ standalone, relay-sync.ts, loop 30s, /api/sync/relay/*, sync_version BigInt |
-| Fase 6: Offline | PENDIENTE | Futuro |
-| Fase 7: Documentacion | COMPLETADA | INTERNET-ACCESS.md + DEBIAN-SETUP.md |
-
----
-
-## Notas de Arquitectura Actualizada (P2P)
-
-1. **NO existe el modo "Cliente" ni "Servidor"** en el sentido de PC proveedora. Todos los dispositivos ejecutan `mode: 'server'` internamente: arrancan su propio Next.js standalone, anuncian su presencia y sincronizan por malla.
-
-2. **La ventana siempre apunta a `http://localhost:PORT`.** Ya no se conecta a la IP de otra PC para servirse de su base de datos.
-
-3. **Discovery:** UDP multicast (`230.185.192.108`) + broadcast (`255.255.255.255`) en puerto 9876, anuncio `pos-server-announce` cada 5s con `{ port, name, deviceId }`.
-
-4. **Sync:** loop cada 30s. Cross-admix del orphan `since—cursor por peer. Los endpoints `pull`/`push`/`ack` filtran/ookean por `syncVersion` y luego se con radio.
-
-5. **Codigo legacy:** `getTargetURL`, `setMode`, cortes de "modo cliente" en tray, `setup.html` y `setup page` fueron eliminados. Un config viejo con `mode: 'client'` queda ignorado (siempre arranca como peer).
-
----
-
-## Preguntas Abiertas
-
-1. **¿El campo `version` debe agregarse a TODAS las tablas o solo a Product y Sale?**
-   - Recomendacion: Solo Product y Sale por ahora. Las demas tablas tienen menor riesgo de conflicto.
-
-2. **¿El SSE endpoint debe requerir autenticacion?**
-   - Recomendacion: No. Los eventos no contienen datos sensibles (solo IDs y tipos de cambio). La autenticacion ya esta en cada API route individual.
-
-3. **¿El wizard de setup debe crear el usuario admin o asumir que ya existe?**
-   - Recomendacion: Crearlo. En la primera ejecucion, si no hay usuarios, el wizard crea el admin.
-
-4. **¿Para offline, usar localStorage o IndexedDB?**
-   - Recomendacion: IndexedDB. localStorage tiene limite de 5MB y es sincrono. IndexedDB es mejor para colas de operaciones.
+El lanzamiento comercial debe tener su propia aprobación: requisitos fiscales, PAC, marca, licencias, firma, contratos, privacidad, costos y soporte no se resuelven mediante tareas técnicas automáticas.
