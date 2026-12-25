@@ -11,7 +11,7 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z.object({
   token: z.string().min(10, "Token inválido"),
-  password: z.string().min(6, "Mínimo 6 caracteres").max(100),
+  password: z.string().min(8, "Mínimo 8 caracteres").max(100),
 });
 
 export const recoveryEmailSchema = z.object({
@@ -20,14 +20,14 @@ export const recoveryEmailSchema = z.object({
 
 export const registerSchema = z.object({
   username: z.string().min(3, "Mínimo 3 caracteres").max(50),
-  password: z.string().min(6, "Mínimo 6 caracteres").max(100),
+  password: z.string().min(8, "Mínimo 8 caracteres").max(100),
   name: z.string().min(1, "Nombre requerido").max(100),
   role: z.enum(["ADMIN", "CASHIER", "HELPER"]).default("CASHIER"),
 });
 
 export const userSchema = z.object({
   username: z.string().min(3).max(50),
-  password: z.string().min(6).max(100).optional(),
+  password: z.string().min(8, "Mínimo 8 caracteres").max(100).optional(),
   name: z.string().min(1).max(100),
   role: z.enum(["ADMIN", "CASHIER", "HELPER"]),
   active: z.boolean().default(true),
