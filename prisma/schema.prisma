@@ -310,6 +310,9 @@ model Sale {
   // Nivel de cliente con el que se cobró esta venta (congelado, §10.2): cambiar
   // los niveles mañana no reescribe ayer.
   customerTier String? @map("customer_tier")
+  // ADR-0001 §2.6: clave de idempotencia del checkout. Un reintento del mismo
+  // cobro devuelve la venta existente en vez de duplicarla.
+  idempotencyKey String? @unique @map("idempotency_key")
   createdAt DateTime @default(now()) @map("created_at")
 
   items       SaleItem[]
@@ -507,21 +510,54 @@ model ShiftReport {
 }
 
 model SyncLog {
-  id          Int      @id @default(autoincrement())
-  deviceId    String   @map("device_id")
-  operation   String
-  entity      String
-  entityId    Int      @map("entity_id")
-  data        String
-  timestamp   DateTime @default(now())
-  synced      Boolean  @default(false)
-  syncVersion BigInt   @default(0) @map("sync_version")
+  id Int @id @default(autoincrement())
+  deviceId String @map("device_id")
+  operation String
+  entity String
+  entityId Int @map("entity_id")
+  data String
+  timestamp DateTime @default(now())
+  synced Boolean @default(false)
+  syncVersion BigInt @default(0) @map("sync_version")
+  // ADR-0001 §2.1: identidad global del evento (UUID). Nula solo en filas
+  // históricas o de clientes anteriores a 0.9.75 (clave legacy derivada).
+  eventId String? @unique @map("event_id")
 
   @@index([deviceId, synced])
   @@index([entity, entityId])
   @@index([timestamp])
   @@index([synced, timestamp])
+  @@index([deviceId, syncVersion])
   @@map("sync_log")
+}
+
+// ADR-0001 §2.2: eventos remotos ya aplicados en este equipo. La llave primaria
+// es el eventId global: un reintento se responde "skipped" sin re-ejecutar.
+model SyncAppliedEvent {
+  eventId String @id @map("event_id")
+  deviceId String @map("device_id")
+  entity String
+  entityId Int @map("entity_id")
+  result String @default("applied")
+  appliedAt DateTime @default(now()) @map("applied_at")
+
+  @@map("sync_applied_events")
+}
+
+// ADR-0001 §2.3: mapa de identidad (entidad, dispositivo origen, id origen) →
+// id local. Permite conservar PK enteras autocontables sin colisiones entre
+// equipos.
+model SyncEntityMap {
+  id Int @id @default(autoincrement())
+  entity String
+  originDeviceId String @map("origin_device_id")
+  originId Int @map("origin_id")
+  localId Int @map("local_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([entity, originDeviceId, originId])
+  @@index([entity, localId])
+  @@map("sync_entity_map")
 }
 
 // Simple key/value store for app-level settings (relay config, cursors, business info)
