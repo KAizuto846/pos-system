@@ -5,10 +5,13 @@ import { compare } from "bcrypt-ts";
 import { prisma } from "@/lib/db";
 import { loginSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
+import { clearLoginFailures, isLoginBlocked, recordLoginFailure, throttleIds } from "@/lib/login-throttle";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
-  session: { strategy: "jwt" },
+  // AUTH-01: duración explícita de sesión (8 h) con renovación deslizante
+  // cada hora como máximo.
+  session: { strategy: "jwt", maxAge: 8 * 60 * 60, updateAge: 60 * 60 },
   // Deriva la URL base del Host de cada request: el login funciona tanto desde
   // localhost como desde http://IP-LAN:PUERTO (acceso desde el teléfono).
   trustHost: true,
@@ -21,20 +24,59 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         username: { label: "Usuario" },
         password: { label: "Contraseña", type: "password" },
       },
-      authorize: async (credentials) => {
+      authorize: async (credentials, request) => {
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) return null;
 
         const { username, password } = parsed.data;
+        const ip =
+          request?.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+          request?.headers.get("x-real-ip") ||
+          undefined;
+        const ids = throttleIds(username, ip);
+
+        // AUTH-01: bloqueo temporal antes de tocar bcrypt o la BD de usuarios.
+        const throttle = await isLoginBlocked(ids);
+        if (throttle.blocked) {
+          void logAudit({
+            userId: 0,
+            userName: username,
+            userRole: "",
+            action: "login_blocked",
+            entity: "user",
+            entityId: null,
+            description: `Login bloqueado temporalmente (${throttle.retryAfterSec}s)`,
+            ip,
+          });
+          return null;
+        }
 
         const user = await prisma.user.findUnique({
           where: { username },
         });
 
-        if (!user || !user.active) return null;
+        const failLogin = async (reason: string) => {
+          await recordLoginFailure(ids);
+          void logAudit({
+            userId: user?.id ?? 0,
+            userName: user?.name || username,
+            userRole: user?.role || "",
+            action: "login_failed",
+            entity: "user",
+            entityId: user?.id ?? null,
+            description: `Intento de inicio de sesión fallido (${reason})`,
+            ip,
+          });
+          return null;
+        };
+
+        if (!user || !user.active) return failLogin("usuario inexistente o inactivo");
 
         const isValid = await compare(password, user.password);
-        if (!isValid) return null;
+        if (!isValid) return failLogin("contraseña incorrecta");
+
+        // Login correcto: se limpia el contador de intentos.
+        await clearLoginFailures(ids);
 
         // Registrar el inicio de sesión en el registro de auditoría
         void logAudit({
@@ -45,16 +87,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           entity: "user",
           entityId: user.id,
           description: `Inicio de sesión de ${user.name || user.username}`,
+          ip,
         });
 
         return {
-        id: String(user.id),
-        name: user.name,
-        email: user.username,
-        role: user.role,
-        avatar: user.avatar ?? null,
+          id: String(user.id),
+          name: user.name,
+          email: user.username,
+          role: user.role,
+          avatar: user.avatar ?? null,
         };
-        },
+      },
         }),
         ],
         callbacks: {
