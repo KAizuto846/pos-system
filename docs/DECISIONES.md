@@ -41,3 +41,5 @@ abierta la confirmación explícita cuando cambiaba una política de negocio.
 | DEC-13 | Release | Workflow con `draft: true`, sin `NEXT_DISABLE_TYPE_CHECK`, artefactos con hash; ningún tag/release publicado por el agente. |
 | DEC-14 | Lint | Los errores reales se corrigieron (tipado `any` → `unknown`, entidades sin escapar). Las reglas del React Compiler (`set-state-in-effect`, `purity`, `immutability`, `refs`) quedan en aviso: marcan patrones heredados de UI que funcionan y quedan fuera de los P0/P1; los scripts Node/CJS tienen reglas de React/TS desactivadas. |
 | DEC-15 | Node CI | Node 22 en CI y release (entorno actual y requisito de Next 16.2); `package.json` no declara engines: no se añadió para no romper instalaciones existentes. |
+
+| DEC-16 | Dependencias | `next`/`eslint-config-next` 16.2.6 → **16.5.3** y `next-auth` 5.0.0-beta.31 → **beta.32** (+ `@auth/prisma-adapter` 2.11.3) para eliminar 4 vulnerabilidades críticas de `npm audit`. Verificado con tsc, lint, 211 pruebas y build. El CI bloquea críticas; las 5 altas restantes (xlsx sin fix, nodemailer mayor, línea beta de auth) quedan documentadas en `docs/SECURITY-AUDIT.md`. |
