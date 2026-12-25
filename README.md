@@ -1,115 +1,109 @@
-# Helios — Sistema de Punto de Venta
+# Helios — Punto de venta local-first
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat&logo=next.js&logoColor=white)](https://nextjs.org/)
-[![Prisma](https://img.shields.io/badge/Prisma-5-2D3748?style=flat&logo=prisma&logoColor=white)](https://www.prisma.io/)
-[![Electron](https://img.shields.io/badge/Electron-47848F?style=flat&logo=electron&logoColor=white)](https://www.electronjs.org/)
-[![MIT](https://img.shields.io/badge/License-MIT-green?style=flat)](LICENSE)
+Sistema de punto de venta, inventario y caja para pymes. Cada equipo conserva
+su propia base SQLite y puede operar sin Internet; los equipos se sincronizan
+entre sí por LAN y, opcionalmente, a través de un relay central.
 
-Sistema de punto de venta para pequeñas y medianas empresas.
+Stack: Next.js 16 (App Router, salida standalone), React 19, TypeScript,
+Prisma 5 + SQLite, Electron 35. UI en español, código en inglés.
 
-Construido con Next.js 16, React 19, Prisma y SQLite. Empaquetado como aplicación de escritorio con Electron para Windows y Linux. Funciona offline con una base de datos por equipo y sincronización entre dispositivos en la misma red, sin servidor central.
+## Requisitos
 
+- Node.js 22 y npm 10 (el proyecto usa `package-lock.json`; no cambiar a
+  pnpm/yarn).
+- Windows 10/11 x64 o Linux (AppImage/deb) para el instalador de escritorio.
 
-## Arquitectura
+## Instalación y desarrollo
 
-![Arquitectura general](docs/images/01-arquitectura.png)
+```bash
+npm ci
+npx prisma generate
+npx prisma migrate deploy      # crea/actualiza la BD local (SQLite)
+npm run dev                    # http://localhost:3000
+```
 
-Frontend en Next.js 16 con Material Design 3. API mediante Route Handlers. Datos en Prisma con SQLite en modo WAL. Electron orquesta el proceso principal, el descubrimiento por UDP y la sincronización. La interfaz incluye 22 rutas verificadas y un flujo de venta en cuatro pasos que termina con broadcast por SSE.
+Copia `.env.example` a `.env` y define como mínimo `AUTH_SECRET` y
+`DATABASE_URL` (`file:./dev.db` relativo al esquema). Para escritorio:
+`npm run electron:dev`.
 
+### Variables de entorno relevantes
 
-## Modelo de datos
+| Variable | Obligatoria | Uso |
+|---|---|---|
+| `AUTH_SECRET` | Sí | Firma de sesiones JWT. |
+| `DATABASE_URL` | Sí | Ruta SQLite (`file:./dev.db`). |
+| `NEXT_PUBLIC_APP_URL` | No | URL local para llamadas internas (`http://localhost:3000`). |
+| `SYNC_SECRET` | Sí para sincronizar | Secreto compartido entre equipos y relay. **Si falta, la sincronización responde 401** (fail-closed). |
+| `BACKUP_ENCRYPTION_KEY` | Recomendada | Si se define, los respaldos se cifran con AES-256-GCM (scrypt). Sin ella se guardan en claro **sin** sesiones/tokens. |
+| `RELAY_RETENTION_DAYS` | No (relay) | Retención de eventos en el relay (30 por defecto). |
 
-![Modelo de datos](docs/images/02-modelo-datos.png)
+## Comandos
 
-Esquema en `prisma/schema.prisma` con 18 modelos. Product gestiona precio, stock, código de barras y variantes por piezas y por caja. ProductBatch implementa FEFO con lotes ordenados por vencimiento. Sale y SaleItem registran cada ticket. Supplier y SupplierOrder cubren el ciclo de compras. Customer añade fidelización por niveles. SyncLog, AppSetting y AuditLog sostienen la sincronización y la trazabilidad.
+```bash
+npm run lint          # ESLint (0 errores; avisos del compilador de React permitidos)
+npm run typecheck     # tsc --noEmit
+npm test              # Vitest: unitarias, caracterización, contrato y migración
+npm run test:watch
+npm run build         # Next standalone + postbuild
+bash scripts/check-schema-drift.sh
+npm run electron:build          # Windows (requiere entorno Windows)
+npm run electron:build:linux    # Linux
+```
 
+Las pruebas usan una base SQLite plantilla creada con las migraciones reales y
+una copia aislada por prueba (`tests/helpers/test-db.ts`); nunca tocan
+`prisma/dev.db` ni datos reales.
 
-## Flujo de venta
+## Sincronización (ADR-0001)
 
-![Flujo de venta](docs/images/03-flujo-venta.png)
+- Cada cambio de negocio se registra como evento con `eventId` global y
+  `syncVersion` único y monotónico por dispositivo.
+- El receptor es idempotente (`sync_applied_events`) y traduce IDs del origen a
+  IDs locales (`sync_entity_map`); nunca pisa una venta local con la misma PK.
+- Las ventas viajan como agregado atómico (venta + líneas + stock + lotes +
+  caja + alertas) y no usan Last-Write-Wins.
+- El ACK es por evento; los eventos fallidos quedan reintentables.
+- `SYNC_SECRET` es obligatorio en todos los equipos y en el relay. El relay se
+  despliega detrás de un proxy con TLS (`relay/server.js`, `relay/README`).
+- El protocolo nuevo corresponde a la versión de cliente 0.9.75; un equipo
+  ≤ 0.9.74 sincroniza sus ventas como eventos legacy (solo venta + líneas, sin
+  stock/caja) y el receptor lo marca en `sync_applied_events.result = "legacy"`.
 
-El carrito valida contra ProductBatch aplicando FEFO: primero vence, primero sale. Al confirmar la venta, el sistema descuenta los lotes correspondientes, aplica TaxRule con redondeo hacia arriba y genera Sale, SaleItem, CashEntry y AuditLog. Si hay faltante, crea StockAlert. Finalmente emite un evento por SSE para actualizar las demás cajas en tiempo real.
+## Respaldos y restauración (ADR-0002 / `docs/BACKUP.md`)
 
+- Formato v2 con checksum SHA-256 y cifrado opcional AES-256-GCM.
+- `preview` obligatorio, `RESTAURAR` + checksum en el segundo paso y respaldo
+  de seguridad automático antes de borrar.
+- El estado de sincronización (outbox y mapa de IDs) se conserva tras un
+  restore.
 
-## Sincronización
+## Instalador Windows
 
-![Sincronización](docs/images/04-sincronizacion.png)
-
-Cada equipo es un par igual. Se descubren por UDP multicast en el puerto 9876 y sincronizan cada 30 segundos mediante pull y push por HTTP. El cursor por dispositivo evita reenvíos y Last-Write-Wins resuelve conflictos.
-
-Cuando los equipos están en redes distintas, un relay opcional actúa como buzón central. Se despliega en un VPS con Express y better-sqlite3 y se configura en Sincronización → Relay con URL y secreto compartido.
-
-
-## Escritorio
-
-![Electron](docs/images/05-electron.png)
-
-Electron empaqueta la aplicación con electron-builder. El instalador es NSIS en Windows y AppImage o deb en Linux. En el primer arranque muestra el wizard de configuración. El proceso principal levanta Next.js en modo standalone, gestiona la base de datos y expone la bandeja del sistema con acciones de sincronización y actualización.
-
-Las actualizaciones se distribuyen desde GitHub Releases mediante electron-updater.
-
-
-## Interfaz
-
-![Interfaz](docs/images/06-interfaz.png)
-
-Diseño basado en Material Design 3 con Tailwind v4 y tokens definidos en `@theme`. Tipografía Roboto con tema claro y oscuro. Primitivos propios para Card, Button, Table, Dialog y Toast. Layout con Sidebar en rail y Header con indicador de sincronización. Dashboard con métricas, POS con lector de código de barras y OCR, y módulos dedicados para productos, finanzas, clientes y auditoría.
-
+Ver `docs/INSTALL-WINDOWS.md`. El workflow de release (`release.yml`) crea un
+**borrador** con `SHA256SUMS.txt`; publicar requiere revisión humana
+(`docs/RELEASE.md`).
 
 ## Estructura
 
 ```
-pos-system/
-├── prisma/schema.prisma        # Esquema y migraciones
-├── electron/main.js            # Proceso principal
-├── src/app/(dashboard)/        # POS, productos, finanzas, reportes
-├── src/app/api/                # Route Handlers por módulo
-├── src/components/ui/          # Primitivos M3
-├── src/lib/sync-engine.ts      # Motor de sincronización
-├── relay/server.js             # Relay opcional
-└── docs/images/                # Diagramas del proyecto
+prisma/schema.prisma          Esquema y migraciones
+src/app/(dashboard)/          POS, productos, ventas, caja, sync, admin…
+src/app/api/                  Route Handlers (ventas, sync, backup…)
+src/lib/sync-engine.ts        Motor de eventos idempotente (ADR-0001)
+src/lib/stock-movements.ts    Libro de movimientos de stock (ADR-0002)
+src/lib/backup.ts             Respaldos v2, cifrado y restore
+electron/                     Proceso principal, preload, init-db, updater
+relay/server.js               Relay opcional (Express + better-sqlite3)
+docs/                         ADR, decisiones, operación, QA, release
+tests/                        Caracterización, contrato, seguridad, migración
 ```
 
+## Estado
 
-## Instalación
-
-Requisitos: Node.js 20 y npm 10.
-
-```bash
-git clone https://github.com/KAizuto846/pos-system.git
-cd pos-system
-npm install
-npx prisma migrate deploy
-npm run dev
-```
-
-La aplicación queda en http://localhost:3000. Para desarrollo con Electron:
-
-```bash
-npm run electron:dev
-```
-
-
-## Variables de entorno
-
-Copia `.env.example` a `.env` y ajusta:
-
-| Variable | Descripción | Ejemplo |
-|---|---|---|
-| `AUTH_SECRET` | Secreto para sesiones JWT | `cambiar-por-un-secreto-seguro` |
-| `DATABASE_URL` | Ruta a SQLite | `file:./prisma/dev.db` |
-| `AUTH_URL` | URL base | `http://localhost:3000` |
-| `SYNC_SECRET` | Secreto compartido para sync | `mi-secreto-sync` |
-
+Versión en estabilización: `0.9.74`. El estado detallado de tareas, decisiones
+y pendientes está en `docs/QA-REPORT.md`, `docs/DECISIONES.md` y
+`docs/HERMES-KANBAN.md`. El alcance de producción está en `PLAN.md`.
 
 ## Licencia
 
-MIT. Consulta [LICENSE](LICENSE).
-
----
-
-<div align="center">
-  <sub>Construido con Next.js, Prisma y TailwindCSS</sub><br/>
-  <sub>© 2026 Helios</sub>
-</div>
+MIT. Ver `LICENSE`.
