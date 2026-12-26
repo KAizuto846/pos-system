@@ -32,6 +32,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install relay dependencies (pruebas de contrato del relay)
+        run: npm ci --prefix relay
+
       - name: Generate Prisma client
         run: npx prisma generate
 
@@ -46,6 +49,9 @@ jobs:
 
       - name: Tests
         run: npm test
+        env:
+          DATABASE_URL: "file:${{ github.workspace }}/tests/.tmp/template.db"
+          AUTH_SECRET: "ci-test-secret-not-for-production"
 
   build-and-release:
     name: Build Windows EXE + draft Release
