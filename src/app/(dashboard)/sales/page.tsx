@@ -1,5 +1,6 @@
 'use client';
 
+import { TICKET } from "@/lib/palette";
 import { formatDateTime } from '@/lib/utils';
 
 import { useState, useEffect } from 'react';
@@ -195,7 +196,7 @@ export default function SalesPage() {
 <style>
   @page { size: 80mm auto; margin: 4mm; }
   * { box-sizing: border-box; }
-  body { font-family: 'Courier New', Courier, monospace; font-size: 12px; color: #000; width: 72mm; margin: 0 auto; white-space: pre-wrap; word-break: break-all; }
+  body { font-family: 'Courier New', Courier, monospace; font-size: 12px; color: ${TICKET.ink}; width: 72mm; margin: 0 auto; white-space: pre-wrap; word-break: break-all; }
 </style>
 </head>
 <body>${lines}</body>

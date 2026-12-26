@@ -287,7 +287,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
                 className="h-9 w-9 shrink-0 rounded-lg border border-line bg-surface-3 object-contain" style={{ aspectRatio: '1 / 1' }}
               />
             ) : (
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-[#1f1b16]" style={{ aspectRatio: '1 / 1' }}>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-fg" style={{ aspectRatio: '1 / 1' }}>
  <img src="/icons/helios-mark-light.svg" alt="" className="h-8 w-8 [image-rendering:pixelated]" style={{ aspectRatio: '1 / 1' }} />
  </div>
             )}

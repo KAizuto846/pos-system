@@ -3,6 +3,7 @@
 // Miniatura y editor de imagen de producto (DISENO-MEJORAS-13 §2).
 // La compresión a 300×300 WebP se hace en el navegador con canvas (sin sharp).
 
+import { PRINT } from "@/lib/palette";
 import { useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Trash2 } from 'lucide-react';
@@ -69,7 +70,7 @@ async function fileToWebpDataUrl(file: File, size = 300): Promise<string> {
     const h = img.height * scale;
     // Fondo blanco para PNG con transparencia (WebP lo soporta, pero una foto
     // de producto sobre transparente se ve rara en la tabla).
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = PRINT.paper;
     ctx.fillRect(0, 0, size, size);
     ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
     return canvas.toDataURL('image/webp', 0.85);

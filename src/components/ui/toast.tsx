@@ -18,23 +18,23 @@ export const showToast = {
 
 const darkToastOptions = {
   style: {
-    background: "#ffffff",
-    color: "#16181a",
-    border: "1px solid #e4e6e9",
-    borderRadius: "0.625rem",
+    background: "var(--color-surface)",
+    color: "var(--color-fg)",
+    border: "1px solid var(--color-line)",
+    borderRadius: "var(--radius-md)",
     fontSize: "13px",
-    boxShadow: "0 12px 32px -12px rgba(22, 24, 26, 0.3)",
+    boxShadow: "var(--shadow-float)",
   },
   success: {
     iconTheme: {
-      primary: "#059669",
-      secondary: "#ffffff",
+      primary: "var(--color-brand)",
+      secondary: "var(--color-primary-foreground)",
     },
   },
   error: {
     iconTheme: {
-      primary: "#ef4444",
-      secondary: "#ffffff",
+      primary: "var(--color-destructive)",
+      secondary: "var(--color-primary-foreground)",
     },
   },
 };

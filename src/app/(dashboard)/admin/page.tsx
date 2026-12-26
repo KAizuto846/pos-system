@@ -244,7 +244,7 @@ export default function AdminPage() {
   <a
   key={id}
   href={`#${id}`}
-  className="rounded-full px-3 py-1 text-small text-fg-muted transition-colors hover:bg-line hover:text-fg"
+  className="rounded-md px-3 py-1 text-small text-fg-muted transition-colors hover:bg-line hover:text-fg"
   >
   {label}
   </a>

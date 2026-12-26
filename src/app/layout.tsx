@@ -1,3 +1,4 @@
+import { TOKENS } from "@/lib/palette";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { auth } from "@/lib/auth";
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f7f4ee",
+  themeColor: TOKENS.canvas,
 };
 
 export default async function RootLayout({

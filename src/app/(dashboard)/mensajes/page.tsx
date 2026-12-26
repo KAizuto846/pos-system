@@ -1,4 +1,5 @@
 'use client';
+import { POSTER } from "@/lib/palette";
 import { useConfirm } from '@/components/ui/confirm-dialog';
 
 // Ventana de mensajes y anuncios (DISENO-MEJORAS-13 §8.6) — ADMIN.
@@ -132,15 +133,15 @@ export default function MensajesPage() {
     canvas.height = 1080;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.fillStyle = '#111827';
+    ctx.fillStyle = POSTER.bg;
     ctx.fillRect(0, 0, 1080, 1080);
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = POSTER.accent;
     ctx.fillRect(0, 0, 1080, 18);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = POSTER.text;
     ctx.font = 'bold 64px Arial';
     ctx.fillText(c.name.slice(0, 26), 70, 200);
     ctx.font = '40px Arial';
-    ctx.fillStyle = '#e5e7eb';
+    ctx.fillStyle = POSTER.muted;
     const words = c.body.replace(/\{\{[^}]+\}\}/g, '').split(' ');
     let line = '';
     let y = 300;
@@ -149,7 +150,7 @@ export default function MensajesPage() {
       else line += w + ' ';
     }
     ctx.fillText(line, 70, y);
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = POSTER.accent;
     ctx.font = 'bold 46px Arial';
     ctx.fillText('Te esperamos', 70, 980);
     const a = document.createElement('a');

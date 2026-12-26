@@ -1,6 +1,7 @@
 // Cálculo puro de impuestos por regla (sin Prisma). Única fuente de verdad
 // para el precio con impuesto: la usan POST /api/sales y el preview del POS.
-// Redondeo: hacia arriba al entero (Math.ceil), como en tax-rule.ts.
+// Redondeo: por regla (roundAmount); por defecto hacia arriba al entero, como en tax-rule.ts.
+import { applyTaxRate } from "@/lib/tax-math";
 
 export interface PricingRule {
   id: number;
@@ -29,9 +30,7 @@ export interface PricingContext {
 }
 
 export function taxedUnitPrice(percentage: number, base: number, round = true): number {
- if (percentage <= 0 || base <= 0) return base;
- const raw = base * (1 + percentage / 100);
- return round ? Math.ceil(raw) : Math.round(raw * 100) / 100;
+ return applyTaxRate(base, percentage, round);
 }
 
 function hourInRange(range: string, nowMin: number): boolean {

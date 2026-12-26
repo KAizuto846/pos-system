@@ -343,18 +343,14 @@ export async function POST(request: Request) {
           }
 
           if (available < line.quantity) {
-            // Política vigente D-01: se permite la venta y se alerta el faltante.
-            stockShortages.push({
-              productId: line.productId,
-              productName: prod.name,
-              quantitySold: line.quantity,
-              stockBefore: available,
-              stockAfter: available - line.quantity,
-              shortage: Math.max(line.quantity - Math.max(available, 0), 0),
-            });
-          }
+ // D-01 (actualizada en POLISH-01): el inventario nunca puede quedar negativo.
+ // El servidor rechaza la venta completa; el cliente muestra el motivo.
+ throw new Error(
+ `Stock insuficiente para ${prod.name}: disponible ${Math.max(available, 0)}, solicitado ${line.quantity}`
+ );
+ }
 
-          addDelta(line.productId, -line.quantity);
+ addDelta(line.productId, -line.quantity);
           batchConsumption.push({ productId: line.productId, quantity: line.quantity });
           await consumeBatch(tx, line.productId, line.quantity, { now });
         }

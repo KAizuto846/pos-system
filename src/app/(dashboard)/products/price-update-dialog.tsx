@@ -645,7 +645,7 @@ export function PriceUpdateDialog({
                       key={p.id}
                       type="button"
                       onClick={() => removeManual(p.id)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-caption text-fg-muted transition-colors hover:border-line-strong hover:text-fg"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1 text-caption text-fg-muted transition-colors hover:border-line-strong hover:text-fg"
                       title={`Quitar ${p.name} de la selección manual`}
                       aria-label={`Quitar ${p.name} de la selección manual`}
                     >

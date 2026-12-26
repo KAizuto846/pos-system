@@ -192,41 +192,42 @@ describe("contrato: venta sincronizada entre dos equipos", () => {
     expect(await dbB.prisma.saleItem.count()).toBe(2);
   });
 
-  it("un faltante de stock viaja como StockAlert con la venta mapeada", async () => {
-    // B sin stock; A con 1 unidad vende 3 → alerta de faltante 2.
-    await dbA.prisma.product.update({ where: { id: seedA.product.id }, data: { stock: 1 } });
-    h.client = dbA.prisma;
-    const res = await postSale(
-      saleRequest({
-        items: [{ productId: seedA.product.id, quantity: 3, price: 10 }],
-        paymentMethodId: seedA.paymentMethod.id,
-        total: 30,
-        idempotencyKey: "contrato-faltante-0003",
-      })
-    );
-    expect(res.status).toBe(201);
-    const body = await res.json();
-    expect(body.stockAlerts).toHaveLength(1);
+  it("el receptor sin existencia recorta el stock a 0 y alerta el faltante", async () => {
+ // A tiene existencia (10) y vende 3 sin problema. B, por divergencia offline,
+ // solo tiene 1 unidad: al aplicar la venta recorta el delta a 1 (stock 0) y
+ // crea una StockAlert por las 2 piezas que no pudo descontar.
+ await dbA.prisma.product.update({ where: { id: seedA.product.id }, data: { stock: 10 } });
+ h.client = dbA.prisma;
+ const res = await postSale(
+ saleRequest({
+ items: [{ productId: seedA.product.id, quantity: 3, price: 10 }],
+ paymentMethodId: seedA.paymentMethod.id,
+ total: 30,
+ idempotencyKey: "contrato-faltante-0003",
+ })
+ );
+ expect(res.status).toBe(201);
+ const body = await res.json();
+ expect(body.stockAlerts).toHaveLength(0);
 
-    const events = (await getMyUnsyncedChanges("device-a", 0, 500)) as SyncLogEntry[];
-    const saleEvent = events.find((e) => e.entity === "sale")!;
+ const events = (await getMyUnsyncedChanges("device-a", 0, 500)) as SyncLogEntry[];
+ const saleEvent = events.find((e) => e.entity === "sale")!;
 
-    h.client = dbB.prisma;
-    const applied = await applyChanges([saleEvent], "device-b");
-    expect(applied.errors).toEqual([]);
+ await dbB.prisma.product.update({ where: { id: seedB.product.id }, data: { stock: 1 } });
+ h.client = dbB.prisma;
+ const applied = await applyChanges([saleEvent], "device-b");
+ expect(applied.errors).toEqual([]);
 
-    const saleB = await dbB.prisma.sale.findFirstOrThrow();
-    const alertsB = await dbB.prisma.stockAlert.findMany({ where: { saleId: saleB.id } });
-    expect(alertsB).toHaveLength(1);
-    expect(alertsB[0].shortage).toBe(2);
-    expect(alertsB[0].productId).toBe(seedB.product.id);
-    // El receptor aplica el delta de la venta sobre SU stock (20 − 3 = 17);
-    // la alerta de faltante que calculó el origen (2) viaja en el evento.
-    const prodB = await dbB.prisma.product.findUnique({ where: { id: seedB.product.id } });
-    expect(prodB?.stock).toBe(17);
-  });
+ const saleB = await dbB.prisma.sale.findFirstOrThrow();
+ const alertsB = await dbB.prisma.stockAlert.findMany({ where: { saleId: saleB.id } });
+ expect(alertsB).toHaveLength(1);
+ expect(alertsB[0].shortage).toBe(2);
+ expect(alertsB[0].productId).toBe(seedB.product.id);
+ const prodB = await dbB.prisma.product.findUnique({ where: { id: seedB.product.id } });
+ expect(prodB?.stock).toBe(0);
+ });
 
-  it("stockmovement: aplica delta por el libro y deduplica por idempotencyKey", async () => {
+ it("stockmovement: aplica delta por el libro y deduplica por idempotencyKey", async () => {
     h.client = dbB.prisma;
     const event: SyncLogEntry = {
       id: 900,

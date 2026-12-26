@@ -1,5 +1,7 @@
 'use client';
 
+import { TICKET } from "@/lib/palette";
+import { applyTaxRate } from "@/lib/tax-math";
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, ShoppingCart, Plus, Minus, X, Trash2, Loader2, User, Percent, Fingerprint, ScanLine, Printer, FileDown, Pause } from 'lucide-react';
 import { useSession } from 'next-auth/react';
@@ -165,7 +167,7 @@ export default function PosPage() {
   const commitQuantity = (item: { productId: number; quantity: number; stock: number }) => {
    const parsed = Math.floor(Number(qtyDraft));
    if (Number.isFinite(parsed) && parsed >= 1) {
-   const max = item.stock > 0 ? item.stock : parsed;
+   const max = Math.max(1, item.stock);
    const next = Math.max(1, Math.min(parsed, max));
    if (next !== item.quantity) updateQuantity(item.productId, next);
    if (parsed > max) toast(`Solo hay ${max} en existencia`);
@@ -463,7 +465,12 @@ export default function PosPage() {
   return;
   }
   scanGuardRef.current = { term, at: Date.now(), source: 'enter' };
-  addItem({
+ if (product.stock <= 0) {
+ toast.error(`Sin stock: ${product.name}`);
+ setSearchTerm('');
+ return;
+ }
+ addItem({
   productId: product.id,
   name: product.name,
   barcode: product.barcode,
@@ -498,14 +505,14 @@ export default function PosPage() {
    }, [products]);
 
   // Impuesto/recargo por horario: el servidor decide si esta activo
-  const [taxRules, setTaxRules] = useState<Array<{ id: number; name: string; percentage: number; active: boolean; status: string; scope: string; scopeValue: number | null; taxConditions?: string }>>([]);
+  const [taxRules, setTaxRules] = useState<Array<{ id: number; name: string; percentage: number; active: boolean; status: string; scope: string; scopeValue: number | null; taxConditions?: string; roundAmount?: boolean }>>([]);
   useEffect(() => {
     let alive = true;
     const load = () => {
       fetch('/api/tax/status')
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
-          if (alive && data) setTaxRules(Array.isArray(data.rules) ? data.rules : (data.active ? [{ id: 0, name: "Impuesto", percentage: Number(data.percentage) || 0, active: true, status: data.status || "schedule", scope: data.scope || "ALL", scopeValue: data.scopeValue ?? null, taxConditions: data.taxConditions }] : []));
+          if (alive && data) setTaxRules(Array.isArray(data.rules) ? data.rules : (data.active ? [{ id: 0, name: "Impuesto", percentage: Number(data.percentage) || 0, active: true, status: data.status || "schedule", scope: data.scope || "ALL", scopeValue: data.scopeValue ?? null, taxConditions: data.taxConditions, roundAmount: data.roundAmount }] : []));
         })
         .catch(() => {});
     };
@@ -529,7 +536,7 @@ export default function PosPage() {
  // el total del carrito (taxPreview) sí valida alcance por producto.
  if (rule.scope === "MIN_PRICE") matches = base >= (rule.scopeValue ?? 0);
  if (!matches) continue;
- price = Math.ceil(price * (1 + rule.percentage / 100));
+ price = applyTaxRate(price, rule.percentage, rule.roundAmount);
  }
  return price;
  };
@@ -557,7 +564,7 @@ export default function PosPage() {
  if (rule.scope === "DEPARTMENT") matches = product?.departmentId != null && product.departmentId === rule.scopeValue;
  if (rule.scope === "MIN_PRICE") matches = base >= (rule.scopeValue ?? 0);
  if (!matches) continue;
- price = Math.ceil(price * (1 + rule.percentage / 100));
+ price = applyTaxRate(price, rule.percentage, rule.roundAmount);
  }
  return { taxedTotal: acc.taxedTotal + price * item.quantity, baseTotal: acc.baseTotal + base * item.quantity };
  }, { taxedTotal: 0, baseTotal: 0 });
@@ -656,7 +663,7 @@ export default function PosPage() {
      if (sel) {
      e.preventDefault();
      if (e.key === '+') {
-     if (!(sel.quantity >= sel.stock && sel.stock > 0)) updateQuantity(sel.productId, sel.quantity + 1);
+     if (sel.quantity < sel.stock) updateQuantity(sel.productId, sel.quantity + 1);
      } else if (sel.quantity <= 1) {
      removeItem(sel.productId);
      setSelectedPid(null);
@@ -685,12 +692,11 @@ export default function PosPage() {
      }, [products, searchTerm, handleBarcodeScan, lookupExactBarcode, count, checkoutOpen, receiptOpen, scannerOpen, confirmOpen, finalTotal, clearCart, selectedPid, cart, removeItem, updateQuantity, confirmAction, activeIdx, clearCartWithUndo]);
 
   const handleAddItem = (product: Product) => {
-    if (product.stock <= 0) {
-      toast(`Sin stock: ${product.name}. Podrás cobrarlo pero quedará registrada la falta de existencia.`, {
-        icon: '',
-      });
-    }
-    if (!product.supplierId) {
+ if (product.stock <= 0) {
+ toast.error(`Sin stock: ${product.name}`);
+ return;
+ }
+ if (!product.supplierId) {
       toast(`Sin proveedor: ${product.name}. No podrá generarse la orden de compra.`, {
         icon: '',
       });
@@ -837,12 +843,6 @@ export default function PosPage() {
       checkoutKeyRef.current = null;
       setLastSale(sale);
       toast.success('Venta realizada con exito');
-      const stockAlerts = (sale as { stockAlerts?: Array<{ productName: string; quantitySold: number; shortage: number }> }).stockAlerts || [];
-      if (stockAlerts.length > 0) {
-        const first = stockAlerts[0];
-        const extra = stockAlerts.length > 1 ? ` y ${stockAlerts.length - 1} más` : '';
-        toast(`Atención: se cobró ${first.productName} sin existencia${first.shortage ? ` (faltaban ${first.shortage})` : ''}${extra}. El cobro se permitió pero quedó registrado.`);
-      }
       clearCart();
       setSelectedCustomer(null);
       setCheckoutOpen(false);
@@ -990,7 +990,7 @@ export default function PosPage() {
               <button
                 type="button"
                 onClick={() => { setSearchTerm(''); searchRef.current?.focus(); }}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-line text-fg-muted hover:bg-line-strong hover:text-fg transition-colors"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-line text-fg-muted hover:bg-line-strong hover:text-fg transition-colors"
                 title="Limpiar búsqueda"
               >
                 <X className="h-3.5 w-3.5" />
@@ -1020,7 +1020,7 @@ export default function PosPage() {
                     type="button"
                     onClick={() => setSelectedDepartmentId(null)}
                     className={cn(
-                      'shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                      'shrink-0 rounded-md border px-3 py-1 text-xs font-medium transition-colors',
                       selectedDepartmentId === null
                         ? 'border-brand-strong bg-primary text-primary-foreground'
                         : 'border-line-strong bg-surface-2 text-fg-muted hover:bg-line'
@@ -1034,7 +1034,7 @@ export default function PosPage() {
                       type="button"
                       onClick={() => setSelectedDepartmentId(d.id)}
                       className={cn(
-                        'shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                        'shrink-0 rounded-md border px-3 py-1 text-xs font-medium transition-colors',
                         selectedDepartmentId === d.id
                           ? 'border-brand-strong bg-primary text-primary-foreground'
                           : 'border-line-strong bg-surface-2 text-fg-muted hover:bg-line'
@@ -1227,7 +1227,7 @@ export default function PosPage() {
  addItem({ productId: r.productId, name: r.name, barcode: r.barcode, price: r.price, stock: r.stock });
  searchRef.current?.focus();
  }}
- className="max-w-[220px] truncate rounded-full border border-line-strong bg-surface px-2.5 py-1 text-small text-fg-muted transition-colors hover:border-brand-strong hover:text-fg"
+ className="max-w-[220px] truncate rounded-md border border-line-strong bg-surface px-2.5 py-1 text-small text-fg-muted transition-colors hover:border-brand-strong hover:text-fg"
  title={`Agregar ${r.name}`}
  >
  + {r.name}
@@ -1248,7 +1248,7 @@ export default function PosPage() {
  addItem({ productId: r.productId, name: r.name, barcode: r.barcode, price: r.price, stock: r.stock });
  searchRef.current?.focus();
  }}
- className="max-w-[220px] truncate rounded-full border border-line-strong bg-surface px-2.5 py-1 text-small text-fg-muted transition-colors hover:border-brand-strong hover:text-fg"
+ className="max-w-[220px] truncate rounded-md border border-line-strong bg-surface px-2.5 py-1 text-small text-fg-muted transition-colors hover:border-brand-strong hover:text-fg"
  title={`Agregar ${r.name}`}
  >
  {r.name}
@@ -1295,7 +1295,7 @@ export default function PosPage() {
                           updateQuantity(item.productId, item.quantity - 1);
                         }
                       }}
-                      className="h-7 w-7 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
+                      className="h-7 w-7 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
                     >
                       <Minus className="h-3 w-3" />
                     </Button>
@@ -1340,8 +1340,8 @@ export default function PosPage() {
                       size="icon"
  aria-label={`Agregar una unidad de ${item.name}`}
                       onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                      disabled={item.quantity >= item.stock && item.stock > 0}
-                      className="h-7 w-7 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
+                      disabled={item.quantity >= item.stock}
+                      className="h-7 w-7 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
                     >
                       <Plus className="h-3 w-3" />
                     </Button>
@@ -2016,7 +2016,7 @@ function buildTicketHtml(sale: SaleTicket, text: string): string {
   body {
     font-family: 'Courier New', Courier, monospace;
     font-size: 12px;
-    color: #000;
+    color: ${TICKET.ink};
     width: 72mm;
     margin: 0 auto;
     white-space: pre-wrap;
@@ -2073,14 +2073,14 @@ function printTicketHtml(sale: SaleTicket) {
   body {
     font-family: 'Courier New', Courier, monospace;
     font-size: 12px;
-    color: #000;
+    color: ${TICKET.ink};
     width: 70mm;
     margin: 0 auto;
   }
   .t-head { text-align: center; margin-bottom: 8px; }
   .t-head .t-title { font-weight: bold; font-size: 14px; }
   .t-head div { line-height: 1.4; }
-  .t-sep { border-top: 1px dashed #000; margin: 6px 0; }
+  .t-sep { border-top: 1px dashed ${TICKET.ink}; margin: 6px 0; }
   .t-row { display: flex; justify-content: space-between; gap: 8px; line-height: 1.5; }
   .t-row span:last-child { white-space: nowrap; }
   .t-name { font-weight: bold; }
