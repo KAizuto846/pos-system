@@ -52,6 +52,8 @@
 
 ## Estado actual
 
-- Sin tag ni release publicados.
-- CI y release actualizados (borrador + gates + SHA256SUMS).
+- **v0.9.75 publicada** en `KAizuto846/pos-system` (tag `v0.9.75`, assets:
+  `Helios-Setup-0.9.75.exe`, `.blockmap`, `latest.yml`, `SHA256SUMS.txt`).
+- CI y release con gates en Ubuntu + build Windows; borrador revisado y publicado.
 - Node 22 en ambos workflows.
+- Firma Authenticode pendiente (requiere certificado).

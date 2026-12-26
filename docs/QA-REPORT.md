@@ -85,3 +85,8 @@ compilador de React), `tsc --noEmit` limpio, `next build` OK,
    `sum(stock_movements) == stock` en bases históricas (reporte de conciliación).
 8. **Piloto** de 2–3 negocios y métricas operativas (Fase 9).
 9. **Release**: subir versión a 0.9.75, tag y publicación tras aprobación.
+
+## Cierre de release
+
+- **v0.9.75** publicada en `KAizuto846/pos-system` el 2026-12-26 (tag `v0.9.75`, commit `96b6698`). Assets verificados: `Helios-Setup-0.9.75.exe` (231 MB), `.blockmap`, `latest.yml`, `SHA256SUMS.txt`. CI en verde. Instalador sin firma Authenticode.
+- Setup: corrección de validación de contraseña (8+) y errores visibles en el paso final.
