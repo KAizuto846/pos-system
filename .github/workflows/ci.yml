@@ -44,9 +44,12 @@ jobs:
         run: npm run typecheck
 
       - name: Tests (Vitest, BD SQLite aislada por prueba)
-        run: npm test
+        run: |
+          mkdir -p tests/.tmp
+          npx prisma migrate deploy
+          npm test
         env:
-          DATABASE_URL: "file:${{ github.workspace }}/tests/.tmp/template.db"
+          DATABASE_URL: "file:${{ github.workspace }}/tests/.tmp/ci.db"
           AUTH_SECRET: "ci-test-secret-not-for-production"
 
       - name: Audit de dependencias de producción (bloquea criticas)
