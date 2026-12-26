@@ -73,11 +73,11 @@ export default function SetupPage() {
       setError('Por favor complete todos los campos');
       return;
     }
-    if (adminPassword.length < 6) {
-      setError('La contrasena debe tener al menos 6 caracteres');
-      return;
-    }
-    if (adminPassword !== adminConfirmPassword) {
+    if (adminPassword.length < 8) {
+ setError('La contraseña debe tener al menos 8 caracteres');
+ return;
+ }
+ if (adminPassword !== adminConfirmPassword) {
       setError('Las contrasenas no coinciden');
       return;
     }
@@ -107,11 +107,14 @@ export default function SetupPage() {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || 'Error al crear usuario');
-      }
+ const data = await res.json().catch(() => null);
+ const details = data?.details && typeof data.details === 'object'
+ ? Object.values(data.details as Record<string, string[]>).flat().filter(Boolean).join(' · ')
+ : '';
+ throw new Error(`${data?.error || 'Error al crear usuario'}${details ? `: ${details}` : ''}`);
+ }
 
-      // Persist business/device config in the database (works in web and desktop)
+ // Persist business/device config in the database (works in web and desktop)
       const cfgRes = await fetch('/api/setup/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -324,7 +327,7 @@ export default function SetupPage() {
                   <Input
                     id="adminPassword"
                     type="password"
-                    placeholder="Minimo 6 caracteres"
+                    placeholder="Mínimo 8 caracteres"
                     value={adminPassword}
                     onChange={(e) => setAdminPassword(e.target.value)}
                     required
@@ -454,7 +457,12 @@ export default function SetupPage() {
                   <span className="text-fg">{serverPort}</span>
                 </div>
               </div>
-            </CardContent>
+            {error && (
+ <div role="alert" className="rounded-md bg-danger-600/20 border border-danger-600/50 px-4 py-3 text-small text-danger-700">
+ {error}
+ </div>
+ )}
+ </CardContent>
             <CardFooter>
               <Button className="w-full" onClick={handleFinish} disabled={loading}>
                 {loading ? 'Configurando...' : 'Iniciar Helios'}
