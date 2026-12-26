@@ -28,14 +28,50 @@ export async function GET(request: Request) {
     const page = positiveInt(searchParams.get("page"), 1);
     const limit = Math.min(positiveInt(searchParams.get("limit"), 50), 100);
     const skip = (page - 1) * limit;
+    
+    // FEAT-02: filtros combinables (AND) de la lista de pedidos.
+    const filterSupplierId = positiveInt(searchParams.get("supplierId"), 0);
+    const filterStatus = (searchParams.get("status") || "").split(",").map((x) => x.trim()).filter(Boolean);
+    const filterQ = (searchParams.get("q") || "").trim();
+    const filterFrom = searchParams.get("dateFrom");
+    const filterTo = searchParams.get("dateTo");
+    const where: Prisma.SupplierOrderWhereInput = {};
+    if (filterSupplierId > 0) where.supplierId = filterSupplierId;
+    if (filterStatus.length > 0) where.status = { in: filterStatus };
+    if (filterFrom || filterTo) {
+     const created: { gte?: Date; lte?: Date } = {};
+     if (filterFrom) {
+     const [y, m, d] = filterFrom.split("-").map(Number);
+     const start = new Date(y, (m || 1) - 1, d || 1, 0, 0, 0, 0);
+     if (!isNaN(start.getTime())) created.gte = start;
+     }
+     if (filterTo) {
+     const [y, m, d] = filterTo.split("-").map(Number);
+     const end = new Date(y, (m || 1) - 1, d || 1, 23, 59, 59, 999);
+     if (!isNaN(end.getTime())) created.lte = end;
+     }
+     if (Object.keys(created).length > 0) where.createdAt = created;
+    }
+    if (filterQ) {
+     const or: Prisma.SupplierOrderWhereInput[] = [
+     { supplier: { name: { contains: filterQ } } },
+     { notes: { contains: filterQ } },
+     { items: { some: { OR: [{ productName: { contains: filterQ } }, { product: { name: { contains: filterQ } } }, { product: { barcode: { contains: filterQ } } }] } } },
+     ];
+     if (/^#?\d+$/.test(filterQ)) or.unshift({ id: parseInt(filterQ.replace("#", ""), 10) });
+     where.OR = or;
+    }
 
     const [orders, total] = await Promise.all([
       prisma.supplierOrder.findMany({
+        where,
         select: {
           id: true,
           supplierId: true,
           status: true,
           notes: true,
+          receiptNote: true,
+          receiptImagePath: true,
           createdAt: true,
           updatedAt: true,
           sentAt: true,
@@ -71,7 +107,7 @@ export async function GET(request: Request) {
         skip,
         take: limit,
       }),
-      prisma.supplierOrder.count(),
+      prisma.supplierOrder.count({ where }),
     ]);
 
     return Response.json({

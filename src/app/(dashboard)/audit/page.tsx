@@ -342,7 +342,7 @@ export default function AuditPage() {
       {/* Tabla */}
       <div className="overflow-hidden rounded-lg border border-line">
         <div className="overflow-x-auto -mx-1 px-1">
-         <Table>
+         <Table containerClassName="max-h-[33vh] overflow-y-auto">
                    <TableHeader>
                      <TableRow className="border-line bg-surface-2/80 hover:bg-surface-2/80">
                        <TableHead className="w-24 text-xs text-fg-muted">Fecha</TableHead>

@@ -104,6 +104,8 @@ export default function SalesPage() {
   const [endDate, setEndDate] = useState('');
   const [appliedStartDate, setAppliedStartDate] = useState('');
   const [appliedEndDate, setAppliedEndDate] = useState('');
+ const [saleSearch, setSaleSearch] = useState('');
+ const [appliedSaleSearch, setAppliedSaleSearch] = useState('');
   const [page, setPage] = useState(1);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -297,6 +299,7 @@ export default function SalesPage() {
       });
       if (appliedStartDate) params.set('startDate', appliedStartDate);
       if (appliedEndDate) params.set('endDate', appliedEndDate);
+ if (appliedSaleSearch.trim()) params.set('q', appliedSaleSearch.trim());
 
       try {
         const res = await fetch(`/api/sales?${params}`, { signal: controller.signal });
@@ -315,7 +318,7 @@ export default function SalesPage() {
 
     fetchSales();
     return () => controller.abort();
-  }, [page, appliedStartDate, appliedEndDate, refreshKey]);
+  }, [page, appliedStartDate, appliedEndDate, appliedSaleSearch, refreshKey]);
 
   const formatDate = (dateStr: string) => formatDateTime(dateStr);
 
@@ -462,11 +465,16 @@ return (
             className="w-44"
           />
         </div>
+        <div className="relative min-w-[220px] flex-1">
+         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
+         <Input value={saleSearch} onChange={(e) => setSaleSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { setPage(1); setAppliedStartDate(startDate); setAppliedEndDate(endDate); setAppliedSaleSearch(saleSearch); } }} placeholder="Buscar por folio, producto, código, cajero..." className="h-11 pl-9" aria-label="Buscar ventas" />
+        </div>
         <Button
           onClick={() => {
             setPage(1);
             setAppliedStartDate(startDate);
             setAppliedEndDate(endDate);
+ setAppliedSaleSearch(saleSearch);
           }}
           className="h-11 px-4"
         >
@@ -498,7 +506,7 @@ return (
 
       <Card className="border-line bg-surface-2">
         <CardContent className="p-0 overflow-x-auto">
-          <Table>
+          <Table containerClassName="max-h-[33vh] overflow-y-auto">
             <TableHeader>
               <TableRow>
                 <TableHead>ID</TableHead>

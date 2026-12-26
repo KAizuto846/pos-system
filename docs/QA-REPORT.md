@@ -90,3 +90,4 @@ compilador de React), `tsc --noEmit` limpio, `next build` OK,
 
 - **v0.9.75** publicada en `KAizuto846/pos-system` el 2026-12-26 (tag `v0.9.75`, commit `96b6698`). Assets verificados: `Helios-Setup-0.9.75.exe` (231 MB), `.blockmap`, `latest.yml`, `SHA256SUMS.txt`. CI en verde. Instalador sin firma Authenticode.
 - Setup: corrección de validación de contraseña (8+) y errores visibles en el paso final.
+| FEAT-01/02 | Ticket de compra (imagen/nube/nota) en la recepción de pedidos; tablas a 1/3 con filtros combinables (AND); ventanas de recibir y subir precios arrastrables/redimensionables; 227 pruebas/34 archivos, lint 0 errores, build OK; release 0.9.76. |

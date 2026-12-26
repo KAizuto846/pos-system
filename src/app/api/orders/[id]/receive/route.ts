@@ -8,6 +8,7 @@ import { getDeviceId } from "@/lib/sync-utils";
 import { addStock, monthYearToEndOfMonth } from "@/lib/stock";
 import { detectPiecesFromName, ensurePieceForBox } from "@/lib/pieces";
 import type { Prisma } from "@prisma/client";
+import { decodeReceiptDataUrl, readCloudImage, saveOrderReceiptImage } from "@/lib/order-receipts";
 
 interface ReceiveItem {
   orderItemId: number;
@@ -61,7 +62,23 @@ export async function POST(
     const totalNote =
       typeof body.totalNote === "number" && body.totalNote >= 0 ? body.totalNote : null;
 
-    if (items.length === 0 && extras.length === 0) {
+    // Ticket de compra / nota de la recepcion (FEAT-01): imagen del dispositivo
+// (dataURL comprimida en el navegador), imagen copiada de la carpeta en la
+// nube, o nota de texto.
+const receiptNote =
+ typeof body.receiptNote === "string" ? body.receiptNote.trim().slice(0, 2000) : undefined;
+let receiptBuffer: Buffer | null = null;
+if (typeof body.receiptImageDataUrl === "string" && body.receiptImageDataUrl) {
+ const decoded = decodeReceiptDataUrl(body.receiptImageDataUrl);
+ if (!decoded.ok) return Response.json({ error: decoded.error }, { status: 400 });
+ receiptBuffer = decoded.buffer;
+} else if (typeof body.receiptCloudFile === "string" && body.receiptCloudFile.trim()) {
+ const fromCloud = await readCloudImage(body.receiptCloudFile.trim());
+ if (!fromCloud.ok) return Response.json({ error: fromCloud.error }, { status: 400 });
+ receiptBuffer = fromCloud.buffer;
+}
+
+if (items.length === 0 && extras.length === 0) {
       return Response.json(
         { error: "Debe proporcionar al menos un item recibido" },
         { status: 400 }
@@ -477,7 +494,11 @@ export async function POST(
 
       const updatedOrder = await tx.supplierOrder.update({
         where: { id: orderId },
-        data: { status: newStatus, receivedById: parseInt(session.user.id, 10) },
+        data: {
+ status: newStatus,
+ receivedById: parseInt(session.user.id, 10),
+ ...(receiptNote !== undefined ? { receiptNote } : {}),
+ },
         include: {
           supplier: true,
           createdBy: { select: { id: true, name: true } },
@@ -491,7 +512,17 @@ export async function POST(
       return updatedOrder;
     });
 
-    // Egresos en finanzas: el costo de las piezas del pedido descuenta del costo
+    // Ticket de compra en imagen: se escribe despues de confirmar la transaccion
+// para no dejar archivos huerfanos si algo falla.
+if (receiptBuffer) {
+ const rel = saveOrderReceiptImage(orderId, receiptBuffer);
+ await prisma.supplierOrder.update({
+ where: { id: orderId },
+ data: { receiptImagePath: rel, receiptUpdatedAt: new Date() },
+ });
+}
+
+// Egresos en finanzas: el costo de las piezas del pedido descuenta del costo
     // total (categoría purchase); las piezas extras descuentan SOLO de la
     // ganancia neta (categoría extra_purchase). Si el usuario indicó el total de
     // la nota pagada, ese monto describe la compra de las piezas del pedido.

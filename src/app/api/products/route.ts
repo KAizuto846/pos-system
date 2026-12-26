@@ -56,101 +56,98 @@ export async function GET(request: Request) {
     const dir: "asc" | "desc" = searchParams.get("dir") === "desc" ? "desc" : "asc";
     const SORTABLE = new Set(["name", "price", "cost", "stock", "minStock", "createdAt"]);
 
-    const where: Prisma.ProductWhereInput = {};
+ const where: Prisma.ProductWhereInput = {};
+ // FEAT-02: cada filtro es una condición independiente que se suma con AND,
+ // así buscar + departamento + proveedor + rangos + estado se combinan todos
+ // a la vez (antes el proveedor machacaba el OR de la búsqueda).
+ const and: Prisma.ProductWhereInput[] = [];
 
-    if (q) {
-      if (field === "name") {
-        where.OR = [{ name: { contains: q } }];
-      } else if (field === "barcode") {
-        where.OR = [{ barcode: { contains: q } }];
-      } else {
-        where.OR = [
-          { barcode: { contains: q } },
-          { name: { contains: q } },
-        ];
-      }
-    }
+ if (q) {
+ if (field === "name") {
+ and.push({ OR: [{ name: { contains: q } }] });
+ } else if (field === "barcode") {
+ and.push({ OR: [{ barcode: { contains: q } }] });
+ } else {
+ and.push({ OR: [{ barcode: { contains: q } }, { name: { contains: q } }] });
+ }
+ }
 
-    if (departmentId) {
-      where.departmentId = parseInt(departmentId);
-    }
+ if (departmentId) {
+ where.departmentId = parseInt(departmentId);
+ }
 
-    if (supplierId) {
-      if (supplierId === "none") {
-        // Productos sin proveedor: ni supplierId directo ni línea de proveedor.
-        const existingAnd = Array.isArray(where.AND)
-          ? where.AND
-          : where.AND
-            ? [where.AND]
-            : [];
-        where.AND = [
-          ...existingAnd,
-          { supplierId: null },
-          { productLines: { none: {} } },
-        ];
-      } else {
-        const sid = parseInt(supplierId);
-        where.OR = [
-          ...(where.OR || []),
-          { supplierId: sid },
-          { productLines: { some: { supplierId: sid } } },
-        ];
-      }
-    }
+ if (supplierId) {
+ if (supplierId === "none") {
+ // Productos sin proveedor: ni supplierId directo ni línea de proveedor.
+ and.push({ supplierId: null }, { productLines: { none: {} } });
+ } else {
+ const sid = parseInt(supplierId);
+ and.push({ OR: [{ supplierId: sid }, { productLines: { some: { supplierId: sid } } }] });
+ }
+ }
 
-    if (priceMin || priceMax) {
-      where.price = {};
-      if (priceMin) where.price.gte = parseFloat(priceMin);
-      if (priceMax) where.price.lte = parseFloat(priceMax);
-    }
+ if (priceMin || priceMax) {
+ const price: { gte?: number; lte?: number } = {};
+ if (priceMin) price.gte = parseFloat(priceMin);
+ if (priceMax) price.lte = parseFloat(priceMax);
+ and.push({ price });
+ }
 
-    if (costMin || costMax) {
-      where.cost = {};
-      if (costMin) where.cost.gte = parseFloat(costMin);
-      if (costMax) where.cost.lte = parseFloat(costMax);
-    }
+ if (costMin || costMax) {
+ const cost: { gte?: number; lte?: number } = {};
+ if (costMin) cost.gte = parseFloat(costMin);
+ if (costMax) cost.lte = parseFloat(costMax);
+ and.push({ cost });
+ }
 
-    if (stockMin || stockMax) {
-      where.stock = {};
-      if (stockMin) where.stock.gte = parseInt(stockMin);
-      if (stockMax) where.stock.lte = parseInt(stockMax);
-    }
+ {
+ const stock: { gte?: number; lte?: number; equals?: number } = {};
+ if (stockMin) stock.gte = parseInt(stockMin);
+ if (stockMax) stock.lte = parseInt(stockMax);
+ if (searchParams.get("out") === "true") {
+ // Agotados (exactamente 0) combinable con los demás filtros.
+ if (stock.gte === undefined) stock.lte = 0;
+ }
+ if (Object.keys(stock).length > 0) and.push({ stock });
+ }
 
-    if (minStockMin || minStockMax) {
-      where.minStock = {};
-      if (minStockMin) where.minStock.gte = parseInt(minStockMin);
-      if (minStockMax) where.minStock.lte = parseInt(minStockMax);
-    }
+ if (minStockMin || minStockMax) {
+ const minStock: { gte?: number; lte?: number } = {};
+ if (minStockMin) minStock.gte = parseInt(minStockMin);
+ if (minStockMax) minStock.lte = parseInt(minStockMax);
+ and.push({ minStock });
+ }
 
-    if (active === "true") where.active = true;
-    if (active === "false") where.active = false;
-    // El POS nunca muestra productos dados de baja: si queda un duplicado con
-    // el mismo código, el escáner cobraba el registro viejo con precio viejo.
-    if (isPosView) where.active = true;
+ if (active === "true") where.active = true;
+ if (active === "false") where.active = false;
+ // El POS nunca muestra productos dados de baja: si queda un duplicado con
+ // el mismo código, el escáner cobraba el registro viejo con precio viejo.
+ if (isPosView) where.active = true;
 
-    if (pieces === "only") {
-    where.pieceOfProductId = { not: null };
-    }
+ if (pieces === "only") {
+ where.pieceOfProductId = { not: null };
+ }
 
-    if (lowStock) {
-    // stock <= minStock — comparación entre dos columnas (Prisma field refs).
-    where.stock = { ...(typeof where.stock === "object" && where.stock ? where.stock : {}), lte: prisma.product.fields.minStock };
-    }
-    if (noImage) {
-    where.imagePath = null;
-    }
-    if (noSalesDays > 0) {
-    const sinceNoSales = new Date(Date.now() - noSalesDays * 86_400_000);
-    where.saleItems = { none: { sale: { createdAt: { gte: sinceNoSales } } } };
-    }
-    if (expiringDays > 0) {
-    const until = new Date(Date.now() + expiringDays * 86_400_000);
-    where.batches = { some: { quantity: { gt: 0 }, expiresAt: { not: null, lte: until } } };
-    }
-    if (suspicious) {
-    const rows = await getStockSuspects();
-    where.id = { in: rows.map((r) => r.productId) };
-    }
+ if (lowStock) {
+ // stock <= minStock — comparación entre dos columnas (Prisma field refs).
+ and.push({ stock: { lte: prisma.product.fields.minStock } });
+ }
+ if (noImage) {
+ where.imagePath = null;
+ }
+ if (noSalesDays > 0) {
+ const sinceNoSales = new Date(Date.now() - noSalesDays * 86_400_000);
+ where.saleItems = { none: { sale: { createdAt: { gte: sinceNoSales } } } };
+ }
+ if (expiringDays > 0) {
+ const until = new Date(Date.now() + expiringDays * 86_400_000);
+ where.batches = { some: { quantity: { gt: 0 }, expiresAt: { not: null, lte: until } } };
+ }
+ if (suspicious) {
+ const rows = await getStockSuspects();
+ and.push({ id: { in: rows.map((r) => r.productId) } });
+ }
+ if (and.length > 0) where.AND = and;
 
     const orderBy = (SORTABLE.has(sortParam) ? sortParam : "name") as "name" | "price" | "cost" | "stock" | "minStock" | "createdAt";
 

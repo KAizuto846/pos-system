@@ -93,7 +93,7 @@ export default function VencimientosPage() {
     }
     return (
       <div className="overflow-x-auto -mx-1 px-1">
-       <Table>
+       <Table containerClassName="max-h-[33vh] overflow-y-auto">
                <TableHeader>
                  <TableRow className="border-line">
                    <TableHead className="text-fg-muted">Producto</TableHead>

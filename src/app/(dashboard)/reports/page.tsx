@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
-import {
+import { Search,
   BarChart3, DollarSign, ShoppingCart, TrendingUp, Calendar,
   RefreshCw, Play, User, Clock, ArrowUpDown, Eye, X,
 } from 'lucide-react';
@@ -131,6 +131,9 @@ export default function ReportsPage() {
 
   // Filters
   const [dateFrom, setDateFrom] = useState('');
+ // FEAT-02: busqueda combinable por cajero.
+ const [cashierSearch, setCashierSearch] = useState('');
+ const visibleReports = cashierSearch.trim() ? reports.filter((r) => (((r as { user?: { name?: string; username?: string } }).user?.name || '') + ' ' + ((r as { user?: { username?: string } }).user?.username || '')).toLowerCase().includes(cashierSearch.trim().toLowerCase())) : reports;
   const [dateTo, setDateTo] = useState('');
   const [selectedUserId, setSelectedUserId] = useState<string>('');
 
@@ -284,6 +287,10 @@ export default function ReportsPage() {
               </div>
             )}
 
+            <div className="relative min-w-[200px] flex-1">
+             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
+             <Input value={cashierSearch} onChange={(e) => setCashierSearch(e.target.value)} placeholder="Buscar cajero..." className="h-10 pl-9" aria-label="Buscar por cajero" />
+            </div>
             <Button onClick={fetchReports} disabled={loading} variant="outline" className="gap-2">
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               {loading ? 'Cargando…' : 'Actualizar'}
@@ -384,7 +391,7 @@ export default function ReportsPage() {
                 <Skeleton key={i} className="h-12 w-full bg-line" />
               ))}
             </div>
-          ) : reports.length === 0 ? (
+          ) : visibleReports.length === 0 ? (
             <EmptyState
              icon={BarChart3}
              title="No hay reportes de turno en este período"
@@ -405,7 +412,7 @@ export default function ReportsPage() {
              />
           ) : (
             <div className="overflow-x-auto -mx-1 px-1">
-             <Table>
+             <Table containerClassName="max-h-[33vh] overflow-y-auto">
                            <TableHeader>
                              <TableRow>
                                {isAdmin && <TableHead>Cajero</TableHead>}

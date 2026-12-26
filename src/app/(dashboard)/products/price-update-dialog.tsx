@@ -482,7 +482,7 @@ export function PriceUpdateDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto p-5 sm:p-6">
+        <DialogContent resizable storageKey="price-update" className="max-h-[95vh] w-[min(96vw,1360px)] overflow-y-auto p-5 sm:p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-brand" aria-hidden />

@@ -169,29 +169,23 @@ jobs:
           tag_name: ${{ github.event.inputs.version || github.ref_name }}
           name: 'Helios ${{ github.event.inputs.version || github.ref_name }}'
           body: |
-            ## Helios 0.9.75 - estabilizacion de produccion
+            ## Helios 0.9.76 - ticket de compra en pedidos y filtros combinables
 
-            **Sincronizacion (ADR-0001)**
-            - Eventos con `eventId` global y `syncVersion` unico por dispositivo; receptor idempotente y mapa de IDs entre equipos.
-            - Venta viaja como agregado atomico (venta, lineas, stock, lotes, caja, alertas); ACK por evento; paginacion completa.
-            - `SYNC_SECRET` obligatorio (fail-closed); relay deduplica por `event_id` con retencion configurable.
+            **Pedidos: ticket de compra / nota del proveedor**
+            - Al recibir un pedido se puede adjuntar la foto del ticket (del dispositivo o eligiéndola de la cuenta en la nube configurada en Respaldos) o escribir la nota de texto.
+            - La imagen se comprime a WebP en el navegador (máx. 1600 px), se guarda en `%POS_USER_DATA%/uploads/order-receipts` y se muestra en el detalle del pedido; el listado marca con un clip los pedidos que la tienen.
+            - Endpoints nuevos: `POST/GET/DELETE /api/orders/[id]/receipt` y `GET /api/cloud/files` (solo imágenes de la carpeta sincronizada, con validación de rutas).
 
-            **Inventario, ventas y dinero**
-            - El inventario NUNCA puede quedar negativo: venta rechazada con "Stock insuficiente"; migracion normaliza negativos existentes a 0 con ajuste en el libro.
-            - Libro `StockMovement` como unica fuente; FEFO no consume lotes caducados; precio de catalogo con override solo ADMIN auditado.
-            - Aritmetica en centavos y cambio recalculado en servidor; POS respeta `roundAmount` por regla de impuesto (sin redondeo forzado).
+            **Tablas compactas y filtros combinables**
+            - Las tablas de Productos, Pedidos, Proveedores, Departamentos, Clientes, Reportes, Ventas, Auditoría, Usuarios y Vencimientos ocupan 1/3 de la pantalla con scroll interno y encabezado fijo.
+            - Los filtros se combinan todos entre sí (AND): en Productos la búsqueda + departamento + proveedor + rangos + vista + "sin imagen" + "sin ventas en N días" + "por vencer en N días" se aplican a la vez.
+            - Filtros nuevos: Pedidos (texto, proveedor, rango de fechas), Proveedores (texto, estado, frecuencia), Departamentos (texto, estado), Clientes (nivel, orden), Ventas (folio/producto/código/cajero/método), Usuarios (texto, rol, estado), Reportes (cajero).
 
-            **Respaldos, seguridad y escritorio**
-            - Respaldo v2 con checksum SHA-256 y cifrado AES-256-GCM; restore en dos pasos con respaldo previo.
-            - Rate limit de login persistente, sesion 8 h, contraseña minima 8; CSP y cabeceras de seguridad.
-            - Electron con sandbox, navegacion restringida, IPC saneado y DevTools deshabilitadas en produccion.
+            **Ventanas más cómodas**
+            - Las ventanas de recibir pedidos y de subida masiva de precios son 1/3 más grandes, se pueden arrastrar desde el encabezado y redimensionar desde la esquina (el tamaño se recuerda por ventana). El detalle de pedido también es redimensionable.
 
-            **Diseno y flujo inicial**
-            - Radios de botones y tarjetas mas contenidos; colores centralizados en tokens/paleta.
-            - Wizard de primer uso con validacion alineada al servidor y errores visibles.
-
-            ### Instalacion
-            1. Descarga `Helios-Setup-0.9.75.exe` y verifica su hash con `SHA256SUMS.txt`.
+            ### Instalación
+            1. Descarga `Helios-Setup-0.9.76.exe` y verifica su hash con `SHA256SUMS.txt`.
             2. Ejecuta el instalador.
           files: |
             dist-electron/*.exe

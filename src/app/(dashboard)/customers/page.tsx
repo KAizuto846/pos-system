@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import toast from 'react-hot-toast';
 import { Search, Plus, Edit, Trash2, Fingerprint, User, Loader2, Star, TrendingUp, Clock, ClipboardList, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
@@ -63,6 +64,17 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+ // FEAT-02: filtros combinables (nivel + orden) sobre la busqueda existente.
+ const [tierFilter, setTierFilter] = useState('all');
+ const [sortBy, setSortBy] = useState<'visits' | 'name' | 'spent'>('visits');
+ const visibleCustomers = useMemo(() => {
+ const list = customers.filter((c) => (tierFilter === 'all' ? true : c.tier === tierFilter));
+ return [...list].sort((a, b) => {
+ if (sortBy === 'name') return a.name.localeCompare(b.name);
+ if (sortBy === 'spent') return b.totalSpent - a.totalSpent;
+ return b.purchaseCount - a.purchaseCount;
+ });
+ }, [customers, tierFilter, sortBy]);
   const [showAddModal, setShowAddModal] = useState(false);
  useEffect(() => { const params = new URLSearchParams(window.location.search); if (params.get('nuevo') === '1') setShowAddModal(true); const q = params.get('q'); if (q) setSearch(q); }, []);
 
@@ -357,8 +369,32 @@ export default function CustomersPage() {
           <p>{search ? 'No se encontraron clientes' : 'No hay clientes registrados'}</p>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {customers.map((c) => (
+ <>
+        <div className="flex flex-wrap items-center gap-2">
+ <Select value={tierFilter} onValueChange={setTierFilter}>
+ <SelectTrigger className="h-9 w-[150px]" aria-label="Filtrar por nivel"><SelectValue placeholder="Nivel" /></SelectTrigger>
+ <SelectContent>
+ <SelectItem value="all">Todos los niveles</SelectItem>
+ <SelectItem value="bronze">Bronce</SelectItem>
+ <SelectItem value="silver">Plata</SelectItem>
+ <SelectItem value="gold">Oro</SelectItem>
+ </SelectContent>
+ </Select>
+ <Select value={sortBy} onValueChange={(v) => setSortBy(v as 'visits' | 'name' | 'spent')}>
+ <SelectTrigger className="h-9 w-[170px]" aria-label="Ordenar clientes"><SelectValue placeholder="Ordenar" /></SelectTrigger>
+ <SelectContent>
+ <SelectItem value="visits">Más visitas</SelectItem>
+ <SelectItem value="name">Por nombre (A-Z)</SelectItem>
+ <SelectItem value="spent">Mayor gasto</SelectItem>
+ </SelectContent>
+ </Select>
+ {(tierFilter !== 'all' || sortBy !== 'visits') && (
+ <Button variant="ghost" size="sm" className="h-9 text-xs" onClick={() => { setTierFilter('all'); setSortBy('visits'); }}>Limpiar</Button>
+ )}
+ <span className="text-caption text-fg-subtle">{visibleCustomers.length} de {customers.length}</span>
+</div>
+<div className="grid max-h-[36vh] gap-4 overflow-y-auto pr-1 md:grid-cols-2 lg:grid-cols-3">
+          {visibleCustomers.map((c) => (
             <Card
               key={c.id}
               className="cursor-pointer border-line bg-surface-2 hover:border-line-strong transition-colors"
@@ -395,6 +431,7 @@ export default function CustomersPage() {
             </Card>
           ))}
         </div>
+ </>
       )}
 
       {/* Add Modal */}

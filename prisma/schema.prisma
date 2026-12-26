@@ -395,6 +395,12 @@ model SupplierOrder {
   items           SupplierOrderItem[]
   deliveryNotices DeliveryNotice[]
 
+  // Ticket de compra adjunto en la recepcion: imagen (webp en POS_USER_DATA)
+  // o la nota que envio el proveedor como texto.
+  receiptImagePath String? @map("receipt_image_path")
+  receiptNote String? @map("receipt_note")
+  receiptUpdatedAt DateTime? @map("receipt_updated_at")
+
   @@index([supplierId])
   @@index([status])
   @@index([createdById])
