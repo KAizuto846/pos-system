@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import toast from 'react-hot-toast';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -42,6 +43,19 @@ interface Department {
 
 export default function DepartmentsContent() {
   const [departments, setDepartments] = useState<Department[]>([]);
+ // FEAT-02: filtros combinables (busqueda + estado).
+ const [searchQuery, setSearchQuery] = useState('');
+ const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+ const filteredDepartments = useMemo(() => {
+ const q = searchQuery.trim().toLowerCase();
+ return departments.filter((d) => {
+ if (statusFilter === 'active' && !d.active) return false;
+ if (statusFilter === 'inactive' && d.active) return false;
+ if (!q) return true;
+ return [d.name, d.description].some((v) => (v || '').toLowerCase().includes(q));
+ });
+ }, [departments, searchQuery, statusFilter]);
+ const hasFilters = Boolean(searchQuery.trim()) || statusFilter !== 'all';
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -192,10 +206,31 @@ export default function DepartmentsContent() {
         </Dialog>
       </div>
 
-      <Card className="border-line bg-surface-2">
+      <div className="flex flex-wrap items-center gap-2">
+ <div className="relative min-w-[200px] flex-1">
+ <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-subtle" />
+ <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Buscar departamento por nombre o descripción..." className="h-9 pl-9" aria-label="Buscar departamentos" />
+ </div>
+ <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as 'all' | 'active' | 'inactive')}>
+ <SelectTrigger className="h-9 w-[150px]" aria-label="Filtrar por estado"><SelectValue placeholder="Estado" /></SelectTrigger>
+ <SelectContent>
+ <SelectItem value="all">Todos los estados</SelectItem>
+ <SelectItem value="active">Solo activos</SelectItem>
+ <SelectItem value="inactive">Solo inactivos</SelectItem>
+ </SelectContent>
+ </Select>
+ {hasFilters && (
+ <Button variant="ghost" size="sm" className="h-9 text-xs" onClick={() => { setSearchQuery(''); setStatusFilter('all'); }}>
+ <X className="mr-1 h-3.5 w-3.5" /> Limpiar
+ </Button>
+ )}
+ <span className="text-caption text-fg-subtle">{filteredDepartments.length} de {departments.length}</span>
+ </div>
+
+ <Card className="border-line bg-surface-2">
         <CardContent className="p-0">
           <div className="overflow-x-auto -mx-1 px-1">
-           <Table>
+           <Table containerClassName="max-h-[33vh] overflow-y-auto">
                        <TableHeader>
                          <TableRow>
                            <TableHead>Nombre</TableHead>
@@ -215,14 +250,14 @@ export default function DepartmentsContent() {
                                ))}
                              </TableRow>
                            ))
-                         ) : departments.length === 0 ? (
+                         ) : filteredDepartments.length === 0 ? (
                            <TableRow>
                              <TableCell colSpan={4} className="text-center text-fg-muted py-8">
-                               Sin departamentos aún
+                               {hasFilters ? 'Ningún departamento coincide con los filtros' : 'Sin departamentos aún'}
                              </TableCell>
                            </TableRow>
                          ) : (
-                           departments.map((dept) => (
+                           filteredDepartments.map((dept) => (
                              <TableRow key={dept.id}>
                                <TableCell className="font-medium text-fg">{dept.name}</TableCell>
                                <TableCell className="text-fg-muted">{dept.description || '—'}</TableCell>

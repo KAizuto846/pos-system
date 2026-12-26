@@ -7,7 +7,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Plus, Eye, CheckCircle, Package, Search,
   Calendar, Clock, Calculator, Trash2, Columns, PlusCircle,
-  Download, Image as ImageIcon, FileText, AlertCircle, History, AlertTriangle, X,
+  Download, Image as ImageIcon, FileText, AlertCircle, History, AlertTriangle, X, Paperclip,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useSession } from 'next-auth/react';
@@ -49,6 +49,7 @@ import {
 } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
+import OrderReceiptPanel from '@/components/OrderReceiptPanel';
 
 // ─── Types ───
 interface Supplier {
@@ -108,6 +109,7 @@ interface ReceiveExtra {
 interface Order {
   id: number; supplierId: number; status: string; notes: string;
   createdAt: string; supplier: Supplier; items: OrderItem[];
+  receiptNote?: string | null; receiptImagePath?: string | null;
   createdBy?: { id: number; name: string } | null;
   receivedBy?: { id: number; name: string } | null;
 }
@@ -284,6 +286,17 @@ export default function OrdersPage() {
   const [paymentMethods, setPaymentMethods] = useState<Array<{ id: number; name: string; affectsCash: boolean }>>([]);
   const [receivePaymentMethodId, setReceivePaymentMethodId] = useState('');
   const [receiveNoteTotal, setReceiveNoteTotal] = useState('');
+  // FEAT-01: ticket de compra / nota de la recepción.
+  const [receiptNote, setReceiptNote] = useState('');
+  const [receiptLocalImage, setReceiptLocalImage] = useState<string | null>(null);
+  const [receiptCloudFile, setReceiptCloudFile] = useState<string | null>(null);
+  const [receiptExistingUrl, setReceiptExistingUrl] = useState<string | null>(null);
+  const [receiptRemoveExisting, setReceiptRemoveExisting] = useState(false);
+  // FEAT-02: filtros combinables de la lista de pedidos.
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderSupplierFilter, setOrderSupplierFilter] = useState('all');
+  const [orderDateFrom, setOrderDateFrom] = useState('');
+  const [orderDateTo, setOrderDateTo] = useState('');
   const [draftRestored, setDraftRestored] = useState(false);
 
   // ── Create form ──
@@ -345,6 +358,10 @@ export default function OrdersPage() {
     setLoading(true);
     try {
       const params = new URLSearchParams({ page: String(pageNum), limit: '25' });
+      if (orderSearch.trim()) params.set('q', orderSearch.trim());
+      if (orderSupplierFilter !== 'all') params.set('supplierId', orderSupplierFilter);
+      if (orderDateFrom) params.set('dateFrom', orderDateFrom);
+      if (orderDateTo) params.set('dateTo', orderDateTo);
       const res = await fetch(`/api/orders?${params}`, { signal });
       if (!res.ok) throw new Error('Error al cargar pedidos');
       const data: { orders: Order[]; pagination: Pagination } = await res.json();
@@ -362,7 +379,7 @@ export default function OrdersPage() {
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
-  }, []);
+  }, [orderSearch, orderSupplierFilter, orderDateFrom, orderDateTo]);
 
   const fetchSuppliers = useCallback(() => {
     fetch('/api/suppliers')
@@ -386,6 +403,14 @@ export default function OrdersPage() {
       controller.abort();
     };
   }, [fetchOrders, fetchSuppliers]);
+
+  // FEAT-02: recargar la lista cuando cambian los filtros (con retardo para no disparar por tecla).
+  const orderFiltersStarted = useRef(false);
+  useEffect(() => {
+   if (!orderFiltersStarted.current) { orderFiltersStarted.current = true; return; }
+   const timer = setTimeout(() => { fetchOrders(1); }, 300);
+   return () => clearTimeout(timer);
+  }, [orderSearch, orderSupplierFilter, orderDateFrom, orderDateTo, fetchOrders]);
 
   const resetForm = () => {
     setFormSupplierId(''); setFormNotes(''); setDateFrom(weekAgoStr());
@@ -845,12 +870,25 @@ export default function OrdersPage() {
     setExtraGhostName(''); setExtraGhostQty('1'); setExtraGhostCost('0'); setExtraGhostPrice('0');
     setReceivePaymentMethodId('');
     setReceiveNoteTotal('');
+    setReceiptLocalImage(null);
+    setReceiptCloudFile(null);
+    setReceiptRemoveExisting(false);
+    setReceiptNote(order.receiptNote || '');
+    setReceiptExistingUrl(order.receiptImagePath ? `/api/orders/${order.id}/receipt?image=1` : null);
   };
 
   const openReceiveDialog = (order: Order) => {
     setSelectedOrder(order);
     resetReceiveState(order);
     setDraftRestored(false);
+    fetch(`/api/orders/${order.id}/receipt`)
+    .then(r => (r.ok ? r.json() : null))
+    .then((meta) => {
+     if (!meta) return;
+     setReceiptNote((prev) => prev || meta.note || '');
+     if (meta.hasImage) setReceiptExistingUrl(`/api/orders/${order.id}/receipt?image=1&v=${Date.now()}`);
+    })
+    .catch(() => {});
     try {
       const raw = localStorage.getItem(receiveDraftKey(order.id));
       if (raw) {
@@ -862,6 +900,7 @@ export default function OrdersPage() {
           prices?: Record<number, string>;
           barcodes?: Record<number, string>;
           extras?: ReceiveExtra[];
+          receiptNote?: string;
         };
         if (d.quantities) setReceiveQuantities(d.quantities);
         if (d.finalStocks) setReceiveFinalStocks(d.finalStocks);
@@ -870,6 +909,7 @@ export default function OrdersPage() {
         if (d.prices) setReceivePrices(d.prices);
         if (d.barcodes) setReceiveBarcodes(d.barcodes);
         if (Array.isArray(d.extras)) setReceiveExtras(d.extras);
+        if (typeof d.receiptNote === 'string') setReceiptNote(d.receiptNote);
         setDraftRestored(true);
       }
     } catch {
@@ -898,13 +938,14 @@ export default function OrdersPage() {
       prices: receivePrices,
       barcodes: receiveBarcodes,
       extras: receiveExtras,
+      receiptNote,
     };
     try {
       localStorage.setItem(receiveDraftKey(selectedOrder.id), JSON.stringify(draft));
     } catch {
       // Almacenamiento lleno o bloqueado: se ignora
     }
-  }, [receiveOpen, selectedOrder, receiveQuantities, receiveFinalStocks, receiveBatches, receiveCosts, receivePrices, receiveBarcodes, receiveExtras]);
+  }, [receiveOpen, selectedOrder, receiveQuantities, receiveFinalStocks, receiveBatches, receiveCosts, receivePrices, receiveBarcodes, receiveExtras, receiptNote]);
 
   const extraTotalCost = receiveExtras.reduce((s, e) => {
     const qty = parseInt(e.quantity) || 0;
@@ -1006,6 +1047,9 @@ export default function OrdersPage() {
           })),
           paymentMethodId: receivePaymentMethodId && receivePaymentMethodId !== '__none__' ? parseInt(receivePaymentMethodId) : null,
           totalNote: receiveNoteTotal ? parseFloat(receiveNoteTotal) : null,
+          receiptNote: receiptNote.trim() || undefined,
+          receiptImageDataUrl: receiptLocalImage || undefined,
+          receiptCloudFile: receiptCloudFile || undefined,
         }),
       });
       if (!res.ok) {
@@ -1013,7 +1057,15 @@ export default function OrdersPage() {
         toast.error(data.error || 'Error al recibir pedido');
       } else {
         toast.success('Recepción guardada');
+        if (receiptRemoveExisting && !receiptLocalImage && !receiptCloudFile) {
+         fetch(`/api/orders/${selectedOrder.id}/receipt`, { method: 'DELETE' }).catch(() => {});
+        }
         localStorage.removeItem(receiveDraftKey(selectedOrder.id));
+        setReceiptLocalImage(null);
+        setReceiptCloudFile(null);
+        setReceiptRemoveExisting(false);
+        setReceiptNote('');
+        setReceiptExistingUrl(null);
         setReceiveOpen(false);
         setSelectedOrder(null);
         fetchOrders(orderPage);
@@ -1958,6 +2010,24 @@ export default function OrdersPage() {
       {/* ── Orders List ── */}
       <Card className="border-line bg-surface-2">
        <CardContent className="p-0">
+       <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
+        <div className="relative min-w-[200px] flex-1">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-subtle" />
+        <Input value={orderSearch} onChange={e => setOrderSearch(e.target.value)} placeholder="Buscar pedido, proveedor, producto o código..." className="h-8 pl-8 text-xs" />
+        </div>
+        <Select value={orderSupplierFilter} onValueChange={setOrderSupplierFilter}>
+        <SelectTrigger className="h-8 w-[170px] text-xs" aria-label="Filtrar por proveedor"><SelectValue placeholder="Proveedor" /></SelectTrigger>
+        <SelectContent>
+        <SelectItem value="all">Todos los proveedores</SelectItem>
+        {suppliers.map((sp) => (<SelectItem key={sp.id} value={String(sp.id)}>{sp.name}</SelectItem>))}
+        </SelectContent>
+        </Select>
+        <Input type="date" value={orderDateFrom} onChange={e => setOrderDateFrom(e.target.value)} className="h-8 w-[136px] text-xs" aria-label="Desde" title="Desde" />
+        <Input type="date" value={orderDateTo} onChange={e => setOrderDateTo(e.target.value)} className="h-8 w-[136px] text-xs" aria-label="Hasta" title="Hasta" />
+        {(orderSearch || orderSupplierFilter !== 'all' || orderDateFrom || orderDateTo) && (
+        <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => { setOrderSearch(''); setOrderSupplierFilter('all'); setOrderDateFrom(''); setOrderDateTo(''); }}>Limpiar filtros</Button>
+        )}
+       </div>
        <div className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2" role="tablist" aria-label="Vistas de pedidos">
        {([
        ['incoming', 'Por recibir', orderIncoming.length],
@@ -1979,7 +2049,7 @@ export default function OrdersPage() {
        </button>
        ))}
        </div>
-       <Table>
+       <Table containerClassName="max-h-[33vh] overflow-y-auto">
        <TableHeader>
        <TableRow>
        <TableHead>ID</TableHead>
@@ -2023,7 +2093,7 @@ export default function OrdersPage() {
                         <div className="text-fg-muted">Recibió: <span className="text-fg-muted">{order.receivedBy?.name || '—'}</span></div>
                       </div>
                     </TableCell>
-                    <TableCell>{getStatusBadge(order.status)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{getStatusBadge(order.status)}{(order.receiptNote || order.receiptImagePath) && (<Paperclip className="ml-1.5 inline h-3.5 w-3.5 text-fg-subtle" aria-label="Con ticket o nota" />)}</TableCell>
                     <TableCell className="text-fg-muted">{order.items.length}</TableCell>
                     <TableCell className="text-fg-muted">{totalQty}</TableCell>
                     <TableCell>
@@ -2108,7 +2178,7 @@ export default function OrdersPage() {
 
       {/* ── Receive Dialog ── */}
       <Dialog open={receiveOpen} onOpenChange={o => { setReceiveOpen(o); if (!o) setSelectedOrder(null); }}>
-        <DialogContent className="flex max-h-[92vh] flex-col overflow-hidden max-w-4xl md:max-w-5xl xl:max-w-6xl">
+        <DialogContent resizable storageKey="order-receive" className="flex h-[92vh] w-[min(96vw,1500px)] flex-col overflow-hidden">
           <DialogHeader className="shrink-0">
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle className="h-5 w-5 text-brand" />
@@ -2361,6 +2431,18 @@ export default function OrdersPage() {
                 </div>
               </div>
 
+              <OrderReceiptPanel
+               note={receiptNote}
+               onNoteChange={setReceiptNote}
+               localImage={receiptLocalImage}
+               onLocalImage={setReceiptLocalImage}
+               cloudFile={receiptCloudFile}
+               onCloudFile={setReceiptCloudFile}
+               existingImageUrl={receiptExistingUrl}
+               removeExisting={receiptRemoveExisting}
+               onRemoveExisting={setReceiptRemoveExisting}
+               disabled={receiveLoading}
+              />
               {/* Total de la nota + método de pago */}
               <div className="rounded-md border border-line bg-surface-2/40 p-3 space-y-3">
                 <span className="text-sm font-medium text-fg-muted">Total de la nota pagada</span>
@@ -2416,7 +2498,7 @@ export default function OrdersPage() {
 
       {/* ── Order Detail Dialog (with Export) ── */}
       <Dialog open={detailOpen} onOpenChange={o => { setDetailOpen(o); if (!o) { setSelectedOrder(null); setEditMode(false); setExportOpen(false); setRemovedItemIds([]); setEditItemResults([]); } }}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent resizable storageKey="order-detail" className="max-h-[92vh] w-[min(94vw,1200px)] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               Pedido #{selectedOrder?.id}
@@ -2435,6 +2517,19 @@ export default function OrdersPage() {
           </DialogHeader>
           {selectedOrder && (
             <>
+              {selectedOrder.receiptNote || selectedOrder.receiptImagePath ? (
+               <div className="rounded-md border border-line bg-surface-2/60 p-3 space-y-2">
+               <p className="text-small font-medium text-fg-muted flex items-center gap-1.5"><Paperclip className="h-3.5 w-3.5" aria-hidden /> Ticket de compra / nota</p>
+               {selectedOrder.receiptNote && <p className="whitespace-pre-wrap text-small text-fg">{selectedOrder.receiptNote}</p>}
+               {selectedOrder.receiptImagePath && (
+               <a href={`/api/orders/${selectedOrder.id}/receipt?image=1`} target="_blank" rel="noreferrer" title="Abrir la imagen del ticket">
+               {/* eslint-disable-next-line @next/next/no-img-element */}
+               <img src={`/api/orders/${selectedOrder.id}/receipt?image=1`} alt="Ticket de compra del pedido" className="max-h-56 rounded-md border border-line bg-surface object-contain" />
+               </a>
+               )}
+               </div>
+              ) : null}
+
               {/* Export buttons + column selector */}
               <div className="flex flex-col gap-2">
                 <div className="flex gap-2 justify-end">

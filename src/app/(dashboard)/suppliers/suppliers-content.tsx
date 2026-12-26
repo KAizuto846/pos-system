@@ -5,10 +5,10 @@
 // - "Fechas fijas del mes" (ej. 1 y 15)
 // - "No definitivo" → solo nota libre, no genera fechas
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import toast from 'react-hot-toast';
 import { baseOccurrences, addDaysKey } from '@/lib/supplier-visits';
-import { Plus, Pencil, Trash2, CalendarDays } from 'lucide-react';
+import { Plus, Pencil, Trash2, CalendarDays, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -87,6 +87,24 @@ function todayKey(): string {
 
 export default function SuppliersContent() {
  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+ // FEAT-02: filtros combinables (búsqueda + estado + frecuencia).
+ const [searchQuery, setSearchQuery] = useState('');
+ const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+ const [freqFilter, setFreqFilter] = useState('all');
+ const filteredSuppliers = useMemo(() => {
+ const q = searchQuery.trim().toLowerCase();
+ return suppliers.filter((sp) => {
+ if (statusFilter === 'active' && !sp.active) return false;
+ if (statusFilter === 'inactive' && sp.active) return false;
+ if (freqFilter !== 'all') {
+ const ft = sp.frequencyType && sp.frequencyType !== 'none' ? sp.frequencyType : 'none';
+ if (ft !== freqFilter) return false;
+ }
+ if (!q) return true;
+ return [sp.name, sp.contact, sp.phone, sp.email].some((v) => (v || '').toLowerCase().includes(q));
+ });
+ }, [suppliers, searchQuery, statusFilter, freqFilter]);
+ const hasFilters = Boolean(searchQuery.trim()) || statusFilter !== 'all' || freqFilter !== 'all';
  const [loading, setLoading] = useState(true);
  const [createOpen, setCreateOpen] = useState(false);
  const [editOpen, setEditOpen] = useState(false);
@@ -393,10 +411,42 @@ export default function SuppliersContent() {
  </Dialog>
  </div>
 
+ {/* FEAT-02: filtros combinables */}
+ <div className="flex flex-wrap items-center gap-2">
+ <div className="relative min-w-[200px] flex-1">
+ <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-subtle" />
+ <Input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Buscar proveedor por nombre, contacto, teléfono o correo..." className="h-9 pl-9" aria-label="Buscar proveedores" />
+ </div>
+ <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as 'all' | 'active' | 'inactive')}>
+ <SelectTrigger className="h-9 w-[150px]" aria-label="Filtrar por estado"><SelectValue placeholder="Estado" /></SelectTrigger>
+ <SelectContent>
+ <SelectItem value="all">Todos los estados</SelectItem>
+ <SelectItem value="active">Solo activos</SelectItem>
+ <SelectItem value="inactive">Solo inactivos</SelectItem>
+ </SelectContent>
+ </Select>
+ <Select value={freqFilter} onValueChange={setFreqFilter}>
+ <SelectTrigger className="h-9 w-[170px]" aria-label="Filtrar por frecuencia"><SelectValue placeholder="Frecuencia" /></SelectTrigger>
+ <SelectContent>
+ <SelectItem value="all">Toda frecuencia</SelectItem>
+ <SelectItem value="none">Sin frecuencia</SelectItem>
+ <SelectItem value="days">Cada X días</SelectItem>
+ <SelectItem value="dates">Fechas del mes</SelectItem>
+ <SelectItem value="unsure">No definitivo</SelectItem>
+ </SelectContent>
+ </Select>
+ {hasFilters && (
+ <Button variant="ghost" size="sm" className="h-9 text-xs" onClick={() => { setSearchQuery(''); setStatusFilter('all'); setFreqFilter('all'); }}>
+ <X className="mr-1 h-3.5 w-3.5" /> Limpiar
+ </Button>
+ )}
+ <span className="text-caption text-fg-subtle">{filteredSuppliers.length} de {suppliers.length}</span>
+ </div>
+
  <Card className="border-line bg-surface-2">
  <CardContent className="p-0">
  <div className="overflow-x-auto -mx-1 px-1">
- <Table>
+ <Table containerClassName="max-h-[33vh] overflow-y-auto">
  <TableHeader>
  <TableRow>
  <TableHead>Nombre</TableHead>
@@ -419,14 +469,14 @@ export default function SuppliersContent() {
  ))}
  </TableRow>
  ))
- ) : suppliers.length === 0 ? (
+ ) : filteredSuppliers.length === 0 ? (
  <TableRow>
  <TableCell colSpan={7} className="text-center text-fg-muted py-8">
- No hay proveedores aún
+ {hasFilters ? 'Ningún proveedor coincide con los filtros' : 'No hay proveedores aún'}
  </TableCell>
  </TableRow>
  ) : (
- suppliers.map((supplier) => (
+ filteredSuppliers.map((supplier) => (
  <TableRow key={supplier.id}>
  <TableCell className="font-medium text-fg">{supplier.name}</TableCell>
  <TableCell className="text-fg-muted">{supplier.contact || '—'}</TableCell>

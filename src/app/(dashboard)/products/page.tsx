@@ -165,27 +165,34 @@ export default function ProductsPage() {
   const [filterMinStockMin, setFilterMinStockMin] = useState('');
   const [filterMinStockMax, setFilterMinStockMax] = useState('');
  const [lowStockOnly, setLowStockOnly] = useState(false);
+ // FEAT-02: condiciones extra combinables con todo lo demás.
+ const [viewOut, setViewOut] = useState(false);
+ const [filterNoImage, setFilterNoImage] = useState(false);
+ const [filterNoSalesDays, setFilterNoSalesDays] = useState('');
+ const [filterExpiringDays, setFilterExpiringDays] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const advancedFields = [filterPriceMin, filterPriceMax, filterCostMin, filterCostMax, filterStockMin, filterStockMax, filterMinStockMin, filterMinStockMax];
+  const advancedFields = [filterPriceMin, filterPriceMax, filterCostMin, filterCostMax, filterStockMin, filterStockMax, filterMinStockMin, filterMinStockMax, filterNoSalesDays, filterExpiringDays];
   const advancedActive = advancedFields.filter(Boolean).length;
   const clearAdvanced = () => {
-  setFilterPriceMin(''); setFilterPriceMax(''); setFilterCostMin(''); setFilterCostMax('');
-  setFilterStockMin(''); setFilterStockMax(''); setFilterMinStockMin(''); setFilterMinStockMax('');
+   setFilterPriceMin(''); setFilterPriceMax(''); setFilterCostMin(''); setFilterCostMax('');
+   setFilterStockMin(''); setFilterStockMax(''); setFilterMinStockMin(''); setFilterMinStockMax('');
+   setFilterNoImage(false); setFilterNoSalesDays(''); setFilterExpiringDays(''); setViewOut(false);
   };
   // Chips de vista (§11): aplican filtros y los reflejan en ?vista= para que
   // el enlace se pueda compartir/recargar.
   const applyQuick = (k: 'all' | 'active' | 'inactive' | 'low' | 'out') => {
-    setLowStockOnly(k === 'low');
-    setFilterActive(k === 'all' ? 'all' : k === 'inactive' ? 'false' : 'true');
-    setFilterStockMin(k === 'out' ? '0' : '');
-    setFilterStockMax(k === 'out' ? '0' : '');
-    try {
-      const u = new URL(window.location.href);
-      u.searchParams.set('vista', k);
-      window.history.replaceState(null, '', u.toString());
-    } catch {
-      // sin URL disponible: solo queda el estado local
-    }
+   // Los chips solo cambian su propia dimensión (estado / stock bajo / agotados):
+   // los departamentos, proveedor, rangos y búsqueda siguen aplicados (AND).
+   setLowStockOnly(k === 'low');
+   setViewOut(k === 'out');
+   setFilterActive(k === 'all' ? 'all' : k === 'inactive' ? 'false' : 'true');
+   try {
+   const u = new URL(window.location.href);
+   u.searchParams.set('vista', k);
+   window.history.replaceState(null, '', u.toString());
+   } catch {
+   // sin URL disponible: solo queda el estado local
+   }
   };
 
  const [counts, setCounts] = useState<{ total: number; active: number; inactive: number; lowStock: number; outOfStock: number } | null>(null);
@@ -240,6 +247,7 @@ export default function ProductsPage() {
     search, filterDepartment, filterSupplier, filterActive, filterPiece,
     filterPriceMin, filterPriceMax, filterCostMin, filterCostMax,
     filterStockMin, filterStockMax, filterMinStockMin, filterMinStockMax,
+ lowStockOnly, viewOut, filterNoImage, filterNoSalesDays, filterExpiringDays,
   ].join('|');
 
   useEffect(() => {
@@ -365,6 +373,10 @@ export default function ProductsPage() {
     if (filterMinStockMin) params.set('minStockMin', filterMinStockMin);
     if (filterMinStockMax) params.set('minStockMax', filterMinStockMax);
  if (lowStockOnly) params.set('lowStock', 'true');
+ if (viewOut) params.set('out', 'true');
+ if (filterNoImage) params.set('noImage', 'true');
+ if (filterNoSalesDays) params.set('noSalesDays', filterNoSalesDays);
+ if (filterExpiringDays) params.set('expiringDays', filterExpiringDays);
     params.set('page', String(pageNum));
     params.set('limit', String(LIMIT));
 
@@ -396,7 +408,7 @@ export default function ProductsPage() {
     }
   }, [search, filterDepartment, filterSupplier, filterActive,
       filterPriceMin, filterPriceMax, filterCostMin, filterCostMax,
-      filterStockMin, filterStockMax, filterMinStockMin, filterMinStockMax, lowStockOnly]);
+      filterStockMin, filterStockMax, filterMinStockMin, filterMinStockMax, lowStockOnly, viewOut, filterNoImage, filterNoSalesDays, filterExpiringDays]);
  const refreshAfterPriceChange = useCallback(() => {
  setSelectedMap({});
  fetchProducts(1, false);
@@ -1110,11 +1122,11 @@ export default function ProductsPage() {
  // Rail rápido de estado: la píldora activa usa tokens (bg-fg / text-canvas)
  // para que también se lea en tema oscuro.
  const quickStatus = {
- all: filterActive === 'all' && !lowStockOnly && filterStockMax !== '0',
- active: filterActive === 'true' && !lowStockOnly && filterStockMax !== '0',
- inactive: filterActive === 'false' && !lowStockOnly,
- low: lowStockOnly,
- out: filterStockMax === '0' && filterStockMin === '0',
+  all: filterActive === 'all' && !lowStockOnly && !viewOut,
+  active: filterActive === 'true' && !lowStockOnly && !viewOut,
+  inactive: filterActive === 'false' && !lowStockOnly && !viewOut,
+  low: lowStockOnly,
+  out: viewOut,
  };
  const quickItems: PillTabItem[] = [
  { id: 'all', label: 'Todos', count: counts?.total, dotClassName: 'bg-brand' },
@@ -1401,6 +1413,21 @@ export default function ProductsPage() {
  </div>
  </div>
  </fieldset>
+ <fieldset className="rounded-xl border border-line bg-surface-2 p-3 lg:col-span-2">
+  <legend className="px-1 text-caption font-semibold text-fg-subtle">Condiciones extra</legend>
+  <div className="flex flex-wrap items-end gap-4">
+  <label className="flex items-center gap-2 pb-1 text-small text-fg-muted"><input type="checkbox" checked={filterNoImage} onChange={(e) => setFilterNoImage(e.target.checked)} className="h-4 w-4" /> Sin imagen</label>
+  <div className="space-y-1.5">
+  <Label htmlFor="f-nosales" className="text-caption text-fg-subtle">Sin ventas en (días)</Label>
+  <Input id="f-nosales" type="number" min="1" placeholder="ej. 90" value={filterNoSalesDays} onChange={(e) => setFilterNoSalesDays(e.target.value)} className="h-9 w-28 rounded-lg border-line bg-surface font-mono tabular-nums" />
+  </div>
+  <div className="space-y-1.5">
+  <Label htmlFor="f-expiring" className="text-caption text-fg-subtle">Por vencer en (días)</Label>
+  <Input id="f-expiring" type="number" min="1" placeholder="ej. 30" value={filterExpiringDays} onChange={(e) => setFilterExpiringDays(e.target.value)} className="h-9 w-28 rounded-lg border-line bg-surface font-mono tabular-nums" />
+  </div>
+  </div>
+  <p className="mt-2 text-caption text-fg-subtle">La vista (píldoras), la búsqueda, clasificación, rangos y estas condiciones se aplican todas a la vez.</p>
+ </fieldset>
  </div>
  </div>
  )}
@@ -1513,7 +1540,7 @@ export default function ProductsPage() {
       <CardContent className="p-0">
       {/* min-w-0 + overflow-x-auto: la tabla scrollea por dentro en móvil sin romper la página */}
       <div className="overflow-x-auto">
-           <Table>
+           <Table containerClassName="max-h-[33vh] overflow-y-auto">
                        <TableHeader>
                          <TableRow>
  <TableHead className="w-8 pr-0">

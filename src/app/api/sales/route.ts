@@ -48,7 +48,23 @@ export async function GET(request: Request) {
       createdAt.lte = end;
     }
 
-    const where = Object.keys(createdAt).length > 0 ? { createdAt } : {};
+    // FEAT-02: filtros combinables de ventas (texto y metodo de pago con las fechas).
+ const qSale = (searchParams.get("q") || "").trim();
+ const paymentMethodId = positiveInt(searchParams.get("paymentMethodId"), 0);
+ const andSale: Record<string, unknown>[] = [];
+ if (Object.keys(createdAt).length > 0) andSale.push({ createdAt });
+ if (paymentMethodId > 0) andSale.push({ paymentMethodId });
+ if (qSale) {
+ const or: Record<string, unknown>[] = [
+ { items: { some: { product: { name: { contains: qSale } } } } },
+ { items: { some: { product: { barcode: { contains: qSale } } } } },
+ { paymentMethod: { name: { contains: qSale } } },
+ { user: { name: { contains: qSale } } },
+ ];
+ if (/^#?\d+$/.test(qSale)) or.unshift({ id: parseInt(qSale.replace("#", ""), 10) });
+ andSale.push({ OR: or });
+ }
+ const where = andSale.length > 0 ? { AND: andSale } : {};
     const [sales, total] = await Promise.all([
       prisma.sale.findMany({
         where,

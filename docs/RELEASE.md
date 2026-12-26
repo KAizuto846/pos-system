@@ -52,6 +52,8 @@
 
 ## Estado actual
 
+- **v0.9.76 publicada** en `KAizuto846/pos-system` (tag `v0.9.76`).
+
 - **v0.9.75 publicada** en `KAizuto846/pos-system` (tag `v0.9.75`, assets:
   `Helios-Setup-0.9.75.exe`, `.blockmap`, `latest.yml`, `SHA256SUMS.txt`).
 - CI y release con gates en Ubuntu + build Windows; borrador revisado y publicado.

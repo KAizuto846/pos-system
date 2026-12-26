@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Plus, Pencil, Trash2, Power, PowerOff } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { Plus, Pencil, Trash2, Power, PowerOff, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -53,6 +53,20 @@ interface User {
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
+ // FEAT-02: filtros combinables (busqueda + rol + estado).
+ const [userSearch, setUserSearch] = useState('');
+ const [roleFilter, setRoleFilter] = useState('all');
+ const [statusFilter, setStatusFilter] = useState('all');
+ const visibleUsers = useMemo(() => {
+ const q = userSearch.trim().toLowerCase();
+ return users.filter((u) => {
+ if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+ if (statusFilter === 'active' && !u.active) return false;
+ if (statusFilter === 'inactive' && u.active) return false;
+ if (!q) return true;
+ return [u.name, u.username, u.recoveryEmail || '', u.whatsappPhone || ''].some((v) => v.toLowerCase().includes(q));
+ });
+ }, [users, userSearch, roleFilter, statusFilter]);
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -286,10 +300,34 @@ export default function UsersPage() {
         </Dialog>
       </div>
 
-      <Card className="border-line bg-surface-2">
+      <div className="flex flex-wrap items-center gap-2">
+ <div className="relative min-w-[200px] flex-1">
+ <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-subtle" />
+ <Input value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Buscar usuario..." className="h-9 pl-9" aria-label="Buscar usuarios" />
+ </div>
+ <Select value={roleFilter} onValueChange={setRoleFilter}>
+ <SelectTrigger className="h-9 w-[150px]" aria-label="Filtrar por rol"><SelectValue placeholder="Rol" /></SelectTrigger>
+ <SelectContent>
+ <SelectItem value="all">Todos los roles</SelectItem>
+ <SelectItem value="ADMIN">Administrador</SelectItem>
+ <SelectItem value="CASHIER">Cajero</SelectItem>
+ <SelectItem value="HELPER">Ayudante</SelectItem>
+ </SelectContent>
+ </Select>
+ <Select value={statusFilter} onValueChange={setStatusFilter}>
+ <SelectTrigger className="h-9 w-[150px]" aria-label="Filtrar por estado"><SelectValue placeholder="Estado" /></SelectTrigger>
+ <SelectContent>
+ <SelectItem value="all">Todos los estados</SelectItem>
+ <SelectItem value="active">Solo activos</SelectItem>
+ <SelectItem value="inactive">Solo inactivos</SelectItem>
+ </SelectContent>
+ </Select>
+ <span className="text-caption text-fg-subtle">{visibleUsers.length} de {users.length}</span>
+</div>
+<Card className="border-line bg-surface-2">
         <CardContent className="p-0">
           <div className="overflow-x-auto -mx-1 px-1">
-           <Table>
+           <Table containerClassName="max-h-[33vh] overflow-y-auto">
                        <TableHeader>
                          <TableRow>
                            <TableHead>Name</TableHead>
@@ -312,14 +350,14 @@ export default function UsersPage() {
                                ))}
                              </TableRow>
                            ))
-                         ) : users.length === 0 ? (
+                         ) : visibleUsers.length === 0 ? (
                            <TableRow>
                              <TableCell colSpan={7} className="text-center text-fg-muted py-8">
                                No users found
                              </TableCell>
                            </TableRow>
                          ) : (
-                           users.map((user) => (
+                           visibleUsers.map((user) => (
                              <TableRow key={user.id}>
                                <TableCell className="font-medium text-fg">{user.name}</TableCell>
                                <TableCell className="text-fg-muted">{user.username}</TableCell>
