@@ -1,3 +1,4 @@
+import { MAIL } from "@/lib/palette";
 import { prisma } from "@/lib/db";
 import { svgToPng } from "@/lib/optional-sharp";
 import {
@@ -88,10 +89,10 @@ async function buildPng(rows: ShiftRow[]): Promise<Buffer | null> {
  `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Arial, sans-serif">
- <rect width="${W}" height="${H}" fill="#ffffff"/>
- <text x="24" y="36" font-size="20" font-weight="bold" fill="#111827">Reporte de Cortes de Turno</text>
- <text x="24" y="${titleH - 8}" font-size="12" fill="#6b7280">Generado ${fmtDate(new Date())}</text>
- <rect x="0" y="${titleH}" width="${W}" height="${headH}" fill="#111827"/>`;
+ <rect width="${W}" height="${H}" fill="${MAIL.surface}"/>
+ <text x="24" y="36" font-size="20" font-weight="bold" fill="${MAIL.ink}">Reporte de Cortes de Turno</text>
+ <text x="24" y="${titleH - 8}" font-size="12" fill="${MAIL.muted}">Generado ${fmtDate(new Date())}</text>
+ <rect x="0" y="${titleH}" width="${W}" height="${headH}" fill="${MAIL.ink}"/>`;
 
  const cols = [
  { x: 20, label: "Cajero" },
@@ -106,12 +107,12 @@ async function buildPng(rows: ShiftRow[]): Promise<Buffer | null> {
  { x: 1160, label: "Neto", right: true },
  ];
  for (const c of cols) {
- svg += `<text x="${c.x}" y="${titleH + 28}" font-size="13" font-weight="bold" fill="#ffffff" ${c.right ? `text-anchor="end"` : ""}>${esc(c.label)}</text>`;
+ svg += `<text x="${c.x}" y="${titleH + 28}" font-size="13" font-weight="bold" fill="${MAIL.surface}" ${c.right ? `text-anchor="end"` : ""}>${esc(c.label)}</text>`;
  }
 
  let y = titleH + headH;
  for (const r of rows) {
- const bg = rows.indexOf(r) % 2 === 0 ? "#f9fafb" : "#ffffff";
+ const bg = rows.indexOf(r) % 2 === 0 ? "${MAIL.bg}" : "${MAIL.surface}";
  svg += `<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="${bg}"/>`;
  const cells = [
  { x: 20, v: r.user?.name || r.user?.username || "N/A", anchor: "" },
@@ -127,12 +128,12 @@ async function buildPng(rows: ShiftRow[]): Promise<Buffer | null> {
  ];
  for (const c of cells) {
  if (!c.v) continue;
- svg += `<text x="${c.x}" y="${y + 22}" font-size="12.5" fill="#1f2937" ${c.anchor ? `text-anchor="${c.anchor}"` : ""}>${esc(c.v)}</text>`;
+ svg += `<text x="${c.x}" y="${y + 22}" font-size="12.5" fill="${MAIL.inkSoft}" ${c.anchor ? `text-anchor="${c.anchor}"` : ""}>${esc(c.v)}</text>`;
  }
  // métodos de pago (hasta 2) debajo
  const pms = Object.entries(parsePm(r.byPaymentMethod)).slice(0, pmMax);
  if (pms.length) {
- svg += `<text x="20" y="${y + rowH + 13}" font-size="10.5" fill="#6b7280">${esc("Pagos: " + pms.map(([n, d]) => `${n} ${money(d.total)} (${d.count})`).join(" · "))}</text>`;
+ svg += `<text x="20" y="${y + rowH + 13}" font-size="10.5" fill="${MAIL.muted}">${esc("Pagos: " + pms.map(([n, d]) => `${n} ${money(d.total)} (${d.count})`).join(" · "))}</text>`;
  y += 18 * pms.length;
  }
  y += rowH;
@@ -149,25 +150,25 @@ function buildHtml(rows: ShiftRow[], from: Date, to: Date): string {
  .map(([n, d]) => `${esc(n)}: ${money(d.total)} (${d.count})`)
  .join(" · ");
  return `<tr>
- <td style="padding:8px;border-bottom:1px solid #e5e7eb">${esc(r.user?.name || "N/A")}</td>
- <td style="padding:8px;border-bottom:1px solid #e5e7eb;white-space:nowrap">${r.startDate.toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })}</td>
- <td style="padding:8px;border-bottom:1px solid #e5e7eb;white-space:nowrap">${r.endDate.toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })}</td>
- <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right">${r.totalSales}</td>
- <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right">${money(r.totalAmount)}</td>
- <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right">${money(r.totalTax || 0)}</td>
- <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right">${money(r.openingAmount || 0)}</td>
- <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right;color:#b45309">${r.cashDelivered != null ? money(r.cashDelivered) : "—"}</td>
- <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right;color:#047857">${r.cashLeft != null ? money(r.cashLeft) : "—"}</td>
- <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:bold">${money(r.netAmount)}</td>
- <td style="padding:8px;border-bottom:1px solid #e5e7eb;font-size:12px;color:#6b7280">${pms || "—"}</td>
+ <td style="padding:8px;border-bottom:1px solid ${MAIL.border}">${esc(r.user?.name || "N/A")}</td>
+ <td style="padding:8px;border-bottom:1px solid ${MAIL.border};white-space:nowrap">${r.startDate.toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })}</td>
+ <td style="padding:8px;border-bottom:1px solid ${MAIL.border};white-space:nowrap">${r.endDate.toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })}</td>
+ <td style="padding:8px;border-bottom:1px solid ${MAIL.border};text-align:right">${r.totalSales}</td>
+ <td style="padding:8px;border-bottom:1px solid ${MAIL.border};text-align:right">${money(r.totalAmount)}</td>
+ <td style="padding:8px;border-bottom:1px solid ${MAIL.border};text-align:right">${money(r.totalTax || 0)}</td>
+ <td style="padding:8px;border-bottom:1px solid ${MAIL.border};text-align:right">${money(r.openingAmount || 0)}</td>
+ <td style="padding:8px;border-bottom:1px solid ${MAIL.border};text-align:right;color:${MAIL.warn}">${r.cashDelivered != null ? money(r.cashDelivered) : "—"}</td>
+ <td style="padding:8px;border-bottom:1px solid ${MAIL.border};text-align:right;color:${MAIL.brand}">${r.cashLeft != null ? money(r.cashLeft) : "—"}</td>
+ <td style="padding:8px;border-bottom:1px solid ${MAIL.border};text-align:right;font-weight:bold">${money(r.netAmount)}</td>
+ <td style="padding:8px;border-bottom:1px solid ${MAIL.border};font-size:12px;color:${MAIL.muted}">${pms || "—"}</td>
  </tr>`;
  });
 
- return `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;color:#111827">
+ return `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;color:${MAIL.ink}">
  <h2 style="margin:0 0 4px">💰 Cortes de turno</h2>
- <p style="color:#6b7280;margin:0 0 16px">Del ${from.toLocaleDateString("es-MX")} al ${to.toLocaleDateString("es-MX")} · ${rows.length} turno(s)</p>
+ <p style="color:${MAIL.muted};margin:0 0 16px">Del ${from.toLocaleDateString("es-MX")} al ${to.toLocaleDateString("es-MX")} · ${rows.length} turno(s)</p>
  <table style="border-collapse:collapse;width:100%;font-size:13px">
- <thead><tr style="background:#111827;color:#fff;text-align:left">
+ <thead><tr style="background:${MAIL.ink};color:${MAIL.surface};text-align:left">
  <th style="padding:8px">Cajero</th><th style="padding:8px">Inicio</th><th style="padding:8px">Fin</th>
  <th style="padding:8px;text-align:right">Ventas</th><th style="padding:8px;text-align:right">Monto</th>
  <th style="padding:8px;text-align:right">Impuestos</th>
@@ -175,7 +176,7 @@ function buildHtml(rows: ShiftRow[], from: Date, to: Date): string {
  <th style="padding:8px;text-align:right">Dejó</th><th style="padding:8px;text-align:right">Neto</th>
  <th style="padding:8px">Pagos</th></tr></thead>
  <tbody>${body.join("")}</tbody></table>
- <p style="color:#9ca3af;font-size:11px;margin-top:16px">Enviado automáticamente por Helios. Adjuntos: CSV (datos) y PNG (tabla).</p>
+ <p style="color:${MAIL.subtle};font-size:11px;margin-top:16px">Enviado automáticamente por Helios. Adjuntos: CSV (datos) y PNG (tabla).</p>
  </body></html>`;
 }
 

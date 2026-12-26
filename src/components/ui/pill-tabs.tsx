@@ -38,7 +38,7 @@ export function PillTabs<T extends string>({
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        'inline-flex w-fit max-w-full flex-wrap items-center gap-1 self-start rounded-xl border border-line/70 bg-surface-2 p-1',
+        'inline-flex w-fit max-w-full flex-wrap items-center gap-1 self-start rounded-lg border border-line/70 bg-surface-2 p-1',
         className
       )}
     >
@@ -52,7 +52,7 @@ export function PillTabs<T extends string>({
             aria-pressed={on}
             onClick={() => onChange(item.id)}
             className={cn(
-              'group inline-flex cursor-pointer items-center gap-2 rounded-full px-3.5 py-1.5 text-small transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
+              'group inline-flex cursor-pointer items-center gap-2 rounded-md px-3 py-1.5 text-small transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
               on
                 ? 'bg-fg text-canvas'
                 : 'text-fg-muted hover:bg-surface hover:text-fg'
@@ -97,7 +97,7 @@ export function PillButton({
     <button
       type="button"
       className={cn(
-        'inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-small font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
+        'inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-small font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40',
         active
           ? 'border-transparent bg-fg text-canvas shadow-card'
           : 'border-line bg-surface text-fg-muted hover:bg-surface-3 hover:text-fg',

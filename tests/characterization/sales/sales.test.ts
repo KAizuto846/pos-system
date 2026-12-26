@@ -358,25 +358,25 @@ describe("caracterización: POST /api/sales", () => {
     expect(product?.stock).toBe(17);
   });
 
-  it("DEFECTO D-01 (política actual): venta sin stock se permite, deja stock negativo y alerta", async () => {
-    await db.prisma.product.update({ where: { id: seed.product.id }, data: { stock: 1 } });
-    const res = await POST(
-      saleRequest({
-        items: [{ productId: seed.product.id, quantity: 3, price: 10 }],
-        paymentMethodId: seed.paymentMethod.id,
-        total: 30,
-      })
-    );
-    expect(res.status).toBe(201);
-    const body = await res.json();
-    const product = await db.prisma.product.findUnique({ where: { id: seed.product.id } });
-    expect(product?.stock).toBe(-2);
-    const alerts = await db.prisma.stockAlert.findMany({ where: { saleId: body.id } });
-    expect(alerts).toHaveLength(1);
-    expect(alerts[0].shortage).toBe(2);
-  });
+  it("POLISH-01 (D-01 actualizada): venta sin stock se rechaza y no deja inventario negativo", async () => {
+ await db.prisma.product.update({ where: { id: seed.product.id }, data: { stock: 1 } });
+ const res = await POST(
+ saleRequest({
+ items: [{ productId: seed.product.id, quantity: 3, price: 10 }],
+ paymentMethodId: seed.paymentMethod.id,
+ total: 30,
+ })
+ );
+ expect(res.status).toBe(400);
+ const body = await res.json();
+ expect(body.error).toMatch(/Stock insuficiente/i);
+ const product = await db.prisma.product.findUnique({ where: { id: seed.product.id } });
+ expect(product?.stock).toBe(1);
+ expect(await db.prisma.sale.count()).toBe(0);
+ expect(await db.prisma.stockAlert.count()).toBe(0);
+ });
 
-  it("pide autenticación cuando no hay sesión", async () => {
+ it("pide autenticación cuando no hay sesión", async () => {
     const saved = h.session;
     h.session = null;
     try {

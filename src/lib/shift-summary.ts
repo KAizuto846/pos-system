@@ -1,3 +1,5 @@
+import { MAIL } from "@/lib/palette";
+
 // Resumen de cierre de turno (DISENO-MEJORAS-13 §6) — puro y testeable.
 // Se calcula al vuelo desde el corte + su JSON (details / byPaymentMethod),
 // sin guardar otra copia en la BD.
@@ -157,20 +159,20 @@ export function buildShiftSummary(i: ShiftSummaryInput): ShiftSummary {
     ['Ticket promedio', ticketAvg === null ? '—' : money(ticketAvg)],
   ];
 
-  const html = `<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;color:#111827;background:#f9fafb;padding:24px">
+  const html = `<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;color:${MAIL.ink};background:${MAIL.bg};padding:24px">
 <h2 style="margin:0 0 4px">${escapeHtml(title)}</h2>
-<p style="color:#6b7280;margin:0 0 16px">${escapeHtml(i.startDate.toLocaleString('es-MX'))} → ${escapeHtml(i.endDate.toLocaleString('es-MX'))}</p>
-<table style="border-collapse:collapse;width:100%;max-width:560px;background:#fff;border:1px solid #e5e7eb">
-${kpiRows.map(([k, v]) => `<tr><td style="padding:8px 12px;color:#6b7280;border-bottom:1px solid #f3f4f6">${escapeHtml(k)}</td><td style="padding:8px 12px;text-align:right;font-weight:600;border-bottom:1px solid #f3f4f6">${escapeHtml(v)}</td></tr>`).join('')}
-${cash ? `<tr><td style="padding:8px 12px;color:#6b7280">Caja: abrió / entregó / dejó</td><td style="padding:8px 12px;text-align:right">${money(cash.opening)} / ${cash.delivered === null ? '—' : money(cash.delivered)} / ${cash.left === null ? '—' : money(cash.left)}</td></tr>` : ''}
+<p style="color:${MAIL.muted};margin:0 0 16px">${escapeHtml(i.startDate.toLocaleString('es-MX'))} → ${escapeHtml(i.endDate.toLocaleString('es-MX'))}</p>
+<table style="border-collapse:collapse;width:100%;max-width:560px;background:${MAIL.surface};border:1px solid ${MAIL.border}">
+${kpiRows.map(([k, v]) => `<tr><td style="padding:8px 12px;color:${MAIL.muted};border-bottom:1px solid ${MAIL.borderSoft}">${escapeHtml(k)}</td><td style="padding:8px 12px;text-align:right;font-weight:600;border-bottom:1px solid ${MAIL.borderSoft}">${escapeHtml(v)}</td></tr>`).join('')}
+${cash ? `<tr><td style="padding:8px 12px;color:${MAIL.muted}">Caja: abrió / entregó / dejó</td><td style="padding:8px 12px;text-align:right">${money(cash.opening)} / ${cash.delivered === null ? '—' : money(cash.delivered)} / ${cash.left === null ? '—' : money(cash.left)}</td></tr>` : ''}
 </table>
 <h3 style="margin:20px 0 8px;font-size:15px">Métodos de pago</h3>
-<table style="border-collapse:collapse;width:100%;max-width:560px;background:#fff;border:1px solid #e5e7eb">
-<tr><th style="text-align:left;padding:8px 12px;border-bottom:1px solid #e5e7eb">Método</th><th style="text-align:right;padding:8px 12px;border-bottom:1px solid #e5e7eb">Tickets</th><th style="text-align:right;padding:8px 12px;border-bottom:1px solid #e5e7eb">Total</th></tr>
+<table style="border-collapse:collapse;width:100%;max-width:560px;background:${MAIL.surface};border:1px solid ${MAIL.border}">
+<tr><th style="text-align:left;padding:8px 12px;border-bottom:1px solid ${MAIL.border}">Método</th><th style="text-align:right;padding:8px 12px;border-bottom:1px solid ${MAIL.border}">Tickets</th><th style="text-align:right;padding:8px 12px;border-bottom:1px solid ${MAIL.border}">Total</th></tr>
 ${payments.map((p) => `<tr><td style="padding:8px 12px">${escapeHtml(p.name)}</td><td style="padding:8px 12px;text-align:right">${p.count}</td><td style="padding:8px 12px;text-align:right">${money(p.total)}</td></tr>`).join('')}
 </table>
-${topProducts.length ? `<h3 style="margin:20px 0 8px;font-size:15px">Más vendidos</h3><ul style="margin:0;padding-left:18px;color:#374151">${topProducts.map((p) => `<li>${escapeHtml(p.name)} — ${p.quantity}</li>`).join('')}</ul>` : ''}
-<p style="color:#9ca3af;font-size:11px;margin-top:16px">Enviado desde Helios · corte #${i.reportId}</p>
+${topProducts.length ? `<h3 style="margin:20px 0 8px;font-size:15px">Más vendidos</h3><ul style="margin:0;padding-left:18px;color:${MAIL.text}">${topProducts.map((p) => `<li>${escapeHtml(p.name)} — ${p.quantity}</li>`).join('')}</ul>` : ''}
+<p style="color:${MAIL.subtle};font-size:11px;margin-top:16px">Enviado desde Helios · corte #${i.reportId}</p>
 </body></html>`;
 
   const csv = [

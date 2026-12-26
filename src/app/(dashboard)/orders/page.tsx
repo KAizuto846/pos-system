@@ -1,4 +1,6 @@
 'use client';
+import { PRINT } from "@/lib/palette";
+
 import { useConfirm } from '@/components/ui/confirm-dialog';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -1304,49 +1306,49 @@ export default function OrdersPage() {
 
         const styles: Record<string, string> = {
           padding: '6px 8px',
-          borderBottom: '1px solid #334155',
+          borderBottom: `1px solid ${PRINT.line}`,
           fontSize: '14px',
-          color: '#e2e8f0',
+          color: PRINT.ink,
         };
         const cell = (extra: Record<string, string>) =>
           `<td style="${Object.entries({ ...styles, ...extra }).map(([k, v]) => `${k}:${v}`).join(';')}">${extra.content}</td>`;
 
         return `<tr>` + cols.map(c => {
           switch (c.key) {
-            case 'index': return cell({ textAlign: 'center', fontFamily: 'monospace', fontSize: '12px', color: '#94a3b8', content: String(idx + 1) });
-            case 'barcode': return cell({ fontFamily: 'monospace', fontSize: '12px', color: '#94a3b8', content: item.product?.barcode || item.productBarcode || '—' });
+            case 'index': return cell({ textAlign: 'center', fontFamily: 'monospace', fontSize: '12px', color: PRINT.muted, content: String(idx + 1) });
+            case 'barcode': return cell({ fontFamily: 'monospace', fontSize: '12px', color: PRINT.muted, content: item.product?.barcode || item.productBarcode || '—' });
             case 'name': return cell({ content: orderItemName(item) });
             case 'quantity': return cell({ textAlign: 'center', content: String(item.quantity) + (item.isBox && item.unitsPerBox ? ' cja' : '') });
-            case 'received': return cell({ textAlign: 'center', fontSize: '14px', color: '#94a3b8', content: String(item.receivedQuantity) });
-            case 'pending': return cell({ textAlign: 'center', fontSize: '14px', color: pending > 0 ? '#fbbf24' : '#34d399', content: pending > 0 ? String(pending) : '' });
-            case 'price': return cell({ textAlign: 'right', fontFamily: 'monospace', fontSize: '12px', color: '#94a3b8', content: (item.product?.price ?? 0) > 0 ? '$' + (item.product?.price ?? 0).toFixed(2) : '—' });
-            case 'supplierPrice': return cell({ textAlign: 'right', fontFamily: 'monospace', fontSize: '12px', color: '#94a3b8', content: unitCost > 0 ? '$' + unitCost.toFixed(2) : '—' });
-            case 'profit': return cell({ textAlign: 'right', fontFamily: 'monospace', fontSize: '12px', color: lineProfit >= 0 ? '#34d399' : '#f87171', content: (lineProfit >= 0 ? '+' : '') + '$' + lineProfit.toFixed(2) });
+            case 'received': return cell({ textAlign: 'center', fontSize: '14px', color: PRINT.muted, content: String(item.receivedQuantity) });
+            case 'pending': return cell({ textAlign: 'center', fontSize: '14px', color: pending > 0 ? PRINT.warn : PRINT.success, content: pending > 0 ? String(pending) : '' });
+            case 'price': return cell({ textAlign: 'right', fontFamily: 'monospace', fontSize: '12px', color: PRINT.muted, content: (item.product?.price ?? 0) > 0 ? '$' + (item.product?.price ?? 0).toFixed(2) : '—' });
+            case 'supplierPrice': return cell({ textAlign: 'right', fontFamily: 'monospace', fontSize: '12px', color: PRINT.muted, content: unitCost > 0 ? '$' + unitCost.toFixed(2) : '—' });
+            case 'profit': return cell({ textAlign: 'right', fontFamily: 'monospace', fontSize: '12px', color: lineProfit >= 0 ? PRINT.success : PRINT.danger, content: (lineProfit >= 0 ? '+' : '') + '$' + lineProfit.toFixed(2) });
             default: return '';
           }
         }).join('') + '</tr>';
       }).join('');
 
       const profitFooter = hasProfitCol ? `<tfoot><tr>
-        <td colspan="${cols.length - 1}" style="padding:8px;text-align:right;font-size:14px;color:#e2e8f0;border-top:2px solid #334155">Ganancia neta estimada:</td>
-        <td style="padding:8px;text-align:right;font-size:15px;font-weight:600;font-family:monospace;color:${totalProfit >= 0 ? '#34d399' : '#f87171'};border-top:2px solid #334155">${totalProfit >= 0 ? '+' : ''}$${totalProfit.toFixed(2)}</td>
+        <td colspan="${cols.length - 1}" style="padding:8px;text-align:right;font-size:14px;color:${PRINT.ink};border-top:2px solid ${PRINT.line}">Ganancia neta estimada:</td>
+        <td style="padding:8px;text-align:right;font-size:15px;font-weight:600;font-family:monospace;color:${totalProfit >= 0 ? PRINT.success : PRINT.danger};border-top:2px solid ${PRINT.line}">${totalProfit >= 0 ? '+' : ''}$${totalProfit.toFixed(2)}</td>
       </tr></tfoot>` : '';
 
       const htmlContent = `<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Pedido #${id}</title>
 <style>
-  body { margin:0; padding:20px; background:#ffffff; color:#16181a; font-family:-apple-system,system-ui,sans-serif; }
+  body { margin:0; padding:20px; background:${PRINT.paper}; color:${PRINT.ink}; font-family:-apple-system,system-ui,sans-serif; }
   .container { max-width:800px; margin:0 auto; }
   h1 { font-size:20px; text-align:center; margin-bottom:4px; }
-  .meta { text-align:center; font-size:12px; color:#94a3b8; margin-bottom:16px; }
+  .meta { text-align:center; font-size:12px; color:${PRINT.muted}; margin-bottom:16px; }
   .supplier { text-align:center; font-size:14px; margin-bottom:20px; }
   .supplier span { font-weight:600; }
-  .notes { text-align:center; font-size:12px; color:#94a3b8; margin-bottom:16px; }
+  .notes { text-align:center; font-size:12px; color:${PRINT.muted}; margin-bottom:16px; }
   table { width:100%; border-collapse:collapse; }
-  th { padding:8px; background:#f1f2f4; font-size:12px; text-align:left; color:#5c626b; border-bottom:2px solid #e4e6e9; }
+  th { padding:8px; background:${PRINT.band}; font-size:12px; text-align:left; color:${PRINT.soft}; border-bottom:2px solid ${PRINT.line}; }
   th.center { text-align:center; }
   th.right { text-align:right; }
-  .footer { text-align:center; font-size:10px; color:#64748b; margin-top:16px; }
+  .footer { text-align:center; font-size:10px; color:${PRINT.muted}; margin-top:16px; }
   @media print { body { -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
 </style></head><body>
 <div class="container">
@@ -1368,7 +1370,7 @@ export default function OrdersPage() {
       if (format === 'png') {
         // PNG: render HTML to a temporary element and capture with html2canvas
         const container = document.createElement('div');
-        container.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;background:#ffffff;padding:20px;z-index:-1';
+        container.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;background:${PRINT.paper};padding:20px;z-index:-1';
         container.innerHTML = htmlContent;
         document.body.appendChild(container);
 
@@ -1376,7 +1378,7 @@ export default function OrdersPage() {
         // Wait for rendering
         await new Promise(r => setTimeout(r, 100));
         const canvas = await html2canvas(container, {
-          backgroundColor: '#ffffff',
+          backgroundColor: PRINT.paper,
           scale: 2,
         });
         document.body.removeChild(container);
@@ -2486,7 +2488,7 @@ export default function OrdersPage() {
               )}
 
               {/* Exportable content */}
-              <div ref={exportRef} className="p-4 rounded-lg" style={{ background: '#f1f2f4' }}>
+              <div ref={exportRef} className="p-4 rounded-lg bg-surface-3">
                 {/* Header info */}
                 <div className="text-center mb-4 pb-3 border-b border-line-strong">
                   <h3 className="text-lg font-semibold text-fg">Pedido #{selectedOrder.id}</h3>

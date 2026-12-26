@@ -14,7 +14,7 @@ import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { consumeBatch } from "@/lib/stock";
-import { applyStockMovements, newMovementId } from "@/lib/stock-movements";
+import { applyStockMovements, clampDeltaToAvailable, newMovementId } from "@/lib/stock-movements";
 
 type Tx = Prisma.TransactionClient;
 
@@ -839,21 +839,58 @@ async function applySale(
       const delta = Number(d.delta);
       if (!Number.isInteger(delta) || delta === 0) continue;
       const productId = await resolveProductForEvent(tx, change, d.productId);
-      await applyStockMovements(tx, [
-        {
-          id: newMovementId(),
-          productId,
-          delta,
-          reason: "VENTA",
-          refType: "sale",
-          refId: String(created.id),
-          deviceId: change.deviceId,
-          idempotencyKey: `sync:${eventKey}:${d.productId}:${i}`,
-        },
-      ]);
-    }
+ // Nunca dejar stock negativo en el receptor: si el equipo destino tiene
+ // menos existencia que la vendida offline, se descuenta solo lo disponible
+ // y se alerta el faltante (D-02). El libro registra el delta real.
+ const localProduct = await tx.product.findUnique({ where: { id: productId }, select: { stock: true, name: true } });
+ const stockBefore = localProduct?.stock ?? 0;
+ const appliedDelta = clampDeltaToAvailable(stockBefore, delta);
+ if (appliedDelta === 0) {
+ if (localProduct) {
+ await tx.stockAlert.create({
+ data: {
+ saleId: created.id,
+ productId,
+ productName: localProduct.name,
+ quantitySold: Math.abs(delta),
+ stockBefore,
+ stockAfter: 0,
+ shortage: Math.abs(delta),
+ status: "pending",
+ },
+ });
+ }
+ continue;
+ }
+ await applyStockMovements(tx, [
+ {
+ id: newMovementId(),
+ productId,
+ delta: appliedDelta,
+ reason: "VENTA",
+ refType: "sale",
+ refId: String(created.id),
+ deviceId: change.deviceId,
+ idempotencyKey: `sync:${eventKey}:${d.productId}:${i}`,
+ },
+ ]);
+ if (appliedDelta !== delta && localProduct) {
+ await tx.stockAlert.create({
+ data: {
+ saleId: created.id,
+ productId,
+ productName: localProduct.name,
+ quantitySold: Math.abs(delta),
+ stockBefore,
+ stockAfter: 0,
+ shortage: Math.abs(delta - appliedDelta),
+ status: "pending",
+ },
+ });
+ }
+ }
 
-    // 2) Consumo de lotes por cantidad (FEFO local).
+ // 2) Consumo de lotes por cantidad (FEFO local).
     for (const b of p.batchConsumption ?? []) {
       if (!b || !b.quantity) continue;
       const productId = await resolveProductForEvent(tx, change, b.productId);
@@ -1046,18 +1083,22 @@ async function applyStockMovementChange(
     payload.idempotencyKey || `sync:${change.deviceId}:${change.entityId}:${change.syncVersion}`
   );
   const existing = await tx.stockMovement.findUnique({ where: { idempotencyKey } });
-  if (existing) return "skipped";
+ if (existing) return "skipped";
+ // El receptor tampoco permite stock negativo: recorta el delta al disponible.
+ const localProduct = await tx.product.findUnique({ where: { id: productId }, select: { stock: true } });
+ const appliedDelta = clampDeltaToAvailable(localProduct?.stock ?? 0, delta);
+ if (appliedDelta === 0) return "skipped";
 
-  await applyStockMovements(tx, [
-    {
-      id: newMovementId(),
-      productId,
-      delta,
-      reason: String(payload.reason ?? "SYNC"),
-      refType: payload.refType != null ? String(payload.refType) : null,
-      refId: payload.refId != null ? String(payload.refId) : null,
-      actorId: payload.actorId != null ? Number(payload.actorId) : null,
-      deviceId: change.deviceId,
+ await applyStockMovements(tx, [
+ {
+ id: newMovementId(),
+ productId,
+ delta: appliedDelta,
+ reason: String(payload.reason ?? "SYNC"),
+ refType: payload.refType != null ? String(payload.refType) : null,
+ refId: payload.refId != null ? String(payload.refId) : null,
+ actorId: payload.actorId != null ? Number(payload.actorId) : null,
+ deviceId: change.deviceId,
       idempotencyKey,
     },
   ]);

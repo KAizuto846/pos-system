@@ -11,7 +11,7 @@ probadas y en `main` local con rama y commit propios. Complementos añadidos
 durante la ejecución: actualización de dependencias críticas (`next` 16.5.3,
 `next-auth` 5.0.0-beta.32) y PRICE-01 implementado junto a POS-01.
 
-Verificación global: **30 archivos de prueba, 211 pruebas Vitest en verde** +
+Verificación global: **32 archivos de prueba, 215 pruebas Vitest en verde** +
 **3 pruebas E2E de Playwright** contra el build standalone (login real,
 cabeceras CSP, fail-closed de sync), `npm run lint` 0 errores (avisos del
 compilador de React), `tsc --noEmit` limpio, `next build` OK,
@@ -38,6 +38,7 @@ compilador de React), `tsc --noEmit` limpio, `next build` OK,
 | INSTALL-01 | Parcial (sin VM Windows) | Revisión estática de `install.ps1`/`install.bat`; `Show-Banner` existe y no se reproduce la issue #4. Falta prueba en VM limpia. Documentado en `docs/INSTALL-WINDOWS.md`. |
 | E2E-01 | Hecho (humo) | `playwright.config.ts`, `scripts/e2e-prepare.mjs`, `tests/e2e/smoke.spec.ts` (3): login con NextAuth real contra standalone, CSP activa y sync 401 sin secreto. Job `e2e` en CI. Pendiente ampliar a venta/cobro/corte/backup y dos equipos LAN/relay. |
 | DOCS-01 | Hecho | `README.md`, `docs/BACKUP.md`, `docs/INSTALL-WINDOWS.md`, `docs/SECURITY-AUDIT.md`, `docs/RELEASE.md`, este reporte; `PLAN.md`/`AGENTS.md` nuevos y `docs/HERMES-KANBAN.md`. |
+| POLISH-01 | Hecho | D-01 actualizada: venta sin stock rechazada (400), sin inventario negativo; migración `20261227000000_nonnegative_stock` normaliza negativos a 0 con ajuste en el libro (`tests/migrations/nonnegative-stock.test.ts`); receptor de sync recorta a 0 y alerta; POS redondea impuesto según `roundAmount` (`src/lib/tax-math.ts`, `tests/contract/tax-rounding.test.ts`); botones menos redondeados (tokens `--radius-*`, `Button`, pill-tabs, POS); colores hardcodeados centralizados en `src/lib/palette.ts`. |
 | RELEASE-01 | Pendiente de aprobación humana | `docs/RELEASE.md` listo; sin tag, versión, firma ni publicación. |
 
 ## Defectos corregidos (trazabilidad)

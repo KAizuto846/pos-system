@@ -3,6 +3,7 @@
 // y solo agrega un destino propio: order_email.to en AppSetting.
 // Genera: tabla HTML en el cuerpo + CSV (Excel) + PNG (sharp, sin navegador).
 
+import { PRINT } from "@/lib/palette";
 import { prisma } from "@/lib/db";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -79,12 +80,12 @@ function buildHtml(order: OrderEmailData): string {
  const pres = it.isBox ? `Caja (${it.unitsPerBox ?? "?"} pzas)` : "Pza";
  const subtotal = (it.costPrice || 0) * (it.quantity || 0);
  return `<tr>
- <td style="padding:6px 10px;border-bottom:1px solid #e4e6e9">${esc(it.productName)}</td>
- <td style="padding:6px 10px;border-bottom:1px solid #e4e6e9">${esc(it.productBarcode || "—")}</td>
- <td style="padding:6px 10px;border-bottom:1px solid #e4e6e9;text-align:center">${it.quantity}</td>
- <td style="padding:6px 10px;border-bottom:1px solid #e4e6e9">${pres}</td>
- <td style="padding:6px 10px;border-bottom:1px solid #e4e6e9;text-align:right">${money(it.costPrice || 0)}</td>
- <td style="padding:6px 10px;border-bottom:1px solid #e4e6e9;text-align:right">${money(subtotal)}</td>
+ <td style="padding:6px 10px;border-bottom:1px solid ${PRINT.line}">${esc(it.productName)}</td>
+ <td style="padding:6px 10px;border-bottom:1px solid ${PRINT.line}">${esc(it.productBarcode || "—")}</td>
+ <td style="padding:6px 10px;border-bottom:1px solid ${PRINT.line};text-align:center">${it.quantity}</td>
+ <td style="padding:6px 10px;border-bottom:1px solid ${PRINT.line}">${pres}</td>
+ <td style="padding:6px 10px;border-bottom:1px solid ${PRINT.line};text-align:right">${money(it.costPrice || 0)}</td>
+ <td style="padding:6px 10px;border-bottom:1px solid ${PRINT.line};text-align:right">${money(subtotal)}</td>
  </tr>`;
  })
  .join("");
@@ -92,10 +93,10 @@ function buildHtml(order: OrderEmailData): string {
  const fecha = order.createdAt.toLocaleString("es-MX");
  return `<div style="font-family:Arial,sans-serif;max-width:720px">
  <h2 style="margin:0 0 4px">Nota de pedido #${order.orderId}</h2>
- <p style="margin:0 0 12px;color:#5c626b">${esc(order.supplierName)} · ${fecha}${order.createdBy ? ` · Creado por ${esc(order.createdBy)}` : ""}</p>
+ <p style="margin:0 0 12px;color:${PRINT.soft}">${esc(order.supplierName)} · ${fecha}${order.createdBy ? ` · Creado por ${esc(order.createdBy)}` : ""}</p>
  ${order.notes ? `<p style="margin:0 0 12px"><em>Notas: ${esc(order.notes)}</em></p>` : ""}
  <table style="border-collapse:collapse;width:100%;font-size:13px">
- <thead><tr style="background:#16181a;color:#fff">
+ <thead><tr style="background:${PRINT.ink};color:${PRINT.paper}">
  <th style="padding:8px 10px;text-align:left">Producto</th>
  <th style="padding:8px 10px;text-align:left">Código</th>
  <th style="padding:8px 10px">Cant.</th>
@@ -109,7 +110,7 @@ function buildHtml(order: OrderEmailData): string {
  <td style="padding:8px 10px;text-align:right;font-weight:bold">${money(total)}</td>
  </tr></tfoot>
  </table>
- <p style="color:#8a8f98;font-size:11px;margin-top:12px">Correo automático del Helios — registro de pedidos.</p>
+ <p style="color:${PRINT.muted};font-size:11px;margin-top:12px">Correo automático del Helios — registro de pedidos.</p>
  </div>`;
 }
 
@@ -122,20 +123,20 @@ async function buildPng(order: OrderEmailData): Promise<Buffer | null> {
  const H = titleH + headH + order.items.length * rowH + 60;
 
  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" font-family="Arial, sans-serif">
- <rect width="${W}" height="${H}" fill="#ffffff"/>
- <text x="24" y="34" font-size="19" font-weight="bold" fill="#16181a">Nota de pedido #${order.orderId} — ${esc(order.supplierName)}</text>
- <text x="24" y="54" font-size="12" fill="#5c626b">${esc(order.createdAt.toLocaleString("es-MX"))}${order.createdBy ? ` · Creado por ${esc(order.createdBy)}` : ""}</text>
- <rect x="0" y="${titleH}" width="${W}" height="${headH}" fill="#16181a"/>`;
+ <rect width="${W}" height="${H}" fill="${PRINT.paper}"/>
+ <text x="24" y="34" font-size="19" font-weight="bold" fill="${PRINT.ink}">Nota de pedido #${order.orderId} — ${esc(order.supplierName)}</text>
+ <text x="24" y="54" font-size="12" fill="${PRINT.soft}">${esc(order.createdAt.toLocaleString("es-MX"))}${order.createdBy ? ` · Creado por ${esc(order.createdBy)}` : ""}</text>
+ <rect x="0" y="${titleH}" width="${W}" height="${headH}" fill="${PRINT.ink}"/>`;
 
  const heads = ["Producto", "Código", "Cant.", "Presentación", "Costo", "Subtotal"];
  heads.forEach((h, i) => {
  const anchor = i >= 2 && i <= 5 && i !== 3 ? "middle" : i === 5 ? "end" : "start";
- svg += `<text x="${colX[i]}" y="${titleH + 25}" font-size="12" font-weight="bold" fill="#ffffff" text-anchor="${anchor}">${esc(h)}</text>`;
+ svg += `<text x="${colX[i]}" y="${titleH + 25}" font-size="12" font-weight="bold" fill="${PRINT.paper}" text-anchor="${anchor}">${esc(h)}</text>`;
  });
 
  let y = titleH + headH;
  order.items.forEach((it, idx) => {
- const bg = idx % 2 === 0 ? "#f9fafb" : "#ffffff";
+ const bg = idx % 2 === 0 ? "${PRINT.altRow}" : "${PRINT.paper}";
  svg += `<rect x="0" y="${y}" width="${W}" height="${rowH}" fill="${bg}"/>`;
  const subtotal = (it.costPrice || 0) * (it.quantity || 0);
  const pres = it.isBox ? `Caja (${it.unitsPerBox ?? "?"} pzas)` : "Pza";
@@ -148,14 +149,14 @@ async function buildPng(order: OrderEmailData): Promise<Buffer | null> {
  { x: colX[5], v: money(subtotal), a: "end" },
  ];
  for (const c of cells) {
- svg += `<text x="${c.x}" y="${y + 19}" font-size="11.5" fill="#1f2937" text-anchor="${c.a}">${esc(c.v)}</text>`;
+ svg += `<text x="${c.x}" y="${y + 19}" font-size="11.5" fill="${PRINT.ink}" text-anchor="${c.a}">${esc(c.v)}</text>`;
  }
  y += rowH;
  });
 
  const total = order.items.reduce((s, i) => s + (i.costPrice || 0) * (i.quantity || 0), 0);
- svg += `<rect x="0" y="${y}" width="${W}" height="34" fill="#16181a"/>
- <text x="${colX[5]}" y="${y + 22}" font-size="13" font-weight="bold" fill="#ffffff" text-anchor="end">TOTAL ${money(total)}</text>
+ svg += `<rect x="0" y="${y}" width="${W}" height="34" fill="${PRINT.ink}"/>
+ <text x="${colX[5]}" y="${y + 22}" font-size="13" font-weight="bold" fill="${PRINT.paper}" text-anchor="end">TOTAL ${money(total)}</text>
  </svg>`;
 
  return svgToPng(svg);

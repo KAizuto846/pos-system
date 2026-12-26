@@ -16,6 +16,7 @@
 
 import { prisma } from "@/lib/prisma";
 import type { TaxRule } from "@prisma/client";
+import { applyTaxRate } from "@/lib/tax-math";
 
 export interface TaxRuleData {
  id: number;
@@ -187,10 +188,9 @@ export function applyTaxToPrice(
  base: number
 ): number {
  if (!rule?.active || !rule.percentage || base <= 0) return base;
- const raw = base * (1 + rule.percentage / 100);
  // Redondeo configurable por regla (v0.9.24): por defecto ceil al entero
  // (comportamiento histórico). roundAmount === false => precio exacto a 2 decimales.
- return rule.roundAmount === false ? Math.round(raw * 100) / 100 : Math.ceil(raw);
+ return applyTaxRate(base, rule.percentage, rule.roundAmount);
 }
 
 export interface TaxMatchInput {

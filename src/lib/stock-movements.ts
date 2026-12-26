@@ -34,6 +34,13 @@ export function validateMovement(m: StockMovementInput): string | null {
   return null;
 }
 
+// Recorta un delta negativo para que el stock nunca baje de 0.
+// Devuelve 0 si no hay nada que descontar.
+export function clampDeltaToAvailable(currentStock: number, delta: number): number {
+ if (delta >= 0) return delta;
+ return Math.max(delta, -Math.max(0, currentStock));
+}
+
 // Stock = suma de deltas. Usado por conciliación y tests.
 export function stockFromMovements(movements: Pick<StockMovementInput, "delta">[]): number {
   return movements.reduce((s, m) => s + m.delta, 0);

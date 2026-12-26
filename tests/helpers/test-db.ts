@@ -26,9 +26,26 @@ function prismaBin(): string {
   return fs.existsSync(bin) ? bin : process.platform === "win32" ? "npx.cmd" : "npx";
 }
 
+function newestMigrationMtime(): number {
+  const dir = path.join(REPO_ROOT, "prisma", "migrations");
+  let newest = 0;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const sql = path.join(dir, entry.name, "migration.sql");
+    if (!fs.existsSync(sql)) continue;
+    newest = Math.max(newest, fs.statSync(sql).mtimeMs);
+  }
+  return newest;
+}
+
 export function ensureTemplateDb(): string {
   fs.mkdirSync(path.dirname(TEMPLATE_PATH), { recursive: true });
-  if (fs.existsSync(TEMPLATE_PATH)) return TEMPLATE_PATH;
+  if (fs.existsSync(TEMPLATE_PATH)) {
+    // La plantilla se regenera si hay una migración más nueva que ella
+    // (antes quedaba obsoleta tras agregar migraciones).
+    if (fs.statSync(TEMPLATE_PATH).mtimeMs >= newestMigrationMtime()) return TEMPLATE_PATH;
+    fs.rmSync(TEMPLATE_PATH, { force: true });
+  }
 
   const bin = prismaBin();
   const args = bin.endsWith("prisma") || bin.endsWith("prisma.cmd")

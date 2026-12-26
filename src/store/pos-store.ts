@@ -104,7 +104,7 @@ export const usePosStore = create<PosStore>()(
       updateQuantity: (productId, quantity) =>
         set({
           cart: get().cart.map(i =>
-            i.productId === productId ? { ...i, quantity: Math.max(1, quantity) } : i
+            i.productId === productId ? { ...i, quantity: Math.max(1, Math.min(quantity, Math.max(1, i.stock))) } : i
           ),
           savedAt: Date.now(),
         }),
