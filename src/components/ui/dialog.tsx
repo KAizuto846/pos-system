@@ -167,15 +167,22 @@ const DialogContent = React.forwardRef<
   };
 
   const mergedStyle: React.CSSProperties = resizable
-    ? {
-        width: size ? `${size.w}px` : undefined,
-        height: size ? `${size.h}px` : undefined,
-        maxWidth: "none",
-        maxHeight: "none",
-        transform: `translate(calc(-50% + ${pos.x}px), calc(-50% + ${pos.y}px))`,
-        ...style,
-      }
-    : { ...style };
+ ? {
+         width: size ? `${size.w}px` : undefined,
+         height: size ? `${size.h}px` : undefined,
+         maxWidth: size ? "none" : "calc(100vw - 16px)",
+         maxHeight: size ? "none" : "calc(100dvh - 16px)",
+         // Tailwind v4 implementa translate-x/y con la propiedad CSS `translate`;
+         // las ventanas redimensionables NO usan esas clases: se centran aqui
+         // con transform unico (si no, se desplazan el doble y se ven descentradas).
+         left: "50%",
+         top: "50%",
+         right: "auto",
+         bottom: "auto",
+         transform: `translate(-50%, -50%) translate(${pos.x}px, ${pos.y}px)`,
+         ...style,
+       }
+     : { ...style };
 
  return (
  <DialogPortal>
@@ -188,15 +195,13 @@ const DialogContent = React.forwardRef<
  onPointerCancel={endPointer}
  style={mergedStyle}
  className={cn(
- "fixed left-[50%] top-[50%] z-50 grid w-full max-w-[calc(100vw-1.5rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border border-line bg-surface p-5 shadow-float duration-200 sm:max-w-lg sm:p-6",
- "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
- "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
- "data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%]",
- "data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]",
- resizable && "resize-none overflow-hidden sm:max-w-none",
- className
- )}
- {...props}
+         "fixed left-[50%] top-[50%] z-50 grid w-full gap-4 rounded-xl border border-line bg-surface p-5 shadow-float duration-200 sm:p-6",
+         resizable
+           ? "max-w-none resize-none overflow-hidden"
+           : "max-w-[calc(100vw-1.5rem)] translate-x-[-50%] translate-y-[-50%] sm:max-w-lg",
+         className
+       )}
+       {...props}
  >
  {children}
  <DialogPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 text-fg-subtle transition-colors hover:bg-fg/[0.06] hover:text-fg focus:outline-none focus:ring-1 focus:ring-brand/60 disabled:pointer-events-none">

@@ -52,6 +52,8 @@
 
 ## Estado actual
 
+- **v0.9.78 publicada** en `KAizuto846/pos-system` (tag `v0.9.78`).
+
 - **v0.9.77 publicada** en `KAizuto846/pos-system` (tag `v0.9.77`).
 
 - **v0.9.76 publicada** en `KAizuto846/pos-system` (tag `v0.9.76`).

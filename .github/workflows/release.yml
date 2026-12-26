@@ -169,25 +169,20 @@ jobs:
           tag_name: ${{ github.event.inputs.version || github.ref_name }}
           name: 'Helios ${{ github.event.inputs.version || github.ref_name }}'
           body: |
-            ## Helios 0.9.77 - tablas y ventanas ajustadas a la pantalla, POS mas agil y pedidos solo por ventas
+            ## Helios 0.9.78 - ventanas centradas de verdad y tablas sin saltos
 
-            **Interfaz que se adapta a la pantalla**
-            - Las tablas calculan su alto disponible segun la ventana (nunca son mas altas que la pantalla) y el punto de venta ocupa exactamente el area visible.
-            - Las ventanas redimensionables quedan centradas y no pueden salirse del area de trabajo; el tamano guardado se recorta si la pantalla es mas chica. Incluye la ventana de editar producto.
-            - Textos de botones mas cortos en todo el sistema.
+            **Correcciones**
+            - Las ventanas que se abren desde botones (recibir pedido, subir precios, editar producto, nuevo pedido...) quedan centradas en la pantalla y dentro del area visible. Antes, la combinacion de Tailwind v4 (`translate`) con el transform propio las desplazaba el doble.
+            - Las ventanas redimensionables sin tamano guardado ya no crecen mas que la pantalla.
+            - Las tablas ya no cambian de alto al desplazarse con la rueda del raton: el alto se calcula una vez sobre el contenedor de scroll de la pagina y solo se recalcula si cambia el tamano de la ventana o el espacio disponible.
 
-            **Punto de venta**
-            - Se pueden agregar productos sin stock al carrito; el cobro se bloquea hasta que haya existencias y la venta puede quedar en espera.
-            - El nombre largo del producto ya no se sale de la ventana de ventas en espera.
-            - El desplegable de resultados de la busqueda es translucido y flota sobre el contenido.
-            - Los resultados con un unico producto se agregan automaticamente al escanear.
-
-            **Pedidos**
-            - Al crear un pedido se puede escanear/teclear el codigo o nombre en el mismo formulario (sin ventana aparte): con una unica coincidencia se agrega solo y el cursor vuelve al campo para el siguiente escaneo.
-            - Las automatizaciones de pedidos calculan las cantidades SOLO con las ventas: ya no usan el stock minimo como piso ni piden productos sin ventas.
+            **Verificado en navegador real (1366x768)**
+            - Nuevo Pedido, Nuevo producto y Editar producto: centrados (desvio 0 px) y dentro de la pantalla.
+            - Tabla de productos: mismo alto antes, durante y despues del scroll.
+            - Punto de venta: ocupa exactamente el area visible; buscador translucido; cobro bloqueado sin stock con aviso; venta en espera sin desbordes de texto.
 
             ### Instalacion
-            1. Descarga `Helios-Setup-0.9.77.exe` y verifica su hash con `SHA256SUMS.txt`.
+            1. Descarga `Helios-Setup-0.9.78.exe` y verifica su hash con `SHA256SUMS.txt`.
             2. Ejecuta el instalador.
           files: |
             dist-electron/*.exe

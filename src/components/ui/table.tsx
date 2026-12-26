@@ -10,33 +10,49 @@ const Table = React.forwardRef<
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const [fitHeight, setFitHeight] = React.useState<number | undefined>(undefined);
 
-  // FEAT-03: la tabla nunca es mas alta que la pantalla. Se mide el espacio
-  // disponible (alto de ventana - posicion de la tabla) y se recalcula al
-  // redimensionar la ventana o cuando cambia el layout.
-  const measure = React.useCallback(() => {
+  // FEAT-03 (corregido): alto estable que nunca excede la pantalla. Se mide la
+  // posicion de la tabla DENTRO de su contenedor con scroll (no en el viewport),
+  // asi desplazarse con la rueda no cambia el alto ni provoca saltos.
+  React.useEffect(() => {
     if (!fitScreen) return;
     const el = wrapRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const available = Math.max(180, Math.floor(window.innerHeight - rect.top - 20));
-    setFitHeight((prev) => (prev === available ? prev : available));
-  }, [fitScreen]);
 
-  React.useLayoutEffect(() => {
-    if (!fitScreen) return;
-    measure();
-  });
+    // Se usa el contenedor con scroll MÁS EXTERNO (el de la página), no el
+    // envoltorio inmediato de la tabla: medir contra el envoltorio hacía que
+    // la tabla se encogiera sola en cada medición.
+    let scroller: HTMLElement | null = null;
+    for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const cs = window.getComputedStyle(p);
+      if (/(auto|scroll)/.test(cs.overflowY)) scroller = p;
+    }
 
-  React.useEffect(() => {
-    if (!fitScreen) return;
-    const onResize = () => measure();
-    window.addEventListener("resize", onResize);
-    window.addEventListener("scroll", onResize, true);
-    return () => {
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("scroll", onResize, true);
+    const measure = () => {
+      const er = el.getBoundingClientRect();
+      let available: number;
+      if (scroller) {
+        const sr = scroller.getBoundingClientRect();
+        const offset = er.top - sr.top + scroller.scrollTop;
+        available = scroller.clientHeight - offset - 16;
+      } else {
+        const docTop = er.top + window.scrollY;
+        available = window.innerHeight - docTop - 20;
+      }
+      const next = Math.max(140, Math.floor(available));
+      setFitHeight((prev) => (prev === next ? prev : next));
     };
-  }, [fitScreen, measure]);
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (el.parentElement) ro.observe(el.parentElement);
+    if (scroller) ro.observe(scroller);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [fitScreen]);
 
   return (
     <div
