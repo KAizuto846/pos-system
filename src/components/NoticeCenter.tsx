@@ -159,7 +159,7 @@ export default function NoticeCenter() {
  <Link href="/orders" onClick={() => setOpen(false)} className="rounded-md border border-line px-2 py-1 text-caption text-fg-muted hover:bg-surface-3 hover:text-fg">Atender</Link>
  <button type="button" onClick={() => saveSnooze(`n:${n.id}`, 3600000)} className="flex items-center gap-1 rounded-md border border-line px-2 py-1 text-caption text-fg-muted hover:bg-surface-3 hover:text-fg"><Clock className="h-3 w-3" /> Posponer 1 h</button>
  <Button size="sm" className="h-7 text-caption" disabled={busy === `n:${n.id}`} onClick={() => confirmNotice(n.id)}>
- <CheckCircle2 className="mr-1 h-3 w-3" /> Confirmar llegada
+ <CheckCircle2 className="mr-1 h-3 w-3" /> Confirmar
  </Button>
  </div>
  </div>

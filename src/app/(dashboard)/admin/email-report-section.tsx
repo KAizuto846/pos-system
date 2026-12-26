@@ -281,11 +281,11 @@ export function EmailReportSection() {
  disabled={saving}
  className="bg-primary hover:bg-primary/90 text-primary-foreground"
  >
- {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Guardar cambios
+ {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Guardar
  </Button>
  <Button variant="outline" onClick={() => sendNow('test')} disabled={sending !== null} className="border-line-strong">
  {sending === 'test' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
- Enviar reporte del periodo ahora
+ Enviar ahora
  </Button>
  </div>
 

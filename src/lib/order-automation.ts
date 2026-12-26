@@ -5,7 +5,7 @@
 //   por defecto, o desde el último pedido si el hueco es mayor) / días medidos
 // coberturaDeseada = leadTimeDias + safetyDias
 // cantidad = ceil(ventaMediaDiaria × coberturaDeseada − stock − enCamino)
-// con piso en (minStock − stock) y redondeo a caja si el producto se pide por caja.
+// SIN piso de stock mínimo (solo ventas) y redondeo a caja si el producto se pide por caja.
 
 /** Un día en milisegundos. */
 export const DAY_MS = 86_400_000;
@@ -75,23 +75,20 @@ export function suggestedQuantity(
   const avg = Math.max(0, p.avgDailySales);
   const win = Math.max(1, Math.round(p.windowDays ?? cfg.windowDays ?? 30));
 
-  let raw: number;
-  let basis: string;
-  if (avg > 0) {
-    const target = avg * coverage;
-    raw = Math.ceil(target - stock - onOrder);
-    basis = `Vendido ${round1(avg)}/día (${win} ${win === 1 ? 'día' : 'días'}) · cobertura ${coverage} días (${lead}+${safety}) · stock ${stock} · en camino ${onOrder}`;
-  } else {
-    raw = Math.max(0, p.minStock - stock - onOrder);
-    basis = `Sin ventas en ${win} ${win === 1 ? 'día' : 'días'} · stock ${stock} · mínimo ${p.minStock} · en camino ${onOrder}`;
-  }
+  // FEAT-05: la cantidad pedida depende SOLO de las ventas del producto.
+ // El stock minimo NO es criterio de pedido: ni como piso con ventas, ni
+ // como sustituto cuando no hay ventas.
+ if (avg <= 0) {
+ return {
+ quantity: 0,
+ explanation: `Sin ventas en ${win} ${win === 1 ? 'día' : 'días'} · stock ${stock} · en camino ${onOrder} → no se pide (solo se pide lo que se vende)`,
+ };
+ }
+ const target = avg * coverage;
+ const raw = Math.ceil(target - stock - onOrder);
+ const basis = `Vendido ${round1(avg)}/día (${win} ${win === 1 ? 'día' : 'días'}) · cobertura ${coverage} días (${lead}+${safety}) · stock ${stock} · en camino ${onOrder}`;
 
-  // Piso: nunca menos de lo que falta para el mínimo (si ya hay ventas).
-  if (avg > 0) {
-    raw = Math.max(raw, Math.max(0, p.minStock - stock - onOrder));
-  }
-
-  if (raw <= 0) {
+ if (raw <= 0) {
     return { quantity: 0, explanation: `${basis} → no hace falta pedir` };
   }
 

@@ -406,13 +406,13 @@ export default function ReportsPage() {
              setDateTo(fmt(new Date()));
              }}
              >
-             Ver últimos 30 días
+             Últimos 30 días
              </Button>
              }
              />
           ) : (
             <div className="overflow-x-auto -mx-1 px-1">
-             <Table containerClassName="max-h-[33vh] overflow-y-auto">
+             <Table fitScreen>
                            <TableHeader>
                              <TableRow>
                                {isAdmin && <TableHead>Cajero</TableHead>}

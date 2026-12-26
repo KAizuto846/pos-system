@@ -79,7 +79,7 @@ export function UpdateNotification() {
         onClick={checkForUpdates}
       >
         <RefreshCw />
-        <span className="hidden sm:inline">Buscar actualización</span>
+        <span className="hidden sm:inline">Buscar</span>
       </Button>
     );
   }

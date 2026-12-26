@@ -808,7 +808,7 @@ export default function SettingsPage() {
                 </Button>
                 <Button size="sm" variant="outline" onClick={handleSaveRemotePrinter}>
                   <Save className="mr-2 h-3.5 w-3.5" />
-                  Guardar servidor remoto
+                  Guardar servidor
                 </Button>
               </div>
             </div>
@@ -820,7 +820,7 @@ export default function SettingsPage() {
               </Button>
               <Button size="sm" variant="outline" onClick={handleSavePrinter} disabled={!printerName}>
                 <Save className="mr-2 h-3.5 w-3.5" />
-                Guardar impresora
+                Guardar
               </Button>
               <Button size="sm" variant="outline" onClick={handleDiagnostic} disabled={runningDiag}>
                 <Plug className="mr-2 h-3.5 w-3.5" />

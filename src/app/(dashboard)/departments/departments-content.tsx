@@ -172,12 +172,12 @@ export default function DepartmentsContent() {
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 h-4 w-4" />
-              Crear departamento
+              Nuevo
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Crear departamento</DialogTitle>
+              <DialogTitle>Nuevo departamento</DialogTitle>
               <DialogDescription>Agrega un nuevo departamento al catálogo</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleCreate}>
@@ -230,7 +230,7 @@ export default function DepartmentsContent() {
  <Card className="border-line bg-surface-2">
         <CardContent className="p-0">
           <div className="overflow-x-auto -mx-1 px-1">
-           <Table containerClassName="max-h-[33vh] overflow-y-auto">
+           <Table fitScreen>
                        <TableHeader>
                          <TableRow>
                            <TableHead>Nombre</TableHead>

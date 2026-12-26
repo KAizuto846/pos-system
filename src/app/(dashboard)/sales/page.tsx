@@ -506,7 +506,7 @@ return (
 
       <Card className="border-line bg-surface-2">
         <CardContent className="p-0 overflow-x-auto">
-          <Table containerClassName="max-h-[33vh] overflow-y-auto">
+          <Table fitScreen>
             <TableHeader>
               <TableRow>
                 <TableHead>ID</TableHead>

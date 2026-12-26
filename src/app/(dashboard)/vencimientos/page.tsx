@@ -93,7 +93,7 @@ export default function VencimientosPage() {
     }
     return (
       <div className="overflow-x-auto -mx-1 px-1">
-       <Table containerClassName="max-h-[33vh] overflow-y-auto">
+       <Table fitScreen>
                <TableHeader>
                  <TableRow className="border-line">
                    <TableHead className="text-fg-muted">Producto</TableHead>
@@ -279,7 +279,7 @@ export default function VencimientosPage() {
                 Notificaciones
               </CardTitle>
               <Button variant="ghost" size="sm" onClick={markAllRead} className="text-fg-muted hover:text-fg">
-                <CheckCircle className="h-4 w-4 mr-1" /> Marcar todas leídas
+                <CheckCircle className="h-4 w-4 mr-1" /> Marcar leídas
               </Button>
             </CardHeader>
             <CardContent>

@@ -335,7 +335,9 @@ export default function OrdersPage() {
   const [exportCols, setExportCols] = useState<Set<string>>(new Set(DEFAULT_EXPORT_COLUMNS));
 
   // ── Manual product search state ──
-  const [showManualAdd, setShowManualAdd] = useState(false);
+  const manualInputRef = useRef<HTMLInputElement>(null);
+  const manualAutoGuardRef = useRef<{ term: string; at: number } | null>(null);
+  const manualAddRef = useRef<((p: SoldProduct) => void) | null>(null);
   const [manualSearch, setManualSearch] = useState('');
   const [manualResults, setManualResults] = useState<SoldProduct[]>([]);
   const [manualSearching, setManualSearching] = useState(false);
@@ -558,8 +560,9 @@ export default function OrdersPage() {
   // ── Manual product search ──
   useEffect(() => {
     const query = manualSearch.trim();
-    if (!showManualAdd || query.length < 2) {
-      return;
+    if (!createOpen || query.length < 2) {
+     setManualResults([]);
+     return;
     }
 
     const controller = new AbortController();
@@ -572,7 +575,7 @@ export default function OrdersPage() {
         if (!res.ok) throw new Error('Error al buscar productos');
         const data = await res.json();
         const supplierPid = formSupplierId ? parseInt(formSupplierId) : null;
-        setManualResults((data.products || []).map((p: ProductSearchResult) => {
+        const mapped: SoldProduct[] = (data.products || []).map((p: ProductSearchResult) => {
           const lines = p.productLines || [];
           const line = lines.find(l => l.supplierId === supplierPid && l.isPrimary)
             ?? lines.find(l => l.supplierId === supplierPid);
@@ -593,7 +596,20 @@ export default function OrdersPage() {
             supplierId: p.supplierId ?? null,
             productLines: p.productLines,
           };
-        }));
+        });
+ setManualResults(mapped);
+ // FEAT-04: si hay una única coincidencia se agrega sola (escaneo consecutivo).
+ if (mapped.length === 1) {
+ const only = mapped[0];
+ const sidNow = formSupplierId ? parseInt(formSupplierId) : null;
+ const linked = !sidNow || only.productId <= 0 || (only.productLines?.some(l => l.supplierId === sidNow) ?? only.supplierId === sidNow);
+ const guard = manualAutoGuardRef.current;
+ const dup = guard && guard.term === query && Date.now() - guard.at < 2000;
+ if (linked && !dup) {
+ manualAutoGuardRef.current = { term: query, at: Date.now() };
+ manualAddRef.current?.(only);
+ }
+ }
       } catch (error) {
         if (!(error instanceof DOMException && error.name === 'AbortError')) {
           setManualResults([]);
@@ -607,7 +623,7 @@ export default function OrdersPage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [manualSearch, showManualAdd, formSupplierId]);
+  }, [manualSearch, createOpen, formSupplierId]);
 
   const addProductToOrder = (product: SoldProduct) => {
     // Check if already in the list
@@ -627,28 +643,44 @@ export default function OrdersPage() {
   const isLinkedToSupplier = (p: SoldProduct | ProductSearchResult, supplierId: number) =>
     p.productLines?.some(l => l.supplierId === supplierId) ?? p.supplierId === supplierId;
 
-  const addManualProduct = (product: SoldProduct) => {
-    const sid = formSupplierId ? parseInt(formSupplierId) : null;
-    if (sid && product.productId > 0 && !isLinkedToSupplier(product, sid)) {
-      setSupplierPrompt({
-        productId: product.productId,
-        name: product.name,
-        cost: product.cost,
-        supplierPrice: product.supplierPrice ?? null,
-        supplierId: product.supplierId ?? null,
-        productLines: product.productLines,
-        onAdd: () => addProductToOrder(product),
-      });
-      setShowManualAdd(false);
-      setManualSearch('');
-      setManualResults([]);
-      return;
-    }
-    addProductToOrder(product);
-    setShowManualAdd(false);
-    setManualSearch('');
-    setManualResults([]);
-  };
+ const addManualProduct = (product: SoldProduct) => {
+ const sid = formSupplierId ? parseInt(formSupplierId) : null;
+ if (sid && product.productId > 0 && !isLinkedToSupplier(product, sid)) {
+ setSupplierPrompt({
+ productId: product.productId,
+ name: product.name,
+ cost: product.cost,
+ supplierPrice: product.supplierPrice ?? null,
+ supplierId: product.supplierId ?? null,
+ productLines: product.productLines,
+ onAdd: () => addProductToOrder(product),
+ });
+ } else {
+ addProductToOrder(product);
+ toast.success(`${boxName(product)} agregado`, { id: 'order-add' });
+ }
+ setManualSearch('');
+ setManualResults([]);
+ manualAutoGuardRef.current = null;
+ setTimeout(() => manualInputRef.current?.focus(), 0);
+ };
+ manualAddRef.current = addManualProduct;
+
+ const handleManualKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+ if (e.key === 'Enter') {
+ e.preventDefault();
+ const term = manualSearch.trim();
+ if (!term) return;
+ if (manualResults.length > 0) {
+ const exact = manualResults.find(p => (p.barcode || '').toLowerCase() === term.toLowerCase());
+ const pick = exact || (manualResults.length === 1 ? manualResults[0] : null);
+ if (pick) addManualProduct(pick);
+ }
+ } else if (e.key === 'Escape') {
+ setManualSearch('');
+ setManualResults([]);
+ }
+ };
 
   // ── Extra columns ──
   const addExtraColumn = () => {
@@ -1078,7 +1110,7 @@ export default function OrdersPage() {
 
   // Marca un pedido "en espera" como listo
   const setOrderReady = async (order: Order) => {
-    if (!(await confirm({ title: `¿Marcar el pedido #${order.id} como listo?`, body: 'Se avisará al proveedor y el pedido saldrá de «en espera».', confirmLabel: 'Marcar como listo' }))) return;
+    if (!(await confirm({ title: `¿Marcar el pedido #${order.id} como listo?`, body: 'Se avisará al proveedor y el pedido saldrá de «en espera».', confirmLabel: 'Listo' }))) return;
     try {
       const res = await fetch(`/api/orders/${order.id}`, {
         method: 'PUT',
@@ -1545,7 +1577,7 @@ export default function OrdersPage() {
                 {isAdmin && (
                   <div className="flex flex-col items-end gap-2">
                     <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => setShowProfitInfo(v => !v)}>
-                      {showProfitInfo ? 'Ocultar datos de ganancia' : 'Ver ganancia estimada'}
+                      {showProfitInfo ? 'Ocultar ganancia' : 'Ver ganancia'}
                     </Button>
                     {showProfitInfo && orderedCount > 0 && (
                       <div className="rounded-lg border border-danger-600/50 bg-danger-900/30 px-4 py-2 text-right">
@@ -1597,6 +1629,112 @@ export default function OrdersPage() {
                   </Select>
                 </div>
 
+{/* FEAT-04: agregar producto por codigo/nombre aqui mismo, sin abrir otra ventana.
+    Con una unica coincidencia se agrega automaticamente y el foco vuelve al campo
+    para escanear el siguiente producto. */}
+<div className="rounded-md border border-line bg-surface-2/40 p-3 space-y-2">
+ <div className="flex flex-wrap items-center justify-between gap-2">
+ <Label htmlFor="order-manual-search" className="text-caption text-fg-subtle">Agregar producto por código o nombre</Label>
+ <span className="text-caption text-fg-subtle">Si hay una única coincidencia se agrega sola; el cursor vuelve aquí para el siguiente escaneo.</span>
+ </div>
+ <div className="relative">
+ <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-subtle" />
+ <Input
+ id="order-manual-search"
+ ref={manualInputRef}
+ value={manualSearch}
+ onChange={e => setManualSearch(e.target.value)}
+ onKeyDown={handleManualKeyDown}
+ placeholder="Escanea o escribe código / nombre..."
+ className="pl-9"
+ autoComplete="off"
+ />
+ </div>
+ {manualSearch.trim().length >= 2 && (
+ <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-line bg-surface p-1">
+ {manualSearching ? (
+ <div className="py-2 text-center text-xs text-fg-muted">Buscando...</div>
+ ) : manualResults.length === 0 ? (
+ <div className="py-2 text-center text-xs text-fg-subtle">Sin resultados. Puedes darlo de alta abajo si no existe en inventario.</div>
+ ) : (
+ manualResults.map(p => (
+ <button
+ key={p.productId}
+ type="button"
+ onClick={() => addManualProduct(p)}
+ className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left transition-colors hover:bg-line/60"
+ >
+ <span className="min-w-0 flex-1">
+ <span className="block truncate text-sm text-fg">
+ {boxName(p)}
+ {p.soldByBox && p.unitsPerBox && (
+ <span className="ml-2 text-caption text-brand">x{p.unitsPerBox} por caja</span>
+ )}
+ </span>
+ <span className="block truncate font-mono text-xs text-fg-subtle">{p.barcode || '—'} · Stock: {p.stock} · ${p.price.toFixed(2)}</span>
+ </span>
+ <PlusCircle className="h-4 w-4 shrink-0 text-brand" />
+ </button>
+ ))
+ )}
+ </div>
+ )}
+ <details className="text-caption">
+ <summary className="cursor-pointer text-caption font-medium text-info-700">¿No existe en inventario? Alta de producto sin inventario</summary>
+ <div className="mt-2">
+                  <div className="rounded-md border border-dashed border-info-700/60 bg-info-950/20 p-3 space-y-2">
+                    <div>
+                      <span className="text-sm font-medium text-info-700 flex items-center gap-2">
+                        <PlusCircle className="h-4 w-4" /> Producto sin inventario
+                      </span>
+                      <p className="text-caption text-info-700/70 mt-0.5">
+                        Rellénalo como si lo tuvieras: se guarda en el pedido y al confirmar su recepción se crea solo en el inventario.
+                        Busca por nombre o código antes de darlo de alta para no duplicar productos.
+                      </p>
+                    </div>
+                    {ghostMatches.length > 0 && (
+                      <div className="rounded-md border border-info-800/60 bg-surface divide-y divide-line/60 max-h-40 overflow-y-auto">
+                        <p className="px-2 pt-1.5 pb-1 text-caption text-fg-subtle">Productos existentes (nombre o código):</p>
+                        {ghostMatches.map(p => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => pickExistingProductForGhost(p)}
+                            className="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-xs text-fg hover:bg-surface-2 transition-colors"
+                          >
+                            <span className="truncate">{p.soldByBox ? `Caja de ${p.name}` : p.name}</span>
+                            <span className="font-mono text-fg-subtle shrink-0">{p.barcode || '—'} · Stock: {p.stock}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {ghostSearching && <p className="text-caption text-fg-subtle">Buscando productos...</p>}
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-12">
+                      <div className="sm:col-span-5">
+                        <Input placeholder="Nombre *" value={ghostName} onChange={e => setGhostName(e.target.value)} onKeyDown={handleGhostKeyDown} />
+                      </div>
+                      <div className="sm:col-span-4">
+                        <Input placeholder="Código (opcional)" value={ghostBarcode} onChange={e => setGhostBarcode(e.target.value)} onKeyDown={handleGhostKeyDown} />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <Input type="number" min="1" placeholder="Cantidad" value={ghostQty} onChange={e => setGhostQty(e.target.value)} onKeyDown={handleGhostKeyDown} />
+                      </div>
+                      <div className="sm:col-span-6">
+                        <Input type="number" step="0.01" min="0" placeholder="P. Proveedor (costo)" value={ghostCost} onChange={e => setGhostCost(e.target.value)} onKeyDown={handleGhostKeyDown} />
+                      </div>
+                      <div className="sm:col-span-6">
+                        <Input type="number" step="0.01" min="0" placeholder="Precio de venta" value={ghostPrice} onChange={e => setGhostPrice(e.target.value)} onKeyDown={handleGhostKeyDown} />
+                      </div>
+                    </div>
+<Button type="button" size="sm" variant="outline" className="text-info-700 border-info-700/60 hover:bg-info-500/10" onClick={addGhostProduct} disabled={!ghostName.trim()}>
+                      <PlusCircle className="h-3.5 w-3.5 mr-1" />Agregar
+                    </Button>
+                  </div>
+ </div>
+ </details>
+</div>
+
+
                 {/* Fechas y horas */}
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                   <div className="space-y-2">
@@ -1627,11 +1765,11 @@ export default function OrdersPage() {
                 {/* Botones: Calcular + Pendientes + Notas */}
                 <div className="flex items-end gap-2 flex-wrap">
                   <Button type="button" className="bg-primary hover:bg-primary/90" onClick={calculateSales} disabled={calculating || !formSupplierId}>
-                    <Calculator className="mr-2 h-4 w-4" />{calculating ? 'Calculando...' : 'Calcular Ventas'}
+                    <Calculator className="mr-2 h-4 w-4" />{calculating ? 'Calculando...' : 'Calcular'}
                   </Button>
                   {formSupplierId && (
                     <Button type="button" variant="outline" size="sm" onClick={loadPendingItems} disabled={loadingPending}>
-                    <History className="mr-2 h-4 w-4" />{loadingPending ? 'Cargando…' : 'Pendientes de recibir'}
+                    <History className="mr-2 h-4 w-4" />{loadingPending ? 'Cargando…' : 'Pendientes'}
                     </Button>
                     )}
                     {pendingError && (
@@ -1642,9 +1780,6 @@ export default function OrdersPage() {
                     </Button>
                     </div>
                     )}
-                  <Button type="button" variant="outline" size="sm" onClick={() => { setShowManualAdd(true); setManualSearch(''); setManualResults([]); }}>
-                    <PlusCircle className="mr-2 h-4 w-4" />Agregar producto
-                  </Button>
                   <div className="flex-1 min-w-[200px] space-y-2">
                     <Label>Notas del pedido</Label>
                     <Input value={formNotes} onChange={e => setFormNotes(e.target.value)} placeholder="Opcional" />
@@ -1696,7 +1831,7 @@ export default function OrdersPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Button type="button" variant="ghost" size="sm" className="text-xs" onClick={() => setHiddenRows(new Set())}>Mostrar todo</Button>
-                        <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => { const u: Record<string, number> = {}; soldProducts.forEach(p => { u[String(p.productId)] = p.totalSold; }); setQuantities(u); }}>Restaurar ventas</Button>
+                        <Button type="button" variant="outline" size="sm" className="text-xs" onClick={() => { const u: Record<string, number> = {}; soldProducts.forEach(p => { u[String(p.productId)] = p.totalSold; }); setQuantities(u); }}>Restaurar</Button>
                         <Button type="button" variant="ghost" size="sm" className="text-xs text-info-b-700" onClick={() => setShowAddColumn(!showAddColumn)}><Columns className="h-3 w-3 mr-1" />Columna extra</Button>
                       </div>
                     </div>
@@ -1836,124 +1971,12 @@ export default function OrdersPage() {
 
                 {!formSupplierId && (
                   <div className="text-center py-8 text-fg-subtle text-sm">
-                    Selecciona un proveedor, ajusta el rango de fechas y horas, y presiona &quot;Calcular Ventas&quot;
+                    Selecciona un proveedor, ajusta el rango de fechas y horas, y presiona &quot;Calcular&quot;
                   </div>
                 )}
               </div>
 
               {/* ── Manual Product Search Dialog ── */}
-              <Dialog open={showManualAdd} onOpenChange={setShowManualAdd}>
-                <DialogContent className="max-w-lg">
-                  <DialogHeader>
-                    <DialogTitle>Agregar Producto Manualmente</DialogTitle>
-                    <DialogDescription>
-                      Busca un producto por nombre o código para agregarlo al pedido
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4 py-2">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
-                      <Input
-                        placeholder="Buscar producto..."
-                        value={manualSearch}
-                        onChange={e => {
-                          const value = e.target.value;
-                          setManualSearch(value);
-                          if (value.trim().length < 2) {
-                            setManualResults([]);
-                            setManualSearching(false);
-                          }
-                        }}
-                        className="pl-10"
-                        autoFocus
-                      />
-                    </div>
-<div className="max-h-60 overflow-y-auto space-y-1">
-                      {manualSearching ? (
-                        <div className="text-center py-4 text-sm text-fg-muted">Buscando...</div>
-                      ) : manualResults.length === 0 && manualSearch.length >= 2 ? (
-                        <div className="text-center py-4 text-sm text-fg-subtle">Sin resultados</div>
-                      ) : manualResults.length === 0 ? (
-                        <div className="text-center py-4 text-sm text-fg-subtle">Escribe al menos 2 caracteres</div>
-                      ) : (
-                        manualResults.map(p => (
-                          <button
-                            key={p.productId}
-                            type="button"
-                            onClick={() => addManualProduct(p)}
-                            className="w-full text-left px-3 py-2 rounded-md hover:bg-line/60 transition-colors flex items-center justify-between"
-                          >
-                            <span className="flex-1 min-w-0">
-                              <span className="block text-sm text-fg">
-                                {boxName(p)}
-                                {p.soldByBox && p.unitsPerBox && (
-                                  <span className="ml-2 text-caption text-brand">x{p.unitsPerBox} por caja</span>
-                                )}
-                              </span>
-                              <span className="block text-xs text-fg-subtle font-mono">{p.barcode || '—'} · Stock: {p.stock} · ${p.price.toFixed(2)}</span>
-                            </span>
-                            <PlusCircle className="h-4 w-4 text-brand flex-shrink-0" />
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Producto sin inventario (fantasma) */}
-                  <div className="rounded-md border border-dashed border-info-700/60 bg-info-950/20 p-3 space-y-2">
-                    <div>
-                      <span className="text-sm font-medium text-info-700 flex items-center gap-2">
-                        <PlusCircle className="h-4 w-4" /> Producto sin inventario
-                      </span>
-                      <p className="text-caption text-info-700/70 mt-0.5">
-                        Rellénalo como si lo tuvieras: se guarda en el pedido y al confirmar su recepción se crea solo en el inventario.
-                        Busca por nombre o código antes de darlo de alta para no duplicar productos.
-                      </p>
-                    </div>
-                    {ghostMatches.length > 0 && (
-                      <div className="rounded-md border border-info-800/60 bg-surface divide-y divide-line/60 max-h-40 overflow-y-auto">
-                        <p className="px-2 pt-1.5 pb-1 text-caption text-fg-subtle">Productos existentes (nombre o código):</p>
-                        {ghostMatches.map(p => (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onClick={() => pickExistingProductForGhost(p)}
-                            className="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-xs text-fg hover:bg-surface-2 transition-colors"
-                          >
-                            <span className="truncate">{p.soldByBox ? `Caja de ${p.name}` : p.name}</span>
-                            <span className="font-mono text-fg-subtle shrink-0">{p.barcode || '—'} · Stock: {p.stock}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {ghostSearching && <p className="text-caption text-fg-subtle">Buscando productos...</p>}
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-12">
-                      <div className="sm:col-span-5">
-                        <Input placeholder="Nombre *" value={ghostName} onChange={e => setGhostName(e.target.value)} onKeyDown={handleGhostKeyDown} />
-                      </div>
-                      <div className="sm:col-span-4">
-                        <Input placeholder="Código (opcional)" value={ghostBarcode} onChange={e => setGhostBarcode(e.target.value)} onKeyDown={handleGhostKeyDown} />
-                      </div>
-                      <div className="sm:col-span-3">
-                        <Input type="number" min="1" placeholder="Cantidad" value={ghostQty} onChange={e => setGhostQty(e.target.value)} onKeyDown={handleGhostKeyDown} />
-                      </div>
-                      <div className="sm:col-span-6">
-                        <Input type="number" step="0.01" min="0" placeholder="P. Proveedor (costo)" value={ghostCost} onChange={e => setGhostCost(e.target.value)} onKeyDown={handleGhostKeyDown} />
-                      </div>
-                      <div className="sm:col-span-6">
-                        <Input type="number" step="0.01" min="0" placeholder="Precio de venta" value={ghostPrice} onChange={e => setGhostPrice(e.target.value)} onKeyDown={handleGhostKeyDown} />
-                      </div>
-                    </div>
-<Button type="button" size="sm" variant="outline" className="text-info-700 border-info-700/60 hover:bg-info-500/10" onClick={addGhostProduct} disabled={!ghostName.trim()}>
-                      <PlusCircle className="h-3.5 w-3.5 mr-1" />Agregar al pedido
-                    </Button>
-                  </div>
-              <DialogFooter>
-                <DialogClose asChild><Button type="button" variant="secondary">Cancelar</Button></DialogClose>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-
               <DialogFooter className="border-t border-line pt-4">
                 <DialogClose asChild><Button type="button" variant="secondary">Cancelar</Button></DialogClose>
                 <Button
@@ -1963,7 +1986,7 @@ export default function OrdersPage() {
                   disabled={formLoading || orderedCount === 0}
                   onClick={(e) => handleCreate(e, 'on_hold')}
                 >
-                  {formLoading ? 'Guardando...' : '⏸ Guardar en espera'}
+                  {formLoading ? 'Guardando...' : '⏸ En espera'}
                 </Button>
               </DialogFooter>
             </form>
@@ -1989,15 +2012,15 @@ export default function OrdersPage() {
             <div className="space-y-2 py-2">
               <Button className="w-full justify-start" onClick={() => applySupplierMode('primary')}>
                 <CheckCircle className="mr-2 h-4 w-4" />
-                Poner como proveedor predeterminado
+                Hacer principal
               </Button>
               <Button variant="outline" className="w-full justify-start border-line-strong text-fg-muted" onClick={() => applySupplierMode('secondary')}>
                 <Plus className="mr-2 h-4 w-4" />
-                Agregar como proveedor secundario
+                Secundario
               </Button>
               <Button variant="outline" className="w-full justify-start border-line-strong text-fg-muted" onClick={() => { supplierPrompt?.onAdd(); setSupplierPrompt(null); }}>
                 <Package className="mr-2 h-4 w-4" />
-                Solo esta vez (no cambiar proveedores)
+                Solo esta vez
               </Button>
             </div>
             <DialogFooter>
@@ -2025,7 +2048,7 @@ export default function OrdersPage() {
         <Input type="date" value={orderDateFrom} onChange={e => setOrderDateFrom(e.target.value)} className="h-8 w-[136px] text-xs" aria-label="Desde" title="Desde" />
         <Input type="date" value={orderDateTo} onChange={e => setOrderDateTo(e.target.value)} className="h-8 w-[136px] text-xs" aria-label="Hasta" title="Hasta" />
         {(orderSearch || orderSupplierFilter !== 'all' || orderDateFrom || orderDateTo) && (
-        <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => { setOrderSearch(''); setOrderSupplierFilter('all'); setOrderDateFrom(''); setOrderDateTo(''); }}>Limpiar filtros</Button>
+        <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => { setOrderSearch(''); setOrderSupplierFilter('all'); setOrderDateFrom(''); setOrderDateTo(''); }}>Limpiar</Button>
         )}
        </div>
        <div className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-2" role="tablist" aria-label="Vistas de pedidos">
@@ -2049,7 +2072,7 @@ export default function OrdersPage() {
        </button>
        ))}
        </div>
-       <Table containerClassName="max-h-[33vh] overflow-y-auto">
+       <Table fitScreen>
        <TableHeader>
        <TableRow>
        <TableHead>ID</TableHead>
@@ -2490,7 +2513,7 @@ export default function OrdersPage() {
           <DialogFooter className="shrink-0 border-t border-line pt-3">
             <DialogClose asChild><Button variant="secondary">Cancelar</Button></DialogClose>
             <Button onClick={handleReceive} disabled={receiveLoading} className="bg-primary hover:bg-primary/90">
-              {receiveLoading ? 'Guardando...' : ' Confirmar Recepción'}
+              {receiveLoading ? 'Guardando...' : ' Recibir'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2535,7 +2558,7 @@ export default function OrdersPage() {
                 <div className="flex gap-2 justify-end">
                   {selectedOrder.status === 'on_hold' && (
                     <Button variant="outline" size="sm" onClick={() => setOrderReady(selectedOrder)} className="text-xs border-brand-strong/50 text-brand hover:bg-primary/90/10">
-                      <Clock className="h-3.5 w-3.5 mr-1" />Marcar como listo
+                      <Clock className="h-3.5 w-3.5 mr-1" />Listo
                     </Button>
                   )}
                   <Button variant="outline" size="sm" onClick={() => handleExport('png')} disabled={exporting} className="text-xs">
@@ -2751,7 +2774,7 @@ export default function OrdersPage() {
                       )}
                     </div>
                     <Button type="button" size="sm" variant="outline" className="h-8 text-xs" onClick={addEditedGhost} disabled={!editGhostName.trim()}>
-                      <PlusCircle className="h-3 w-3 mr-1" />Agregar fantasma
+                      <PlusCircle className="h-3 w-3 mr-1" />Añadir
                     </Button>
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-12">

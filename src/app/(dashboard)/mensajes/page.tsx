@@ -457,7 +457,7 @@ export default function MensajesPage() {
                         <Button size="sm" variant="outline" onClick={() => void campaignAction(c, 'pause')} disabled={busyCampaign === c.id}>Pausar</Button>
                       )}
                       {failed > 0 && (
-                        <Button size="sm" variant="ghost" onClick={() => void campaignAction(c, 'retry')} disabled={busyCampaign === c.id}>Reintentar fallidos</Button>
+                        <Button size="sm" variant="ghost" onClick={() => void campaignAction(c, 'retry')} disabled={busyCampaign === c.id}>Reintentar</Button>
                       )}
                       {c.status !== 'cancelled' && c.status !== 'done' && (
                         <Button size="sm" variant="ghost" onClick={() => void campaignAction(c, 'cancel')} disabled={busyCampaign === c.id}>Cancelar</Button>
@@ -516,7 +516,7 @@ export default function MensajesPage() {
  </div>
  <div className="flex justify-end gap-2 pt-1">
  <Button variant="secondary" size="sm" onClick={() => setShowCreate(false)}>Cancelar</Button>
- <Button size="sm" onClick={() => void createPublicidad()} disabled={!newCamp.name.trim() || !newCamp.body.trim()}>Crear y proponer imagen</Button>
+ <Button size="sm" onClick={() => void createPublicidad()} disabled={!newCamp.name.trim() || !newCamp.body.trim()}>Proponer imagen</Button>
  </div>
  </div>
  </div>

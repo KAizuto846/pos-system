@@ -101,7 +101,7 @@ export default function CustomersPage() {
  }, [form, showAddModal]);
   const [enrolling, setEnrolling] = useState(false);
 
-  // ── Lista de medicamentos (wishlist del cliente) ──
+  // ── Medicamentos (wishlist del cliente) ──
   const [wishlistOpen, setWishlistOpen] = useState(false);
   const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
   const [wishlistLoading, setWishlistLoading] = useState(false);
@@ -393,7 +393,7 @@ export default function CustomersPage() {
  )}
  <span className="text-caption text-fg-subtle">{visibleCustomers.length} de {customers.length}</span>
 </div>
-<div className="grid max-h-[36vh] gap-4 overflow-y-auto pr-1 md:grid-cols-2 lg:grid-cols-3">
+<div className="grid max-h-[calc(100dvh-19rem)] gap-4 overflow-y-auto pr-1 md:grid-cols-2 lg:grid-cols-3">
           {visibleCustomers.map((c) => (
             <Card
               key={c.id}
@@ -417,7 +417,7 @@ export default function CustomersPage() {
                 </div>
                 <Progress value={getTierProgress(c.purchaseCount)} className="h-1.5 bg-line [&>div]:bg-brand" />
                 <div className="flex justify-end gap-1">
-                  <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openWishlist(c); }} className="h-8 text-info-700 hover:text-info-700" title="Lista de medicamentos">
+                  <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openWishlist(c); }} className="h-8 text-info-700 hover:text-info-700" title="Medicamentos">
                     <ClipboardList className="h-3.5 w-3.5" />
                   </Button>
                   <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); openEdit(c); }} className="h-8 text-fg-muted hover:text-fg">
@@ -537,20 +537,20 @@ export default function CustomersPage() {
                 className="w-full bg-info-700 hover:bg-info-600 text-canvas"
               >
                 <ClipboardList className="mr-2 h-4 w-4" />
-                Lista de medicamentos
+                Medicamentos
               </Button>
             </div>
           )}
         </DialogContent>
       </Dialog>
 
-      {/* Lista de medicamentos del cliente */}
+      {/* Medicamentos del cliente */}
       <Dialog open={wishlistOpen} onOpenChange={(o) => { setWishlistOpen(o); if (!o) setSelectedCustomer(null); }}>
         <DialogContent className="border-line bg-surface-2 text-fg max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ClipboardList className="h-5 w-5 text-info-700" />
-              Lista de medicamentos — {selectedCustomer?.name}
+              Medicamentos — {selectedCustomer?.name}
             </DialogTitle>
             <DialogDescription className="text-fg-muted">
               Productos que este cliente necesita. Cuando un pedido recibido contenga algo de esta lista,
@@ -620,7 +620,7 @@ export default function CustomersPage() {
                 disabled={wishAdding || !wishName.trim()}
                 onClick={() => addWishlistItem(null)}
               >
-                <Plus className="h-3.5 w-3.5 mr-1" />Agregar a la lista
+                <Plus className="h-3.5 w-3.5 mr-1" />Agregar
               </Button>
             </div>
 

@@ -1007,7 +1007,7 @@ export default function ProductsPage() {
         <Label>Proveedores</Label>
         <Button type="button" variant="outline" size="sm" onClick={addProductLine} className="h-7 text-xs border-dashed">
           <Plus className="h-3 w-3 mr-1" />
-          Añadir proveedor
+          + Proveedor
         </Button>
       </div>
 
@@ -1148,11 +1148,11 @@ export default function ProductsPage() {
         <div className="flex gap-2">
           <Button variant="outline" onClick={loadSuggestions} className="border-warn-500/50 text-warn-700 hover:bg-warn-100">
  <Archive className="mr-2 h-4 w-4" />
- Sugerencias de retiro
+ Sugerencias
  </Button>
  <Button variant="outline" onClick={handleExportCsv} className="border-brand-strong/50 text-brand hover:bg-primary/90/10">
             <Download className="mr-2 h-4 w-4" />
-            Exportar CSV
+            Exportar
           </Button>
  <Button variant="outline" onClick={() => setPriceUpdateOpen(true)} className="border-brand-strong/50 text-brand hover:bg-primary/90/10">
  <TrendingUp className="mr-2 h-4 w-4" />
@@ -1171,12 +1171,12 @@ export default function ProductsPage() {
             <DialogTrigger asChild>
               <Button>
                 <Plus className="mr-2 h-4 w-4" />
-                Crear Producto
+                Nuevo
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-lg">
               <DialogHeader>
-                <DialogTitle>Crear Producto</DialogTitle>
+                <DialogTitle>Crear producto</DialogTitle>
                 <DialogDescription>Añade un nuevo producto al inventario</DialogDescription>
               </DialogHeader>
               <form onSubmit={handleCreate}>
@@ -1242,7 +1242,7 @@ export default function ProductsPage() {
                 </div>
                 <DialogFooter>
                   <Button type="submit" disabled={formLoading}>
-                    {formLoading ? 'Creando...' : 'Crear Producto'}
+                    {formLoading ? 'Creando...' : 'Nuevo'}
                   </Button>
                 </DialogFooter>
               </form>
@@ -1540,7 +1540,7 @@ export default function ProductsPage() {
       <CardContent className="p-0">
       {/* min-w-0 + overflow-x-auto: la tabla scrollea por dentro en móvil sin romper la página */}
       <div className="overflow-x-auto">
-           <Table containerClassName="max-h-[33vh] overflow-y-auto">
+           <Table fitScreen>
                        <TableHeader>
                          <TableRow>
  <TableHead className="w-8 pr-0">
@@ -1589,7 +1589,7 @@ export default function ProductsPage() {
                               setLowStockOnly(false); clearAdvanced();
                               }}
                               >
-                              Quitar filtros
+                              Limpiar
                               </Button>
                               </TableCell>
                            </TableRow>
@@ -1702,7 +1702,7 @@ export default function ProductsPage() {
                           className="h-8 text-xs"
                           disabled={busy}
                           onClick={() => goToPage(lastVisited.page)}
-                          title={`Ir a la última página visitada (${lastVisited.page})`}
+                          title={`Última página (${lastVisited.page})`}
                         >
                           <History className="h-3.5 w-3.5 mr-1" />
                           Última visitada: {lastVisited.page}
@@ -1785,7 +1785,7 @@ export default function ProductsPage() {
 
       {/* Edit Dialog */}
       <Dialog open={editOpen} onOpenChange={(o) => { setEditOpen(o); if (!o) { resetForm(); setSelectedProduct(null); } }}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
+        <DialogContent resizable storageKey="product-edit" className="max-h-[calc(100dvh-16px)] w-[min(94vw,760px)] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Editar Producto</DialogTitle>
             <DialogDescription>Actualiza la información del producto</DialogDescription>
@@ -2056,11 +2056,11 @@ export default function ProductsPage() {
  </DialogContent>
  </Dialog>
 
- {/* Sugerencias de retiro: explica cada candidato con sus números */}
+ {/* Sugerencias: explica cada candidato con sus números */}
  <Dialog open={suggestionsOpen} onOpenChange={setSuggestionsOpen}>
  <DialogContent className="max-w-2xl">
  <DialogHeader>
- <DialogTitle>Sugerencias de retiro</DialogTitle>
+ <DialogTitle>Sugerencias</DialogTitle>
  <DialogDescription>
  Productos activos con stock parado o sin ventas en 180 días. Solo sugiere: nada se retira sin que lo confirmes.
  </DialogDescription>

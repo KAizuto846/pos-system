@@ -540,7 +540,7 @@ export default function CalendarPage() {
  <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-2">
  {ev.visitKind === 'cancelled' ? (
  <Button size="sm" variant="outline" disabled={visitBusy} onClick={() => restoreVisit(ev)}>
- Restaurar visita
+ Restaurar
  </Button>
  ) : (
  <>

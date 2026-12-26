@@ -179,7 +179,7 @@ export default function AutomatizacionesPage() {
   };
 
   const runNow = async (a: Auto) => {
-    if (!(await confirm({ title: `¿Ejecutar «${a.name}» ahora?`, body: 'Si ya corrió hoy no se duplica.', confirmLabel: 'Ejecutar ahora' }))) return;
+    if (!(await confirm({ title: `¿Ejecutar «${a.name}» ahora?`, body: 'Si ya corrió hoy no se duplica.', confirmLabel: 'Ejecutar' }))) return;
     setBusy(a.id);
     try {
       const res = await fetch(`/api/automations/${a.id}/run`, {
@@ -220,14 +220,14 @@ export default function AutomatizacionesPage() {
           </p>
         </div>
         <Button onClick={() => setShowForm((v) => !v)}>
-          <Plus className="mr-1 h-4 w-4" /> Nueva automatización
+          <Plus className="mr-1 h-4 w-4" /> Nueva
         </Button>
       </div>
 
       {showForm && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-body">Nueva automatización</CardTitle>
+            <CardTitle className="text-body">Nueva</CardTitle>
             <CardDescription>
               El motor revisa cada 10 minutos. Si el equipo estaba apagado a la hora, la ejecuta al arrancar
               (catch-up) y el pedido incluye las ventas de todos los días transcurridos. La cantidad se redondea
@@ -303,7 +303,7 @@ export default function AutomatizacionesPage() {
       {loading ? (
         <p className="text-body text-fg-muted">Cargando…</p>
       ) : list.length === 0 ? (
-        <Card><CardContent className="py-8 text-center text-body text-fg-muted">Aún no hay automatizaciones. Crea la primera con «Nueva automatización».</CardContent></Card>
+        <Card><CardContent className="py-8 text-center text-body text-fg-muted">Aún no hay automatizaciones. Crea la primera con «Nueva».</CardContent></Card>
       ) : (
         <div className="space-y-3">
           {list.map((a) => {
@@ -329,7 +329,7 @@ export default function AutomatizacionesPage() {
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
                     <Button size="sm" variant="secondary" disabled={busy === a.id} onClick={() => void test(a)}><Eye className="mr-1 h-3.5 w-3.5" /> Probar</Button>
-                    <Button size="sm" disabled={busy === a.id} onClick={() => void runNow(a)}><Play className="mr-1 h-3.5 w-3.5" /> Ejecutar ahora</Button>
+                    <Button size="sm" disabled={busy === a.id} onClick={() => void runNow(a)}><Play className="mr-1 h-3.5 w-3.5" /> Ejecutar</Button>
                     <Button size="sm" variant="outline" onClick={() => void toggle(a)}>{a.active ? 'Pausar' : 'Activar'}</Button>
                     <Button size="sm" variant="ghost" onClick={() => void remove(a)}><Trash2 className="h-4 w-4 text-danger-700" /></Button>
                   </div>

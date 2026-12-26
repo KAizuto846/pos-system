@@ -87,7 +87,7 @@ export const usePosStore = create<PosStore>()(
           set({
             cart: get().cart.map(i =>
               i.productId === item.productId
-                ? { ...i, quantity: i.quantity + 1 }
+                ? { ...i, quantity: i.quantity + 1, stock: Math.max(i.stock, item.stock) }
                 : i
             ),
             savedAt: Date.now(),
@@ -104,7 +104,7 @@ export const usePosStore = create<PosStore>()(
       updateQuantity: (productId, quantity) =>
         set({
           cart: get().cart.map(i =>
-            i.productId === productId ? { ...i, quantity: Math.max(1, Math.min(quantity, Math.max(1, i.stock))) } : i
+            i.productId === productId ? { ...i, quantity: Math.max(1, Math.floor(quantity)) /* FEAT-03: se permite superar el stock en el carrito; el cobro se bloquea hasta que haya existencias */ } : i
           ),
           savedAt: Date.now(),
         }),

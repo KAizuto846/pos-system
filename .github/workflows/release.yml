@@ -169,23 +169,25 @@ jobs:
           tag_name: ${{ github.event.inputs.version || github.ref_name }}
           name: 'Helios ${{ github.event.inputs.version || github.ref_name }}'
           body: |
-            ## Helios 0.9.76 - ticket de compra en pedidos y filtros combinables
+            ## Helios 0.9.77 - tablas y ventanas ajustadas a la pantalla, POS mas agil y pedidos solo por ventas
 
-            **Pedidos: ticket de compra / nota del proveedor**
-            - Al recibir un pedido se puede adjuntar la foto del ticket (del dispositivo o eligiéndola de la cuenta en la nube configurada en Respaldos) o escribir la nota de texto.
-            - La imagen se comprime a WebP en el navegador (máx. 1600 px), se guarda en `%POS_USER_DATA%/uploads/order-receipts` y se muestra en el detalle del pedido; el listado marca con un clip los pedidos que la tienen.
-            - Endpoints nuevos: `POST/GET/DELETE /api/orders/[id]/receipt` y `GET /api/cloud/files` (solo imágenes de la carpeta sincronizada, con validación de rutas).
+            **Interfaz que se adapta a la pantalla**
+            - Las tablas calculan su alto disponible segun la ventana (nunca son mas altas que la pantalla) y el punto de venta ocupa exactamente el area visible.
+            - Las ventanas redimensionables quedan centradas y no pueden salirse del area de trabajo; el tamano guardado se recorta si la pantalla es mas chica. Incluye la ventana de editar producto.
+            - Textos de botones mas cortos en todo el sistema.
 
-            **Tablas compactas y filtros combinables**
-            - Las tablas de Productos, Pedidos, Proveedores, Departamentos, Clientes, Reportes, Ventas, Auditoría, Usuarios y Vencimientos ocupan 1/3 de la pantalla con scroll interno y encabezado fijo.
-            - Los filtros se combinan todos entre sí (AND): en Productos la búsqueda + departamento + proveedor + rangos + vista + "sin imagen" + "sin ventas en N días" + "por vencer en N días" se aplican a la vez.
-            - Filtros nuevos: Pedidos (texto, proveedor, rango de fechas), Proveedores (texto, estado, frecuencia), Departamentos (texto, estado), Clientes (nivel, orden), Ventas (folio/producto/código/cajero/método), Usuarios (texto, rol, estado), Reportes (cajero).
+            **Punto de venta**
+            - Se pueden agregar productos sin stock al carrito; el cobro se bloquea hasta que haya existencias y la venta puede quedar en espera.
+            - El nombre largo del producto ya no se sale de la ventana de ventas en espera.
+            - El desplegable de resultados de la busqueda es translucido y flota sobre el contenido.
+            - Los resultados con un unico producto se agregan automaticamente al escanear.
 
-            **Ventanas más cómodas**
-            - Las ventanas de recibir pedidos y de subida masiva de precios son 1/3 más grandes, se pueden arrastrar desde el encabezado y redimensionar desde la esquina (el tamaño se recuerda por ventana). El detalle de pedido también es redimensionable.
+            **Pedidos**
+            - Al crear un pedido se puede escanear/teclear el codigo o nombre en el mismo formulario (sin ventana aparte): con una unica coincidencia se agrega solo y el cursor vuelve al campo para el siguiente escaneo.
+            - Las automatizaciones de pedidos calculan las cantidades SOLO con las ventas: ya no usan el stock minimo como piso ni piden productos sin ventas.
 
-            ### Instalación
-            1. Descarga `Helios-Setup-0.9.76.exe` y verifica su hash con `SHA256SUMS.txt`.
+            ### Instalacion
+            1. Descarga `Helios-Setup-0.9.77.exe` y verifica su hash con `SHA256SUMS.txt`.
             2. Ejecuta el instalador.
           files: |
             dist-electron/*.exe

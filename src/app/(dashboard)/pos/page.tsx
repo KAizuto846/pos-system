@@ -152,6 +152,22 @@ export default function PosPage() {
  const [activeIdx, setActiveIdx] = useState(0);
  useEffect(() => { if (new URLSearchParams(window.location.search).get('nueva') === '1') { setSearchTerm(''); searchRef.current?.focus(); } }, []);
  const [parkedOpen, setParkedOpen] = useState(false);
+ // FEAT-03: la ventana del punto de venta se ajusta sola al alto de la
+ // pantalla (nunca queda mas grande que el area visible).
+ const posRootRef = useRef<HTMLDivElement>(null);
+ const [posFitHeight, setPosFitHeight] = useState<number | null>(null);
+ useEffect(() => {
+ const fit = () => {
+ const el = posRootRef.current;
+ if (!el) return;
+ const top = Math.max(0, el.getBoundingClientRect().top);
+ const h = Math.max(320, Math.floor(window.innerHeight - top));
+ setPosFitHeight((prev) => (prev === h ? prev : h));
+ };
+ fit();
+ window.addEventListener('resize', fit);
+ return () => window.removeEventListener('resize', fit);
+ }, []);
  const [parkedSales, setParkedSales] = useState<Array<{ id: number; items: CartItem[]; customer: { id: number; name: string; tier?: string } | null; createdAt: number }>>([]);
 
   const confirmAction = useCallback(async (opts: { title: string; body?: string; confirmLabel?: string; destructive?: boolean }) => {
@@ -167,10 +183,7 @@ export default function PosPage() {
   const commitQuantity = (item: { productId: number; quantity: number; stock: number }) => {
    const parsed = Math.floor(Number(qtyDraft));
    if (Number.isFinite(parsed) && parsed >= 1) {
-   const max = Math.max(1, item.stock);
-   const next = Math.max(1, Math.min(parsed, max));
-   if (next !== item.quantity) updateQuantity(item.productId, next);
-   if (parsed > max) toast(`Solo hay ${max} en existencia`);
+    if (parsed !== item.quantity) updateQuantity(item.productId, parsed);
    }
    setEditingQty(null);
   };
@@ -465,11 +478,6 @@ export default function PosPage() {
   return;
   }
   scanGuardRef.current = { term, at: Date.now(), source: 'enter' };
- if (product.stock <= 0) {
- toast.error(`Sin stock: ${product.name}`);
- setSearchTerm('');
- return;
- }
  addItem({
   productId: product.id,
   name: product.name,
@@ -590,6 +598,43 @@ export default function PosPage() {
 
   // Keyboard shortcuts
   const count = itemCount();
+
+ // FEAT-03: se puede agregar sin stock y guardar en espera, pero cobrar
+ // exige existencias. Antes de abrir el cobro se refresca el stock real.
+ const refreshCartStocks = async (): Promise<typeof cart | null> => {
+ const ids = cart.map((i) => i.productId);
+ if (ids.length === 0) return [];
+ try {
+ const res = await fetch(`/api/products/stock?ids=${ids.join(',')}`, { cache: 'no-store' });
+ if (!res.ok) return null;
+ const data = await res.json();
+ const byId = new Map<number, { stock: number; name?: string }>();
+ for (const pr of (data.products || []) as Array<{ id: number; stock: number; name?: string }>) byId.set(pr.id, pr);
+ const updated = cart.map((i) => ({ ...i, stock: byId.get(i.productId)?.stock ?? 0 }));
+ usePosStore.getState().setCart(updated);
+ return updated.filter((i) => i.quantity > i.stock);
+ } catch {
+ return null;
+ }
+ };
+
+ const tryOpenCheckout = async () => {
+ if (count === 0) return;
+ const short = await refreshCartStocks();
+ if (short === null) {
+ toast.error('No se pudo verificar el stock. Intenta de nuevo.');
+ return;
+ }
+ if (short.length > 0) {
+ const detail = short.slice(0, 3).map((it) => `${it.name} (hay ${Math.max(0, it.stock)}, pides ${it.quantity})`).join('; ');
+ toast.error(`Sin stock suficiente: ${detail}${short.length > 3 ? ` y ${short.length - 3} más` : ''}. Deja la venta en espera hasta que llegue mercancía.`, { duration: 7000 });
+ return;
+ }
+ setCashReceived(finalTotal);
+ setCheckoutOpen(true);
+ setTimeout(() => cashInputRef.current?.focus(), 80);
+ };
+
  const clearCartWithUndo = useCallback((message = 'Carrito vaciado') => {
  const snapshot = usePosStore.getState().cart;
  if (snapshot.length === 0) return;
@@ -623,9 +668,7 @@ export default function PosPage() {
      if (e.key === 'F3') {
      e.preventDefault();
      if (count > 0 && !dialogOpen) {
-     setCashReceived(finalTotal);
-     setCheckoutOpen(true);
- setTimeout(() => cashInputRef.current?.focus(), 80);
+      void tryOpenCheckout();
      }
      }
      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && document.activeElement === searchRef.current && products.length > 0) {
@@ -663,9 +706,8 @@ export default function PosPage() {
      if (sel) {
      e.preventDefault();
      if (e.key === '+') {
-     if (sel.quantity < sel.stock) updateQuantity(sel.productId, sel.quantity + 1);
+     updateQuantity(sel.productId, sel.quantity + 1);
      } else if (sel.quantity <= 1) {
-     removeItem(sel.productId);
      setSelectedPid(null);
      } else {
      updateQuantity(sel.productId, sel.quantity - 1);
@@ -689,12 +731,12 @@ export default function PosPage() {
      };
      window.addEventListener('keydown', handleKeyDown);
      return () => window.removeEventListener('keydown', handleKeyDown);
-     }, [products, searchTerm, handleBarcodeScan, lookupExactBarcode, count, checkoutOpen, receiptOpen, scannerOpen, confirmOpen, finalTotal, clearCart, selectedPid, cart, removeItem, updateQuantity, confirmAction, activeIdx, clearCartWithUndo]);
+     }, [products, searchTerm, handleBarcodeScan, lookupExactBarcode, count, checkoutOpen, receiptOpen, scannerOpen, confirmOpen, finalTotal, clearCart, selectedPid, cart, removeItem, updateQuantity, confirmAction, activeIdx, clearCartWithUndo, tryOpenCheckout]);
 
   const handleAddItem = (product: Product) => {
  if (product.stock <= 0) {
- toast.error(`Sin stock: ${product.name}`);
- return;
+  // Se permite agregar al carrito; el cobro queda bloqueado hasta que haya stock.
+  toast(`Sin stock por ahora: se agregó al carrito y podrás cobrarlo cuando llegue mercancía`, { id: `sin-stock-${product.id}` });
  }
  if (!product.supplierId) {
       toast(`Sin proveedor: ${product.name}. No podrá generarse la orden de compra.`, {
@@ -791,6 +833,11 @@ export default function PosPage() {
   const hasEnoughCash = cashReceived !== null && cashReceived >= finalTotal;
 
   const handleCheckout = async () => {
+  const shortNow = cart.filter((it) => it.quantity > it.stock);
+  if (shortNow.length > 0) {
+   toast.error(`Sin stock suficiente: ${shortNow.slice(0, 3).map((it) => `${it.name} (hay ${Math.max(0, it.stock)}, pides ${it.quantity})`).join('; ')}. Deja la venta en espera.`, { duration: 7000 });
+   return;
+  }
     if (!selectedPaymentMethodId) {
       toast.error('Selecciona un metodo de pago');
       return;
@@ -957,7 +1004,7 @@ export default function PosPage() {
   };
 
   return (
-    <div className="relative -m-4 flex min-h-[calc(100vh-4rem)] flex-col gap-0 overflow-hidden lg:-m-6 lg:h-[calc(100vh-4rem)]">
+    <div ref={posRootRef} style={posFitHeight ? { height: posFitHeight } : undefined} className="relative -m-4 flex min-h-0 flex-col gap-0 overflow-hidden lg:-m-6">
  {/* Barra de pistas de teclado (idea 13) */}
  <div className="order-last flex justify-center border-t border-line bg-surface px-3 py-1.5">
  <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-caption text-fg-muted">
@@ -973,7 +1020,7 @@ export default function PosPage() {
  </div>
       {/* Buscador: en flujo, no flotando sobre el carrito */}
  <div className="relative z-20 flex justify-center border-b border-line bg-surface px-4 py-3">
- <div className="w-full max-w-2xl">
+ <div className="relative w-full max-w-2xl">
  {/* Barra de búsqueda */}
  <div className="flex items-center gap-1.5 rounded-xl border border-line bg-surface p-1.5 shadow-card">
             <div className="relative flex-1">
@@ -1012,7 +1059,7 @@ export default function PosPage() {
 
           {/* Results — only visible when there's a search */}
           {searchTerm && (
-            <div className="mt-2 overflow-hidden rounded-xl border border-line bg-surface shadow-float">
+            <div className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-xl border border-line/70 bg-surface/60 shadow-float backdrop-blur-md">
               {/* Department chips */}
               {departments.length > 0 && (
                 <div className="flex gap-2 overflow-x-auto border-b border-surface-2 px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -1023,7 +1070,7 @@ export default function PosPage() {
                       'shrink-0 rounded-md border px-3 py-1 text-xs font-medium transition-colors',
                       selectedDepartmentId === null
                         ? 'border-brand-strong bg-primary text-primary-foreground'
-                        : 'border-line-strong bg-surface-2 text-fg-muted hover:bg-line'
+                        : 'border-line-strong bg-surface-2/60 text-fg-muted hover:bg-line/60'
                     )}
                   >
                     Todos
@@ -1037,7 +1084,7 @@ export default function PosPage() {
                         'shrink-0 rounded-md border px-3 py-1 text-xs font-medium transition-colors',
                         selectedDepartmentId === d.id
                           ? 'border-brand-strong bg-primary text-primary-foreground'
-                          : 'border-line-strong bg-surface-2 text-fg-muted hover:bg-line'
+                          : 'border-line-strong bg-surface-2/60 text-fg-muted hover:bg-line/60'
                       )}
                     >
                       {d.name}
@@ -1056,7 +1103,7 @@ export default function PosPage() {
                 {loading ? (
                   <div className="space-y-2">
                     {Array.from({ length: 12 }).map((_, i) => (
-                      <div key={i} className="flex items-center gap-3 rounded-lg border border-line bg-surface-2 px-3 py-2.5">
+                      <div key={i} className="flex items-center gap-3 rounded-lg border border-line/70 bg-surface-2/50 px-3 py-2.5">
                         <Skeleton className="h-4 w-1/3 bg-line" />
                         <Skeleton className="h-5 w-1/6 bg-line" />
                         <Skeleton className="h-6 w-16 bg-line" />
@@ -1082,10 +1129,10 @@ export default function PosPage() {
  className={cn(
  'flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors',
  idx === activeIdx
- ? 'border-brand-strong bg-surface-3'
+ ? 'border-brand-strong bg-surface-3/80'
  : soldOut
  ? 'border-warn-800/40 bg-warn-950/20'
- : 'border-line bg-surface-2 hover:border-brand-strong/50 hover:bg-line'
+ : 'border-line/70 bg-surface-2/50 hover:border-brand-strong/50 hover:bg-line/60'
  )}
  >
                             <ProductThumb productId={product.id} version={product.imageUpdatedAt} size={32} alt={product.name} />
@@ -1206,7 +1253,7 @@ export default function PosPage() {
          setStaleCart(null);
          }}
          >
-         Recuperar venta
+         Recuperar
          </Button>
          <Button size="sm" variant="ghost" onClick={() => setStaleCart(null)}>
          Descartar
@@ -1280,6 +1327,9 @@ export default function PosPage() {
                     </p>
                     <p className="text-xs text-fg-muted">
                       {formatCurrency(taxedPriceFor(item.price))} c/u
+                      {item.quantity > item.stock && (
+                       <span className="ml-1.5 font-medium text-warn-700">· sin stock ({Math.max(0, item.stock)}, pides {item.quantity})</span>
+                      )}
                     </p>
                   </div>
 
@@ -1303,7 +1353,6 @@ export default function PosPage() {
                      <Input
                      type="number"
                      min={1}
-                     max={item.stock > 0 ? item.stock : undefined}
                      autoFocus
                      value={qtyDraft}
                      onChange={(e) => setQtyDraft(e.target.value)}
@@ -1340,7 +1389,6 @@ export default function PosPage() {
                       size="icon"
  aria-label={`Agregar una unidad de ${item.name}`}
                       onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                      disabled={item.quantity >= item.stock}
                       className="h-7 w-7 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
                     >
                       <Plus className="h-3 w-3" />
@@ -1585,10 +1633,10 @@ export default function PosPage() {
                  size="lg"
                  disabled={count === 0}
                  title={count === 0 ? 'Agrega productos para cobrar' : 'Cobrar (F3)'}
-                 onClick={() => { setCashReceived(finalTotal); setCheckoutOpen(true); setTimeout(() => cashInputRef.current?.focus(), 80); }}
+                 onClick={() => { void tryOpenCheckout(); }}
  className="w-full bg-primary py-6 text-lg font-semibold text-primary-foreground hover:bg-primary/90"
                  >
-                 Cobrar — {formatCurrency(finalTotal)}
+                 Cobrar {formatCurrency(finalTotal)}
                  </Button>
                  {count === 0 ? (
                  <p className="mt-1.5 text-center text-caption text-fg-subtle">
@@ -1772,7 +1820,7 @@ export default function PosPage() {
                   Cobrando...
                 </span>
               ) : (
-                ' Confirmar y Cobrar'
+                ' Cobrar'
               )}
             </Button>
           </DialogFooter>
@@ -1823,7 +1871,7 @@ export default function PosPage() {
           </DialogFooter>
         </DialogContent>
       <Dialog open={parkedOpen} onOpenChange={setParkedOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="w-[min(96vw,520px)] max-w-none">
           <DialogHeader>
             <DialogTitle>Ventas en espera</DialogTitle>
             <DialogDescription>Retoma o descarta una venta guardada en este equipo.</DialogDescription>
@@ -1832,16 +1880,16 @@ export default function PosPage() {
             {parkedSales.length === 0 ? (
               <p className="py-4 text-center text-small text-fg-muted">No hay ventas en espera.</p>
             ) : parkedSales.map((sale) => (
-              <div key={sale.id} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface-2 p-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-fg">
-                    {sale.items[0]?.name || 'Venta'}{sale.items.length > 1 ? ` +${sale.items.length - 1}` : ''}
-                  </p>
-                  <p className="text-caption text-fg-subtle">
-                    {new Date(sale.createdAt).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                </div>
-                <div className="flex shrink-0 gap-1">
+ <div key={sale.id} className="flex min-w-0 items-start justify-between gap-2 overflow-hidden rounded-lg border border-line bg-surface-2 p-3">
+ <div className="min-w-0 flex-1 overflow-hidden">
+ <p className="break-words text-sm font-medium text-fg line-clamp-2 [overflow-wrap:anywhere]" title={sale.items.map((it) => it.name).join(', ')}>
+ {sale.items[0]?.name || 'Venta'}{sale.items.length > 1 ? ` +${sale.items.length - 1}` : ''}
+ </p>
+ <p className="text-caption text-fg-subtle">
+ {new Date(sale.createdAt).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}
+ </p>
+ </div>
+ <div className="flex shrink-0 gap-1">
                   <Button size="sm" onClick={() => {
                     persistParked(parkedSales.filter((x) => x.id !== sale.id));
                     usePosStore.getState().setCart(sale.items);

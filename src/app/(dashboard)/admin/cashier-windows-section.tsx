@@ -77,7 +77,7 @@ export function CashierWindowsSection() {
  Sugerida
  </Button>
  <Button type="button" variant="outline" size="sm" className="h-7 text-caption" onClick={applyAll}>
- Todas las permitidas
+ Todas
  </Button>
  <Button type="button" variant="outline" size="sm" className="h-7 text-caption" onClick={applyNone}>
  Ninguna

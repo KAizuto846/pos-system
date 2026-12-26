@@ -108,7 +108,7 @@ export function AiConfigSection() {
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
         <Button onClick={() => void save(false)} disabled={saving}>{saving ? 'Guardando…' : 'Guardar'}</Button>
         <Button variant="secondary" onClick={() => void save(true)} disabled={saving}>
-          <PlugZap className="mr-1 h-4 w-4" /> Guardar y probar conexión
+          <PlugZap className="mr-1 h-4 w-4" /> Guardar y probar
         </Button>
       </div>
       {probe && (

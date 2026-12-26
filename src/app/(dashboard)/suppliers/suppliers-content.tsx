@@ -366,12 +366,12 @@ export default function SuppliersContent() {
  <DialogTrigger asChild>
  <Button>
  <Plus className="mr-2 h-4 w-4" />
- Crear proveedor
+ Nuevo
  </Button>
  </DialogTrigger>
  <DialogContent className="max-h-[85vh] overflow-y-auto">
  <DialogHeader>
- <DialogTitle>Crear proveedor</DialogTitle>
+ <DialogTitle>Nuevo proveedor</DialogTitle>
  <DialogDescription>Agrega un nuevo proveedor</DialogDescription>
  </DialogHeader>
  <form onSubmit={handleCreate}>
@@ -446,7 +446,7 @@ export default function SuppliersContent() {
  <Card className="border-line bg-surface-2">
  <CardContent className="p-0">
  <div className="overflow-x-auto -mx-1 px-1">
- <Table containerClassName="max-h-[33vh] overflow-y-auto">
+ <Table fitScreen>
  <TableHeader>
  <TableRow>
  <TableHead>Nombre</TableHead>

@@ -595,7 +595,7 @@ export function SyncSection() {
                   </div>
                   {tsState.funnelEnabled && tsState.funnelReachable === false && (
                     <p className="text-caption text-danger-700 mt-1.5">
-                      La URL publica NO responde todavía (el certificado HTTPS puede tardar unos minutos en generarse). Reintenta en un momento o pulsa &quot;Reparar automaticamente&quot;.
+                      La URL publica NO responde todavía (el certificado HTTPS puede tardar unos minutos en generarse). Reintenta en un momento o pulsa &quot;Reparar&quot;.
                     </p>
                   )}
                   {tsState.funnelEnabled && tsState.funnelReachable !== false && (
@@ -611,7 +611,7 @@ export function SyncSection() {
                       {tsState.capUrl && (
                         <Button variant="outline" size="sm" type="button" onClick={() => window.open(tsState.capUrl!, '_blank')} className="text-xs mt-2 text-info-700 hover:text-info-700 border-info-800/60 hover:border-info-700">
                           <Globe className="h-3.5 w-3.5 mr-1.5" />
-                          Habilitar Funnel (abrir consola)
+                          Abrir Funnel
                         </Button>
                       )}
                     </>
@@ -625,11 +625,11 @@ export function SyncSection() {
             <div className="flex flex-wrap gap-2 pt-1">
               <Button variant="outline" size="sm" type="button" onClick={openTsSetup} className="text-xs">
                 <KeyRound className="h-3.5 w-3.5 mr-1.5" />
-                Configurar conexion
+                Configurar
               </Button>
               <Button variant="outline" size="sm" type="button" onClick={openTsRepair} disabled={tsBusy !== null} className="text-xs text-warn-700 hover:text-warn-700 border-warn-800/60 hover:border-warn-700">
                 <Wrench className="h-3.5 w-3.5 mr-1.5" />
-                Reparar automaticamente
+                Reparar
               </Button>
               {tsState.available && (
                 <Button variant="outline" size="sm" type="button" onClick={runTsDisconnect} disabled={tsBusy !== null} className="text-xs text-danger-700 hover:text-danger-700 border-danger-800/60 hover:border-danger-700">
@@ -678,7 +678,7 @@ export function SyncSection() {
                 </Button>
                 <Button variant="outline" size="sm" onClick={handleOpenDiagnostics} disabled={!isWindows || diagRunning} className="text-xs" title={isWindows ? 'Abrir ventana de verificacion' : 'Solo en la app de escritorio para Windows'}>
                   {diagRunning ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Terminal className="h-3.5 w-3.5 mr-1.5" />}
-                  Verificar requisitos
+                  Verificar
                 </Button>
                 {!isWindows && (
                   <span className="text-caption text-fg-subtle self-center">(los botones se activan en la app de Windows)</span>
@@ -750,7 +750,7 @@ export function SyncSection() {
                   <Wifi className="h-4 w-4 text-fg-subtle shrink-0" />
                   <p className="text-xs text-fg-subtle">
                     El otro equipo debe tener Helios abierto (la bandeja del sistema debe estar activa).
-                    Si aún no aparece, usa el botón &quot;Verificar requisitos&quot; del paso 2 o el Relay por internet (abajo).
+                    Si aún no aparece, usa el botón &quot;Verificar&quot; del paso 2 o el Relay por internet (abajo).
                   </p>
                 </div>
               )}
@@ -859,7 +859,7 @@ export function SyncSection() {
             <div className="flex flex-wrap items-center gap-3">
               <Button variant="outline" onClick={handleTestRelay} disabled={relayTesting || !relayUrl.trim()} className="gap-2">
                 {relayTesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plug className="h-4 w-4" />}
-                Probar conexion
+                Probar
               </Button>
               <Button onClick={handleSaveRelay} disabled={relaySaving || !relayUrl.trim()} className="gap-2">
                 {relaySaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -920,7 +920,7 @@ export function SyncSection() {
               <li>Verificalo aqui: tus equipos deben aparecer en el paso 3 de &quot;Conectar mis equipos&quot;.</li>
             </ol>
             <p className="mt-2">
-              <span className="text-fg font-medium">Si no aparecen:</span> usa el botón <span className="text-fg">Verificar requisitos</span> (abre una ventana con el diagnostico), permite el puerto <span className="font-mono">UDP 9876</span> en el firewall de cada equipo, y confirma que esten en la misma subred. Algunos routers con &quot;aislamiento de clientes WiFi&quot; bloquean esta comunicacion.
+              <span className="text-fg font-medium">Si no aparecen:</span> usa el botón <span className="text-fg">Verificar</span> (abre una ventana con el diagnostico), permite el puerto <span className="font-mono">UDP 9876</span> en el firewall de cada equipo, y confirma que esten en la misma subred. Algunos routers con &quot;aislamiento de clientes WiFi&quot; bloquean esta comunicacion.
             </p>
           </GuideSection>
 
@@ -930,7 +930,7 @@ export function SyncSection() {
               <li>En cada equipo abre Sincronizacion → &quot;Relay por internet&quot;.</li>
               <li>Escribe la <span className="text-fg">URL del relay</span> (ej. <span className="font-mono">https://sync.tudominio.com</span>).</li>
               <li>Escribe el <span className="text-fg">secret</span>: debe ser <span className="font-medium">exactamente el mismo</span> en todos los equipos y en el relay.</li>
-              <li>Pulsa <span className="text-fg">Probar conexion</span>: debe decir &quot;Conexión exitosa&quot;.</li>
+              <li>Pulsa <span className="text-fg">Probar</span>: debe decir &quot;Conexión exitosa&quot;.</li>
               <li>Pulsa <span className="text-fg">Guardar</span>.</li>
               <li>Listo: sincroniza solo en tiempo real (cada 5 segundos), o pulsa &quot;Sincronizar ahora&quot;.</li>
             </ol>
@@ -958,7 +958,7 @@ SYNC_SECRET="tu-secreto" PORT=8099 node server.js`}
               Conexion remota (Tailscale)
             </DialogTitle>
             <DialogDescription>
-              Configura o repara la conexion remota. Si ya configuraste antes, usa &quot;Reparar automaticamente&quot;: reinicia el servicio de Tailscale y restaura la conexion sin pedir la authkey (acepta el permiso de administrador si aparece).
+              Configura o repara la conexion remota. Si ya configuraste antes, usa &quot;Reparar&quot;: reinicia el servicio de Tailscale y restaura la conexion sin pedir la authkey (acepta el permiso de administrador si aparece).
             </DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
@@ -1003,7 +1003,7 @@ SYNC_SECRET="tu-secreto" PORT=8099 node server.js`}
             </Button>
             <Button type="button" variant="outline" onClick={runTsRepair} disabled={tsBusy !== null} className="text-warn-700 hover:text-warn-700 border-warn-800/60 hover:border-warn-700">
               {tsBusy === 'repair' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Wrench className="h-4 w-4 mr-2" />}
-              Reparar automaticamente
+              Reparar
             </Button>
             <Button type="button" onClick={runTsSetup} disabled={tsBusy !== null || !tsAuthkey.trim()}>
               {tsBusy === 'connect' ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Plug className="h-4 w-4 mr-2" />}

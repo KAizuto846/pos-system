@@ -226,7 +226,7 @@ export default function SetupPage() {
             </CardContent>
             <CardFooter>
               <Button className="w-full" onClick={() => setStep('business')}>
-                Comenzar configuracion
+                Comenzar
               </Button>
             </CardFooter>
           </Card>

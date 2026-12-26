@@ -638,11 +638,11 @@ export default function TaxesPage() {
                     </Button>
                     <Button type="button" variant="destructive" onClick={() => handleAction(rule, 'revert')} disabled={acting !== null || !rule.id || rule.status === 'forced_off'}>
                       {acting === `${rule.id}:revert` ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RotateCcw className="h-4 w-4 mr-2" />}
-                      Revertir (precios base)
+                      Revertir
                     </Button>
                     <Button type="button" variant="outline" onClick={() => handleAction(rule, 'schedule')} disabled={acting !== null || !rule.id || rule.status === 'schedule'}>
                       {acting === `${rule.id}:schedule` ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CalendarClock className="h-4 w-4 mr-2" />}
-                      Volver a horario
+                      A horario
                     </Button>
                     {!rule.id && <span className="self-center text-xs text-fg-subtle">Guarda primero para usar acciones manuales.</span>}
                     {rule.status === 'forced_on' && <Badge className="bg-warn-700 text-canvas self-center">Activado manualmente</Badge>}

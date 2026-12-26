@@ -4,17 +4,54 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const Table = React.forwardRef<
- HTMLTableElement,
- React.HTMLAttributes<HTMLTableElement> & { containerClassName?: string }
->(({ className, containerClassName, ...props }, ref) => (
- <div className={cn("relative w-full overflow-auto", containerClassName)}>
- <table
- ref={ref}
- className={cn("w-full caption-bottom text-body text-fg", className)}
- {...props}
- />
- </div>
-));
+  HTMLTableElement,
+  React.HTMLAttributes<HTMLTableElement> & { containerClassName?: string; fitScreen?: boolean }
+>(({ className, containerClassName, fitScreen, ...props }, ref) => {
+  const wrapRef = React.useRef<HTMLDivElement>(null);
+  const [fitHeight, setFitHeight] = React.useState<number | undefined>(undefined);
+
+  // FEAT-03: la tabla nunca es mas alta que la pantalla. Se mide el espacio
+  // disponible (alto de ventana - posicion de la tabla) y se recalcula al
+  // redimensionar la ventana o cuando cambia el layout.
+  const measure = React.useCallback(() => {
+    if (!fitScreen) return;
+    const el = wrapRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const available = Math.max(180, Math.floor(window.innerHeight - rect.top - 20));
+    setFitHeight((prev) => (prev === available ? prev : available));
+  }, [fitScreen]);
+
+  React.useLayoutEffect(() => {
+    if (!fitScreen) return;
+    measure();
+  });
+
+  React.useEffect(() => {
+    if (!fitScreen) return;
+    const onResize = () => measure();
+    window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", onResize, true);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onResize, true);
+    };
+  }, [fitScreen, measure]);
+
+  return (
+    <div
+      ref={wrapRef}
+      className={cn("relative w-full overflow-auto", containerClassName)}
+      style={fitScreen ? { maxHeight: fitHeight, overflowY: "auto" } : undefined}
+    >
+      <table
+        ref={ref}
+        className={cn("w-full caption-bottom text-body text-fg", className)}
+        {...props}
+      />
+    </div>
+  );
+});
 Table.displayName = "Table";
 
 const TableHeader = React.forwardRef<

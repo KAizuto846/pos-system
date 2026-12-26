@@ -496,7 +496,7 @@ export function ImportSection() {
           {importResult && (
             <Button variant="outline" onClick={resetAll} className="border-line text-fg-muted">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Nueva importacion
+              Nueva
             </Button>
           )}
         </div>
@@ -666,7 +666,7 @@ export function ImportSection() {
  onChange={(e) => { setImportBackupFile(e.target.files?.[0] ?? null); setImportBackupConfirm(''); }}
  />
  <Button variant="outline" size="sm" onClick={() => importBackupInputRef.current?.click()} className="border-line text-fg-muted">
- <Upload className="mr-1.5 h-4 w-4" /> Elegir archivo de respaldo
+ <Upload className="mr-1.5 h-4 w-4" /> Elegir archivo
  </Button>
  {importBackupFile && <span className="text-xs text-fg-muted">{importBackupFile.name}</span>}
  </div>
@@ -1129,7 +1129,7 @@ export function ImportSection() {
             <div className="flex gap-3">
               <Button onClick={resetAll} className="bg-primary text-primary-foreground hover:bg-primary/90">
                 <Upload className="mr-2 h-4 w-4" />
-                Importar otro archivo
+                Otro archivo
               </Button>
               <Button variant="outline" onClick={() => router.push('/products')} className="border-line text-fg-muted">
                 Ver productos

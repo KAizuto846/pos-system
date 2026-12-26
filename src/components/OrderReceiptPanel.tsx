@@ -164,7 +164,7 @@ export default function OrderReceiptPanel({
           onClick={() => fileRef.current?.click()}
         >
           {busy ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Upload className="mr-1 h-3 w-3" />}
-          Del dispositivo
+          Dispositivo
         </Button>
         <Button
           type="button"

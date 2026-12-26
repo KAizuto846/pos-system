@@ -23,8 +23,10 @@ describe('automatizaciones de pedidos: cantidades (DISENO-MEJORAS-13 §4.4)', ()
 
   it('descuenta lo que ya viene en camino y respeta el mínimo', () => {
     expect(suggestedQuantity(p({ onOrder: 20 }), { leadDays: 7, safetyDays: 7 }).quantity).toBe(9);
-    // stock 0, mínimo 5, sin ventas → pide lo que falta para el mínimo
-    expect(suggestedQuantity(p({ stock: 0, minStock: 5, avgDailySales: 0 }), {}).quantity).toBe(5);
+    // FEAT-05: sin ventas no se pide nada aunque el stock este bajo el minimo
+ expect(suggestedQuantity(p({ stock: 0, minStock: 5, avgDailySales: 0 }), {}).quantity).toBe(0);
+ // FEAT-05: el stock minimo NO es piso cuando hay ventas (0.1 × 14 = 1.4 → 2)
+ expect(suggestedQuantity(p({ stock: 0, minStock: 50, avgDailySales: 0.1 }), { leadDays: 7, safetyDays: 7 }).quantity).toBe(2);
     // con ventas pero stock sobre el objetivo → nada
     expect(suggestedQuantity(p({ stock: 60, avgDailySales: 2.3 }), { leadDays: 7, safetyDays: 7 }).quantity).toBe(0);
   });
