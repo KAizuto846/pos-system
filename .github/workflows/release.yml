@@ -15,8 +15,41 @@ on:
         default: 'v0.9.75'
 
 jobs:
+  quality:
+    name: Gates (lint, tipos, pruebas)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Schema drift
+        run: bash scripts/check-schema-drift.sh
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
   build-and-release:
     name: Build Windows EXE + draft Release
+    needs: quality
     runs-on: windows-latest
     timeout-minutes: 60
 
@@ -45,32 +78,11 @@ jobs:
       - name: Generate Prisma client
         run: npx prisma generate
 
-      # Gates de calidad (CI-01): no se publica ni se construye sin pasar tests.
-      - name: Lint
-        run: npm run lint
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Tests
-        run: npm test
-
-      - name: Schema drift
-        run: bash scripts/check-schema-drift.sh
-        shell: bash
-
-      - name: Build Next.js
-        run: npm run build
-        env:
-          AUTH_SECRET: 'ci-build-secret-not-for-production'
-          DATABASE_URL: 'file:./dev.db'
-          NEXT_PUBLIC_APP_URL: 'http://localhost:3000'
-
       - name: Clean Electron output
         shell: pwsh
         run: Remove-Item -Recurse -Force dist-electron -ErrorAction SilentlyContinue
 
-      - name: Build Electron app (Windows)
+      - name: Build Electron app (Windows, incluye Next.js build)
         shell: pwsh
         run: |
           @"
@@ -126,8 +138,6 @@ jobs:
             throw "El tag '$tagName' no coincide con la version del package.json ($appVersion)."
           }
 
-          # Evita releases que el auto-updater nunca detectaria: una version
-          # igual o menor a la ultima publicada (allowDowngrade es false).
           $latestTag = $null
           try {
             $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/${{ github.repository }}/releases/latest" -Headers @{ 'User-Agent' = 'pos-release-check' }
@@ -144,29 +154,43 @@ jobs:
             }
           }
 
-      - name: Create DRAFT GitHub Release (requiere publicacion humana)
+      - name: Create DRAFT GitHub Release (revisar y publicar)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.version || github.ref_name }}
           name: 'Helios ${{ github.event.inputs.version || github.ref_name }}'
           body: |
-            ## Helios - Nueva version (BORRADOR)
+            ## Helios 0.9.75 - estabilizacion de produccion
 
-            Esta release se genera como **borrador**. Antes de publicarla:
-            1. Revisa `SHA256SUMS.txt` y el checklist de `docs/RELEASE.md`.
-            2. Verifica que no haya sido firmada si no hay certificado aprobado.
-            3. Un responsable debe publicarla manualmente (gate G-RELEASE).
+            **Sincronizacion (ADR-0001)**
+            - Eventos con `eventId` global y `syncVersion` unico por dispositivo; receptor idempotente y mapa de IDs entre equipos.
+            - Venta viaja como agregado atomico (venta, lineas, stock, lotes, caja, alertas); ACK por evento; paginacion completa.
+            - `SYNC_SECRET` obligatorio (fail-closed); relay deduplica por `event_id` con retencion configurable.
+
+            **Inventario, ventas y dinero**
+            - El inventario NUNCA puede quedar negativo: venta rechazada con "Stock insuficiente"; migracion normaliza negativos existentes a 0 con ajuste en el libro.
+            - Libro `StockMovement` como unica fuente; FEFO no consume lotes caducados; precio de catalogo con override solo ADMIN auditado.
+            - Aritmetica en centavos y cambio recalculado en servidor; POS respeta `roundAmount` por regla de impuesto (sin redondeo forzado).
+
+            **Respaldos, seguridad y escritorio**
+            - Respaldo v2 con checksum SHA-256 y cifrado AES-256-GCM; restore en dos pasos con respaldo previo.
+            - Rate limit de login persistente, sesion 8 h, contraseña minima 8; CSP y cabeceras de seguridad.
+            - Electron con sandbox, navegacion restringida, IPC saneado y DevTools deshabilitadas en produccion.
+
+            **Diseno y flujo inicial**
+            - Radios de botones y tarjetas mas contenidos; colores centralizados en tokens/paleta.
+            - Wizard de primer uso con validacion alineada al servidor y errores visibles.
 
             ### Instalacion
-            1. Descarga `Helios-Setup-<version>.exe`
-            2. Ejecuta el instalador
+            1. Descarga `Helios-Setup-0.9.75.exe` y verifica su hash con `SHA256SUMS.txt`.
+            2. Ejecuta el instalador.
           files: |
             dist-electron/*.exe
             dist-electron/latest.yml
             dist-electron/*.blockmap
             dist-electron/SHA256SUMS.txt
           draft: true
-          prerelease: true
-          generate_release_notes: true
+          prerelease: false
+          generate_release_notes: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
