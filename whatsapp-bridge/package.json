@@ -6,7 +6,7 @@
   "description": "Puente de WhatsApp (Baileys) para el Helios: expone /status, /qr, /send, /incoming en localhost.",
   "main": "server.mjs",
   "dependencies": {
-    "baileys": "^7.2.3",
+    "baileys": "^7.3.1",
     "qrcode": "^1.5.4"
   }
 }
